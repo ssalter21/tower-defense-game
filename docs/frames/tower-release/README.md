@@ -24,12 +24,12 @@ seek landing on that tick. A run writes 25 pictures; the five below are committe
 | `lines-tick-tower1-release2-p2.png` | The Soldier (row 11) through his chop, the steel crescent across the skeleton he struck |
 | `lines-tick-tower2-release2-p2.png` | The Archer (row 3) at the end of the release, the arrow's streak running to the body |
 | `lines-tick-tower3-release2-p2.png` | The Barbarian (row 17) with the axe down, the gold cleave and its ground ring on the body |
-| `lines-tick-tower4-release2-p2.png` | The Mage (row 4) with the violet orb leaving above the hat |
-| `lines-tick-tower5-release2-p7.png` | The Mortar (row 37): the cannonball and its fuse streak climbing over the Engineer's head. `p7` and not `p2`, because at `p2` and `p4` the shell is still behind the body and the frame shows no shot |
+| `lines-tick-tower4-release2-p2.png` | The Mage (row 4) with the violet orb leaving his open left hand, the cast's flash still on the point of the hat |
+| `lines-tick-tower5-release2-p7.png` | The Mortar (row 37): the cannonball at 1.6 with its fuse streak and smoke, out of the turret beside the Engineer and over the corridor. `p7` and not `p2`, because at `p2` the shell is still in the turret's smoke |
 
-**The Mortar's frame predates the cannonball's 1.6 scale**: it was drawn with the shell at the pack's own
-size, before the scale moved. The Mage's was re-drawn after the orb took its final colour; the
-other three were not touched by either change, and the Barbarian's came out byte-identical in both runs.
+All five were drawn after every shot was moved onto its hand, weapon or turret and the cannonball took its
+1.6 scale. At `-Distance 8` a shot is drawn at its own size; the wider the camera stands the larger it is
+drawn, which these close frames do not show — see [the roster's art](../../roster-art.md#what-a-row-is-drawn-as).
 
 `rendered-from.txt` beside them is what the capture leaves behind saying which content it drew, written by
 the capture and never by hand; `tools/check-docs.ps1` reads it where a commit date cannot answer.

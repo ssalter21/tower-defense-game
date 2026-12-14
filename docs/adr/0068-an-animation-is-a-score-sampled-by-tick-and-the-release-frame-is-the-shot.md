@@ -46,6 +46,19 @@ sign**, and nothing here signs one.
   `MaterialPropertyBlock` and a small squash. The health bar lies flat, not billboarded, with a dark segment
   for health lost, and shows when the creep is hurt or shielded. A death keeps its clip and adds a sink, a
   shrink and a burst of bone shards over the dying ticks. There is no camera shake.
+- **The shot leaves the shot socket; the flash stays on the anchor.** A row's shot socket is its effect anchor
+  when that is a hand bone, inside something a hand holds or on the prop beside the tower; otherwise it is the
+  casting hand, the empty one or the higher at the release frame. Only the Mage (row 4) differs: his flash
+  stays on the hat (#284) and his orb leaves his open left hand. The socket is read off the release frame
+  when the tower is built and turned with its facing; a socket on the prop beside the tower is read where the
+  prop stands, because the prop does not turn. Every shot in one tick leaves from the first one's point, and
+  an idle tower faces the body it last shot at for the 48 ticks a seek replays. `TowerScoreTests` asserts,
+  for all 27 rows, that the shot is first drawn within 0.35 m of the socket on the fire tick (the furthest is
+  0.21 m, because the shot is aimed at where its target stood a tick earlier).
+- **A shot is drawn larger the further the camera stands.** The shot model, the orb and the streak's width
+  and reach scale by the camera's distance over 9 m, held between 1 and 2.5; the muzzle flash, the hit spark
+  and the shell's smoke by its square root. Nothing whose size is a reach scales. `MatchRoot` hands the view
+  its camera rig's distance; a view with no camera, which is every test, draws at 1.
 - **A seek replays the effects' window** — [ADR-0008](0008-match-events-are-decorative.md), amended.
 
 | Line | Rows | Clip | Release frame (30 fps) | Speed | Shot |
