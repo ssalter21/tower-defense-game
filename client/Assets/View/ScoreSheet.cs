@@ -42,19 +42,19 @@ namespace View
 
         private const float SheetPadding = 32f;
 
-        private const float MetricWidth = 560f;
+        private const float MetricWidth = 540f;
 
         private const float MetricGap = 24f;
 
-        private const float NameWidth = 190f;
+        private const float NameWidth = 200f;
 
-        private const float YouWidth = 64f;
+        private const float YouWidth = 56f;
 
-        private const float ValueWidth = 120f;
+        private const float ValueWidth = 90f;
 
         private const float BarHeight = 22f;
 
-        private const float RowHeight = 30f;
+        public const float RowHeight = 30f;
 
         private const int TitleSize = 36;
 
@@ -84,7 +84,7 @@ namespace View
 
         private VisualElement _screen;
 
-        private VisualElement _sections;
+        private ScrollView _sections;
 
         private LobbyScore _drawn;
 
@@ -186,12 +186,15 @@ namespace View
             heading.style.fontSize = SectionSize;
             heading.style.marginTop = RuntimePanel.ControlGap;
             heading.style.marginBottom = RuntimePanel.ControlGap;
+            heading.style.flexShrink = 0f;
+            heading.style.alignSelf = Align.Center;
             _sections.Add(heading);
 
             var row = new VisualElement { name = "Row", pickingMode = PickingMode.Ignore };
             row.style.flexDirection = FlexDirection.Row;
             row.style.flexWrap = Wrap.Wrap;
             row.style.justifyContent = Justify.Center;
+            row.style.flexShrink = 0f;
             _sections.Add(row);
 
             foreach (LobbyMetric metric in metrics)
@@ -214,6 +217,7 @@ namespace View
             card.style.paddingTop = RuntimePanel.ControlGap;
             card.style.paddingBottom = RuntimePanel.ControlGap;
             card.style.backgroundColor = MetricColor;
+            card.style.flexShrink = 0f;
 
             var head = new VisualElement { pickingMode = PickingMode.Ignore };
             head.style.flexDirection = FlexDirection.Row;
@@ -256,6 +260,7 @@ namespace View
             row.style.flexDirection = FlexDirection.Row;
             row.style.alignItems = Align.Center;
             row.style.height = RowHeight;
+            row.style.flexShrink = 0f;
 
             var player = new Label(bar.Player) { name = PlayerName, pickingMode = PickingMode.Ignore };
             player.style.width = NameWidth;
@@ -320,12 +325,15 @@ namespace View
             Sheet.style.paddingBottom = SheetPadding / 2f;
             Sheet.style.backgroundColor = SheetColor;
             Sheet.style.alignItems = Align.Center;
-            Sheet.style.maxWidth = 3f * (MetricWidth + MetricGap) + 2f * SheetPadding;
+            Sheet.style.width = 3f * (MetricWidth + MetricGap) + 2f * SheetPadding + RuntimePanel.ControlGap;
+            Sheet.style.maxWidth = Length.Percent(100f);
+            Sheet.style.maxHeight = Length.Percent(100f);
             _screen.Add(Sheet);
 
             Title = new Label { name = "Title", pickingMode = PickingMode.Ignore };
             Title.style.color = RuntimePanel.LabelColor;
             Title.style.fontSize = TitleSize;
+            Title.style.flexShrink = 0f;
             Sheet.Add(Title);
 
             Subtitle = new Label { name = "Subtitle", pickingMode = PickingMode.Ignore };
@@ -335,9 +343,10 @@ namespace View
             Subtitle.style.unityTextAlign = TextAnchor.MiddleCenter;
             Sheet.Add(Subtitle);
 
-            _sections = new VisualElement { name = "Sections", pickingMode = PickingMode.Ignore };
-            _sections.style.alignItems = Align.Center;
+            _sections = new ScrollView(ScrollViewMode.Vertical) { name = "Sections" };
+            _sections.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             _sections.style.alignSelf = Align.Stretch;
+            _sections.style.flexShrink = 1f;
             Sheet.Add(_sections);
 
             Sheet.Add(Unsigned.Mark(string.Join(", ", OverTitle, ThisWaveLabel, SoFarLabel, WholeRunLabel,

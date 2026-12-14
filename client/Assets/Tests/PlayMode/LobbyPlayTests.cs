@@ -188,10 +188,12 @@ namespace Tests.PlayMode
             string folder = FreshFolder("long");
             RunLoop loop = root.BeginLobbyRun(
                 TheMatchOnScreen.Seed, new LobbySeat(LongName, folder, 2), TheMatchOnScreen.Art());
-            Run other = root.RunOn(TheMatchOnScreen.Seed);
-            var second = new LobbySession(new Lobby(other, "Wolfeschlegelsteinhausenberger"), new LobbyDirectory(folder));
+            foreach (string name in new[] { "Wolfeschlegelsteinhausenberger", "Al", "Bo", "Cy", "Di" })
+            {
+                Run other = root.RunOn(TheMatchOnScreen.Seed);
+                new LobbySession(new Lobby(other, name), new LobbyDirectory(folder)).Commit(Composed(other, build: true));
+            }
 
-            second.Commit(Composed(other, build: true));
             Compose(root, loop.Run);
             loop.Press();
             loop.PollNow();
@@ -210,11 +212,18 @@ namespace Tests.PlayMode
 
             foreach (VisualElement metric in loop.Sheet.Metrics)
             {
+                Assert.That(metric.worldBound.xMin, Is.GreaterThanOrEqualTo(sheet.xMin - 1f));
+                Assert.That(metric.worldBound.xMax, Is.LessThanOrEqualTo(sheet.xMax + 1f));
+            }
+
+            foreach (VisualElement metric in loop.Sheet.Metrics)
+            {
                 foreach (VisualElement bar in metric.Query<VisualElement>(ScoreSheet.BarName).ToList())
                 {
                     Label player = bar.Q<Label>(ScoreSheet.PlayerName);
                     Label value = bar.Q<Label>(ScoreSheet.ValueName);
 
+                    Assert.That(bar.resolvedStyle.height, Is.GreaterThanOrEqualTo(ScoreSheet.RowHeight - 2f), "No row is squashed.");
                     Assert.That(player.worldBound.xMax, Is.LessThanOrEqualTo(value.worldBound.xMin + 1f));
                     Assert.That(value.worldBound.xMax, Is.LessThanOrEqualTo(metric.worldBound.xMax + 1f));
                 }

@@ -167,7 +167,7 @@ namespace View
 
             NameReading = new Label { name = ReadingName, pickingMode = PickingMode.Ignore };
             NameReading.style.marginLeft = NameWidth;
-            NameReading.style.marginTop = -RowGap / 2f;
+            NameReading.style.marginTop = RuntimePanel.ControlGap / 2f;
             NameReading.style.marginBottom = RowGap / 2f;
             NameReading.style.fontSize = CostFontSize;
             NameReading.style.whiteSpace = WhiteSpace.Normal;

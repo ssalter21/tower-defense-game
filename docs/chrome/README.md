@@ -89,6 +89,9 @@ token).
 
 **The wrapper** is in [`wrapper/`](wrapper/README.md): the main menu, the settings screen and a run's way back to the menu, in placeholder words, drawn by `tools/capture-wrapper.ps1`.
 
+**The lobby** is in [`lobby/`](lobby/README.md): the wait at the barrier, the results bar's choice of opponent and
+the score sheet, in lobbies of two and six, in placeholder words, drawn by `tools/capture-lobby.ps1`.
+
 **The hex wheel's candidates** are in `hex-wheel/`: eight frames of the wheel open on the same hex, for
 [#323](https://github.com/ssalter21/tower-defense-game/issues/323) — what an empty hex holds, where the wave is
 composed, and whether the wheel opens on hover or on click — and `hex-wheel-sheet.png`, which holds all eight

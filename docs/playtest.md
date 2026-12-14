@@ -13,7 +13,13 @@ recorded beside the rounds they were given about, so a reading can be checked ag
 - A build from `tools/build-player.ps1`, the same build on every machine, named by its commit.
 - One lobby folder every machine can reach, empty. Each player's client writes its rounds there and reads the
   others'. The client waits at the barrier until the folder holds a round at the stage from everyone present.
-- Each player's name in their settings, so a round says whose it is.
+- Each player's name, the lobby folder and the same lobby size (how many the first wave waits for — six for
+  six friends) in their settings, so a round says whose it is. The settings screen writes them to
+  `settings.txt` in the player's data folder; the menu's lobby button stays greyed, and says why, until the name
+  can be used and the folder exists.
+- Everyone presses **Play in a lobby** once everyone is ready: the first wave waits for the lobby size, and
+  somebody who commits wave 1 after it has cleared is not in that lobby. A player whose run ends drops out and
+  is no longer waited for; a player who quits is waited for until their files are deleted from the folder.
 - One person keeping the record: a GitHub issue for the sitting, labelled `type:grilling` and the effort's
   `effort:` label, opened before the first round.
 
@@ -48,6 +54,27 @@ Four questions, asked once, answered in a sentence each.
   paraphrased into a verdict. A verdict is the decision log's, on the day Sam takes it.
 - **The build's commit and every machine's settings** go at the top of the issue, so a reading can be
   reproduced.
+
+## Rehearsing a lobby of two on one machine
+
+Before the sitting, one person checks the build on their own. `LobbyPlayTests` in `tools/run-playmode-tests.ps1`
+runs two clients' lobby logic against one folder through the barrier and checks that both compute the same bars;
+this is the same thing through the built player, by hand.
+
+1. Build with `tools/build-player.ps1`. Make an empty folder, say `C:\lobby-test`.
+2. Start two copies, each with its own settings file, so the two players are kept apart:
+   `TowerDefense.exe -settings C:\lobby-test-a.txt` and `TowerDefense.exe -settings C:\lobby-test-b.txt`
+   from the build's folder. Windowed is easiest.
+3. In each, open Settings and give a different name, the folder `C:\lobby-test` and lobby size 2; Back saves
+   the file. The menu's lobby button lights up.
+4. Press Play in a lobby in the first, build, press Done. The wait screen says it is waiting for 1 more player.
+5. Do the same in the second. Within about a second both clear, play out the wave and open on the defence;
+   the results bar's Offence and Defence switch between the two directions.
+6. Press Scores in each. Both sheets show the same numbers per bar; each lights its own.
+7. Go on to wave 2 and press Done in one only: its wait screen names the other as still building.
+8. Give both the same name instead, and the second is told the name is taken; nothing in the folder changes.
+
+Empty the folder between rehearsals: a round already in the folder under a name is never written over.
 
 ## What is not being assessed
 

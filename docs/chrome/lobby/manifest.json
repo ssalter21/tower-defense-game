@@ -1,0 +1,58 @@
+{
+    "shots": [
+        {
+            "id": "wait-joining",
+            "label": "The wait screen at wave 1, alone in the folder: one more player to join",
+            "state": "lobby-wait",
+            "candidate": "as-built",
+            "wave": 1,
+            "png": "wait-joining.png",
+            "notes": "The barrier at stage 1 waits for everyone with a stage-1 round and for at least the lobby size."
+        },
+        {
+            "id": "wait-six",
+            "label": "The wait screen at wave 2 in a lobby of six, two players still building",
+            "state": "lobby-wait",
+            "candidate": "as-built",
+            "wave": 2,
+            "png": "wait-six.png",
+            "notes": "Five of seed-lobby.ps1's bots and the capture's own player; the last two bots' wave-2 rounds are held back."
+        },
+        {
+            "id": "watch-six",
+            "label": "Watching wave 2 in a lobby of six: the results bar picks which opponent's wave or wall is on screen",
+            "state": "lobby-watch",
+            "candidate": "as-built",
+            "wave": 2,
+            "png": "watch-six.png",
+            "notes": "Defence is their wave at my wall, offence mine at theirs; the last opponent is picked so the choice shows."
+        },
+        {
+            "id": "score-six",
+            "label": "The score sheet after wave 2 in a lobby of six: every player's bar per metric, mine lit",
+            "state": "lobby-score",
+            "candidate": "as-built",
+            "wave": 2,
+            "png": "score-six.png",
+            "notes": "Bars are in name order, never sorted, and nothing is added up or ranked."
+        },
+        {
+            "id": "score-two",
+            "label": "The score sheet after wave 2 in a lobby of two",
+            "state": "lobby-score",
+            "candidate": "as-built",
+            "wave": 2,
+            "png": "score-two.png",
+            "notes": "The smallest lobby: one opponent, so the results bar offers no choice of opponent."
+        },
+        {
+            "id": "score-six-long-name",
+            "label": "The score sheet in a lobby of six, my name as long as a name can be",
+            "state": "lobby-score",
+            "candidate": "as-built",
+            "wave": 2,
+            "png": "score-six-long-name.png",
+            "notes": "A name is kept to 24 characters by the lobby; the column cuts what is left with an ellipsis."
+        }
+    ]
+}

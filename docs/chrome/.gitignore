@@ -51,3 +51,9 @@ manifest.json
 !chosen-hex-wheel.png
 !wheel/*.png
 !wheel/manifest.json
+
+# lobby/ is the wait at the barrier, the results bar's choice of opponent and
+# the score sheet, drawn by tools/capture-lobby.ps1 from the spec beside them
+# and a folder of seed-lobby.ps1 bots, because none is a solo state.
+!lobby/*.png
+!lobby/manifest.json

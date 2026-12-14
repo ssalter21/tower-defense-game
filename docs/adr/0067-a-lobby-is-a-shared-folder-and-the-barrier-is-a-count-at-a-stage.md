@@ -58,4 +58,9 @@ not be B's taken from A, and no two sheets would agree). Keeping the id-named fi
 read whose a round is, or which stage, from a hash).
 
 Lives in `sim/Lobby.cs`, `LobbyNaming.cs`, `LobbyRound.cs`, `LobbyField.cs`, `LobbyScore.cs`,
-`LobbySettings.cs`, `RunLobby.cs`; `simcli/LobbyFolder.cs`, `LobbyVerbs.cs`; `tools/seed-lobby.ps1`.
+`LobbySettings.cs`, `RunLobby.cs`; `simcli/LobbyFolder.cs`, `LobbyVerbs.cs`; `tools/seed-lobby.ps1`. The client's
+end is `client/Assets/View/LobbySession.cs` (commit, barrier, settle, advance, off any screen),
+`LobbyDirectory.cs` (the folder, read off the main thread about once a second, written through a uniquely named
+`.partial` file moved into place without replacing), `LobbyWait.cs`, `ScoreSheet.cs` and `LaunchSettings.cs`
+(the settings file, `-settings <path>` choosing another so two players can share a machine); the client adds
+one key, `players`, the lobby size it hands `Lobby` as `smallest`.

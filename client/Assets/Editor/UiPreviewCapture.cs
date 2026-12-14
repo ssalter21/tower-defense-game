@@ -620,6 +620,11 @@ namespace View.Editor
                     ComposeAndCommit(root, loop);
                     return;
 
+                case "lobby-watch":
+                    PlayOneRound(root, loop);
+                    loop.Pick(loop.Opponents.Count - 1);
+                    return;
+
                 case "lobby-score":
                     PlayOneRound(root, loop);
                     loop.GoOn();
@@ -665,7 +670,7 @@ namespace View.Editor
                 default:
                     throw new InvalidDataException(
                         "No state called \"" + shot.state + "\". It is build, build-placed, build-hover, "
-                        + "build-wheel, build-offer, over, lobby-wait, lobby-score, menu or settings.");
+                        + "build-wheel, build-offer, over, lobby-wait, lobby-watch, lobby-score, menu or settings.");
             }
         }
 

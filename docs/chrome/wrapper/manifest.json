@@ -2,7 +2,7 @@
     "shots": [
         {
             "id": "menu",
-            "label": "The main menu over the idle board: start a run, settings, quit",
+            "label": "The main menu over the idle board: play solo, play in a lobby (greyed until a name and a folder are set, and saying so), settings, quit",
             "state": "menu",
             "candidate": "as-built",
             "wave": 1,
@@ -11,7 +11,7 @@
         },
         {
             "id": "settings",
-            "label": "The settings screen: player name, lobby folder, display, resolution, each with what honouring it costs",
+            "label": "The settings screen: player name and how it is saved, lobby folder, lobby size, display, resolution, each with what honouring it costs",
             "state": "settings",
             "candidate": "as-built",
             "wave": 1,
