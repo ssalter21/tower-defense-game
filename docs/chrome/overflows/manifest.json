@@ -11,12 +11,12 @@
         },
         {
             "id": "offer",
-            "label": "Wave 4: a Bishop's ladder offering the Consecration for a token, the price beneath the name",
+            "label": "Wave 4: a Bishop's wheel offering the Consecration for a token, the price beneath the name",
             "state": "build-offer",
             "candidate": "as-built",
             "wave": 4,
             "png": "offer.png",
-            "notes": "The longest rung label on the surface, on two lines inside the 208-wide offer."
+            "notes": "The longest rung label on the surface, on two lines inside its wedge."
         },
         {
             "id": "tokens-w2",
@@ -25,11 +25,11 @@
             "candidate": "as-built",
             "wave": 2,
             "png": "tokens-w2.png",
-            "notes": "The moment #282 named: the Bishop's ladder opens on nothing, and the header now says why."
+            "notes": "The moment #282 named: the Bishop's wheel offers a capstone it cannot take, and the header says why."
         },
         {
             "id": "tokens-w4",
-            "label": "Wave 4, one token held: the header count with the ladder open",
+            "label": "Wave 4, one token held: the header count with the wheel open",
             "state": "build-offer",
             "candidate": "as-built",
             "wave": 4,

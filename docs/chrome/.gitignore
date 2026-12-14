@@ -44,3 +44,10 @@ manifest.json
 # wheel's three decisions are taken from a picture.
 !hex-wheel/*.png
 !hex-wheel/manifest.json
+
+# chosen-hex-wheel.png is the wheel as chosen, drawn by spec.json beside the
+# baseline; wheel/ is the wheel as built, four frames drawn by
+# tools/capture-ui-previews.ps1 from the spec beside them.
+!chosen-hex-wheel.png
+!wheel/*.png
+!wheel/manifest.json
