@@ -55,7 +55,7 @@ $declaration = @'
  10  client/Assets/Tests/EditMode/EffectLookTests.cs
   6  client/Assets/Tests/EditMode/EffectMeshTests.cs
  13  client/Assets/Tests/EditMode/EntityViewPoolTests.cs
-  7  client/Assets/Tests/EditMode/GeneratedProjectFilesTests.cs
+  8  client/Assets/Tests/EditMode/GeneratedProjectFilesTests.cs
   8  client/Assets/Tests/EditMode/HexWheelChoicesTests.cs
  19  client/Assets/Tests/EditMode/ImportedArtTests.cs
   5  client/Assets/Tests/EditMode/LaunchSettingsTests.cs
@@ -71,7 +71,7 @@ $declaration = @'
   6  client/Assets/Tests/PlayMode/ChromeLayoutTests.cs
  14  client/Assets/Tests/PlayMode/HexFloorTests.cs
   7  client/Assets/Tests/PlayMode/HexPickingTests.cs
-  5  client/Assets/Tests/PlayMode/HorizonTests.cs
+  7  client/Assets/Tests/PlayMode/HorizonTests.cs
   5  client/Assets/Tests/PlayMode/LobbyPlayTests.cs
   2  client/Assets/Tests/PlayMode/LocomotionTests.cs
  40  client/Assets/Tests/PlayMode/MatchViewTests.cs
@@ -85,7 +85,7 @@ $declaration = @'
   2  client/Assets/Tests/PlayMode/ShippedSceneTests.cs
   2  client/Assets/Tests/PlayMode/SimPluginTests.cs
   5  client/Assets/Tests/PlayMode/StoredPoolTests.cs
-  4  client/Assets/Tests/PlayMode/TowerScoreTests.cs
+  6  client/Assets/Tests/PlayMode/TowerScoreTests.cs
  21  client/Assets/Tests/PlayMode/WaveTests.cs
   4  client/Assets/Tests/PlayMode/WheelPlayTests.cs
   4  client/Assets/Tests/PlayMode/WeaponSocketTests.cs
