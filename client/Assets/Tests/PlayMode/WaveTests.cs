@@ -229,9 +229,8 @@ namespace Tests.PlayMode
 
             Assert.That(
                 Wording(root.Wave.Boxes[0]),
-                Does.Not.Contain("gold"),
-                "A box is a creep and a count. What it costs is said where the buying is decided, which "
-                + "is the box's own list.");
+                Does.Contain("62 gold"),
+                "A box carries its own plus and minus, so what that many cost is said beside the count.");
 
             foreach (VisualElement box in root.Wave.Boxes)
             {

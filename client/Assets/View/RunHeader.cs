@@ -66,6 +66,24 @@ namespace View
 
         private int _lastGold = int.MinValue;
 
+        private int _lastGranted = int.MinValue;
+
+        private IVisualElementScheduledItem _held;
+
+        private ChromeIcon _star;
+
+        public const string CelebrationTitle = "A new capstone!";
+
+        public const string CelebrationLine = "Set it on a tower to raise it to the top of its line.";
+
+        public const float CelebrationSeconds = 3f;
+
+        private const float CelebrationStar = 72f;
+
+        public VisualElement Celebration { get; private set; }
+
+        public bool IsCelebrating { get; private set; }
+
         public Label Wave { get; private set; }
 
         public Label Health { get; private set; }
@@ -117,6 +135,7 @@ namespace View
             _healthFill.style.width = Length.Percent(pool > 0 ? 100f * Mathf.Clamp01((float)health / pool) : 0f);
 
             FollowGold();
+            FollowGrants();
 
             Tokens.text = RosterNames.CapstoneTokens(
                 _loop.CapstoneTokensHeld, _loop.CapstoneTokensSpent, _loop.CapstoneTokensToCome);
@@ -172,6 +191,91 @@ namespace View
 
             _watched = composing;
             _refusals = refusals;
+        }
+
+        private void FollowGrants()
+        {
+            int granted = _loop.CapstoneTokensGranted;
+
+            if (_lastGranted != int.MinValue && granted > _lastGranted)
+            {
+                Celebrate();
+            }
+
+            _lastGranted = granted;
+        }
+
+        public void Celebrate()
+        {
+            _held?.Pause();
+            IsCelebrating = true;
+            ChromeMotion.Show(Celebration, true, ChromeTheme.Motion.Rise * 2f);
+            ChromeMotion.Pulse(_star, 1.3f);
+            SoundDirector.Play(Sound.Capstone);
+
+            _held = Celebration.schedule.Execute(DismissCelebration);
+            _held.ExecuteLater((long)(CelebrationSeconds * 1000f));
+        }
+
+        public void DismissCelebration()
+        {
+            _held?.Pause();
+            _held = null;
+
+            if (!IsCelebrating)
+            {
+                return;
+            }
+
+            IsCelebrating = false;
+            ChromeMotion.Show(Celebration, false, ChromeTheme.Motion.Rise * 2f);
+        }
+
+        private VisualElement CelebrationPanel()
+        {
+            var overlay = new VisualElement { name = "CelebrationOverlay", pickingMode = PickingMode.Ignore };
+            overlay.style.position = Position.Absolute;
+            overlay.style.left = 0f;
+            overlay.style.right = 0f;
+            overlay.style.top = BarHeight + ChromeTheme.Space.XXL;
+            overlay.style.alignItems = Align.Center;
+
+            VisualElement panel = ChromeTheme.Panel("Celebration");
+            panel.pickingMode = PickingMode.Position;
+            panel.style.alignItems = Align.Center;
+            panel.style.width = ChromeTheme.Size.MenuSheet;
+            ChromeTheme.Pad(panel, ChromeTheme.Space.XL, ChromeTheme.Space.XXL);
+            ChromeTheme.Outline(panel, ChromeTheme.Palette.Capstone, ChromeTheme.Border.Strong);
+            ChromeTheme.DropShadow(panel, ChromeTheme.Radius.L);
+            panel.style.display = DisplayStyle.None;
+            overlay.Add(panel);
+
+            _star = ChromeIcons.Of(IconKind.Capstone, CelebrationStar, ChromeTheme.Palette.Capstone);
+            _star.style.marginBottom = ChromeTheme.Space.M;
+            panel.Add(_star);
+
+            Label title = ChromeTheme.Label(CelebrationTitle, TextRole.Title, "CelebrationTitle");
+            title.style.color = ChromeTheme.Palette.Capstone;
+            title.style.unityTextAlign = TextAnchor.MiddleCenter;
+            panel.Add(title);
+
+            Label line = ChromeTheme.Label(CelebrationLine, TextRole.Body, "CelebrationLine");
+            line.style.unityTextAlign = TextAnchor.MiddleCenter;
+            line.style.whiteSpace = WhiteSpace.Normal;
+            line.style.marginTop = ChromeTheme.Space.S;
+            panel.Add(line);
+
+            panel.Add(Unsigned.Quiet(CelebrationTitle + ", " + CelebrationLine));
+
+            panel.RegisterCallback<PointerDownEvent>(pointer =>
+            {
+                DismissCelebration();
+                pointer.StopPropagation();
+            });
+
+            Celebration = panel;
+
+            return overlay;
         }
 
         private void Refused()
@@ -232,6 +336,8 @@ namespace View
             document.rootVisualElement.Insert(0, _ending);
             _endingSheet = EndingSheet(loop);
             _ending.Add(_endingSheet);
+
+            document.rootVisualElement.Add(CelebrationPanel());
 
             Follow();
         }

@@ -39,16 +39,38 @@ namespace View
             _body = new VisualElement { name = "Body", pickingMode = PickingMode.Ignore };
             _card.Add(_body);
 
-            Label mark = Unsigned.Mark(string.Join(", ", DamageLabel, CooldownLabel, RangeLabel, HexUnit, SecondsUnit));
+            _mark = CardMark(MarkedWords);
+            _card.Add(_mark);
+        }
+
+        private static readonly string MarkedWords = string.Join(", ", DamageLabel, CooldownLabel, RangeLabel, HexUnit, SecondsUnit);
+
+        private readonly Label _mark;
+
+        public static Label CardMark(string words)
+        {
+            Label mark = Unsigned.Mark(words);
             mark.style.fontSize = ChromeTheme.Type.Small;
             mark.style.whiteSpace = WhiteSpace.Normal;
             mark.style.marginTop = ChromeTheme.Space.M;
             mark.style.backgroundColor = ChromeTheme.Palette.Clear;
             ChromeTheme.Rounded(mark, ChromeTheme.Radius.S);
-            _card.Add(mark);
+            return mark;
+        }
+
+        public static Label EffectLine(string words)
+        {
+            Label line = ChromeTheme.Label(words, TextRole.Body, "Effect");
+            line.style.whiteSpace = WhiteSpace.Normal;
+            line.style.color = ChromeTheme.Palette.Mine;
+            line.style.unityFontStyleAndWeight = FontStyle.Italic;
+            line.style.marginTop = ChromeTheme.Space.S;
+            return line;
         }
 
         public VisualElement Card => _card;
+
+        public string Effect { get; private set; } = string.Empty;
 
         public bool IsShown => _card.style.display == DisplayStyle.Flex;
 
@@ -66,6 +88,15 @@ namespace View
             Showing = wedge.Type;
             _body.Clear();
             _body.Add(Heading(wedge));
+
+            Effect = EffectWords.Joined(wedge.Type);
+
+            foreach (string line in EffectWords.Of(wedge.Type))
+            {
+                _body.Add(EffectLine(line));
+            }
+
+            _mark.text = Unsigned.Words(Effect.Length > 0 ? MarkedWords + ", " + Effect : MarkedWords);
 
             VisualElement figures = Figures(wedge.Type);
 
@@ -86,6 +117,7 @@ namespace View
         public void Hide()
         {
             Showing = null;
+            Effect = string.Empty;
             _body.Clear();
             _card.style.display = DisplayStyle.None;
         }
@@ -226,7 +258,7 @@ namespace View
             return figures;
         }
 
-        private static VisualElement Figure(IconKind kind, string caption, string number, string unit)
+        public static VisualElement Figure(IconKind kind, string caption, string number, string unit)
         {
             var row = new VisualElement { name = caption, pickingMode = PickingMode.Ignore };
             row.style.flexDirection = FlexDirection.Row;

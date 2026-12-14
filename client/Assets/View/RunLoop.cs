@@ -140,6 +140,9 @@ namespace View
 
         private readonly List<string> _opponents = new List<string>();
 
+        private readonly Dictionary<(int Opponent, bool Attacking), PlaybackMark> _marks =
+            new Dictionary<(int Opponent, bool Attacking), PlaybackMark>();
+
         private Task<LobbyReading> _reading;
 
         private float _nextPoll;
@@ -236,6 +239,8 @@ namespace View
             : Mode == RunMode.Building && _root.Composing != null
                 ? _root.Composing.CapstoneTokens
                 : Run.CapstoneTokensGrantedThrough(Wave) - CapstoneTokensSpentByRoundsPlayed;
+
+        public int CapstoneTokensGranted => Run.CapstoneTokensGrantedThrough(Wave);
 
         /// <summary>Capstone tokens the run has spent, this round's included while one is composed.</summary>
         public int CapstoneTokensSpent => Run.CapstoneTokensGrantedThrough(Wave) - CapstoneTokensHeld;
@@ -437,6 +442,7 @@ namespace View
             _rounds.Add(report);
 
             _root.EndBuilding();
+            _marks.Clear();
             Show(TheDefence);
 
             // Last, so that anything above throwing leaves the loop saying what
@@ -619,6 +625,7 @@ namespace View
             }
 
             Opponent = 0;
+            _marks.Clear();
 
             if (_opponents.Count > 0)
             {
@@ -666,6 +673,7 @@ namespace View
                 return;
             }
 
+            Remember();
             _root.EndMatch();
             Opponent = opponent;
             Show(WatchingAttack);
@@ -680,11 +688,24 @@ namespace View
                 return;
             }
 
+            Remember();
             _root.EndMatch();
             Show(attacking);
 
             Switch.Follow();
         }
+
+        private void Remember()
+        {
+            if (_root.Playback != null)
+            {
+                _marks[(ShownOpponent, WatchingAttack)] = _root.Playback.Mark();
+            }
+        }
+
+        private int ShownOpponent => InLobby ? Opponent : WatchedOpponent;
+
+        public bool Remembers(bool attacking) => _marks.ContainsKey((ShownOpponent, attacking));
 
         /// <summary>
         /// Puts one direction of the round just resolved on screen. The one
@@ -695,9 +716,10 @@ namespace View
         private void Show(bool attacking)
         {
             _root.BeginWatching(
-                Run.MatchAt(Run.Round - 1, InLobby ? Opponent : WatchedOpponent, attacking),
+                Run.MatchAt(Run.Round - 1, ShownOpponent, attacking),
                 Run.Types,
-                _art);
+                _art,
+                _marks.TryGetValue((ShownOpponent, attacking), out PlaybackMark mark) ? mark : (PlaybackMark?)null);
             _root.MatchView.Sounds.Attacking = attacking;
 
             // Last, for the reason the mode is written last: a refusal above

@@ -1,0 +1,67 @@
+{
+    "shots": [
+        {
+            "id": "creep-card-box",
+            "label": "A creep on the bar, hovered: its card above the box, with portrait, name, cost, what it does and its stats",
+            "state": "build-creep-card",
+            "candidate": "as-built",
+            "wave": 1,
+            "png": "creep-card-box.png",
+            "notes": "Sam's first ask from the wave 1 playtest: a stat card for a creep on hover."
+        },
+        {
+            "id": "creep-card-list",
+            "label": "The change-creep list open on the empty box: a portrait on every row, every row whole, and the hovered row's card beside the list",
+            "state": "build-creep-list",
+            "candidate": "as-built",
+            "wave": 1,
+            "png": "creep-card-list.png",
+            "notes": "The list was a plain dropdown with no portraits and a clipped Skeleton Warrior row."
+        },
+        {
+            "id": "steppers",
+            "label": "Wave 4: every box carries a minus and a plus, its count and what that many cost",
+            "state": "build-placed",
+            "candidate": "as-built",
+            "wave": 4,
+            "png": "steppers.png",
+            "notes": "Sam's second ask: raise a count without opening a menu. A plus the purse cannot cover is drawn dim and refuses with the header's red flash."
+        },
+        {
+            "id": "capstone-celebration",
+            "label": "Wave 3: the first capstone granted, and the pop-up that says so",
+            "state": "build-celebrate",
+            "candidate": "as-built",
+            "wave": 3,
+            "png": "capstone-celebration.png",
+            "notes": "Sam's third ask. It fades out by itself after three seconds or on a click."
+        },
+        {
+            "id": "effect-shield-wall",
+            "label": "Wave 4: a Sergeant's wheel with the Shield Wall hovered, its card saying what it does beyond damage",
+            "state": "build-offer",
+            "candidate": "as-built",
+            "wave": 4,
+            "png": "effect-shield-wall.png",
+            "notes": "Sam's fourth ask: a vague line for what a tower does if it is not just damage."
+        },
+        {
+            "id": "effect-blessing",
+            "label": "Wave 4: a Templar's wheel with the Blessing hovered, its card saying it speeds the towers around it",
+            "state": "build-offer",
+            "candidate": "as-built",
+            "wave": 4,
+            "png": "effect-blessing.png",
+            "notes": ""
+        },
+        {
+            "id": "replay-resumed",
+            "label": "Defence scrubbed to half way, Offence opened and scrubbed elsewhere, then Defence again: back at the tick it was left on, paused",
+            "state": "watch-resume",
+            "candidate": "as-built",
+            "wave": 1,
+            "png": "replay-resumed.png",
+            "notes": "Sam's fifth ask: the two replays keep their own place when flipped between, until the next wave is resolved."
+        }
+    ]
+}

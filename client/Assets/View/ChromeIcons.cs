@@ -23,6 +23,7 @@ namespace View
         Arrow,
         Kill,
         Leak,
+        Minus,
     }
 
     public sealed class ChromeIcon : VisualElement
@@ -170,6 +171,14 @@ namespace View
                     painter.BeginPath();
                     painter.MoveTo(P(0.5f, 0.18f));
                     painter.LineTo(P(0.5f, 0.82f));
+                    painter.MoveTo(P(0.18f, 0.5f));
+                    painter.LineTo(P(0.82f, 0.5f));
+                    painter.Stroke();
+                    break;
+
+                case IconKind.Minus:
+                    painter.lineWidth = Mathf.Max(2f, s * 0.14f);
+                    painter.BeginPath();
                     painter.MoveTo(P(0.18f, 0.5f));
                     painter.LineTo(P(0.82f, 0.5f));
                     painter.Stroke();

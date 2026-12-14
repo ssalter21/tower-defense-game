@@ -11,9 +11,11 @@ namespace View
 
         private static readonly Color MarkColor = new Color(1f, 0.72f, 0.3f, 1f);
 
+        public static string Words(string words) => words + ": placeholder words, not signed";
+
         public static Label Mark(string words)
         {
-            var mark = new Label(words + ": placeholder words, not signed")
+            var mark = new Label(Words(words))
             {
                 name = MarkName,
                 pickingMode = PickingMode.Ignore,

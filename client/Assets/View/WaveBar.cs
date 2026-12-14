@@ -71,7 +71,11 @@ namespace View
     {
         private const int PanelSortingOrder = 2;
 
-        private const float CardHeight = ChromeTheme.Space.S * 2f + ChromeTheme.Size.Portrait + ChromeTheme.Space.XS + ChromeTheme.Type.Label;
+        public const float StepperSize = 26f;
+
+        private const float CardHeight = ChromeTheme.Space.S * 2f + ChromeTheme.Size.Portrait + ChromeTheme.Space.XS + ChromeTheme.Type.Label + ChromeTheme.Space.XS + StepperSize;
+
+        private const float ListPortrait = 28f;
 
         private const float ScrollerAllowance = ChromeTheme.Space.L;
 
@@ -81,7 +85,13 @@ namespace View
 
         private const float EmptyBoxWidth = ChromeTheme.Size.Portrait + ChromeTheme.Space.L;
 
-        private const float ListWidth = 248f;
+        private const float RowWidth = 340f;
+
+        private const float ListWidth = RowWidth + ChromeTheme.Space.S * 2f;
+
+        private const int RowsPerColumn = 12;
+
+        private const float ListSlack = ChromeTheme.Border.Bevel * 2f;
 
         private const float ArrowSize = ChromeTheme.Space.L;
 
@@ -98,6 +108,10 @@ namespace View
         private int _hovered = -1;
 
         private readonly List<Button> _choices = new List<Button>();
+
+        private readonly List<UnitType> _choiceCreeps = new List<UnitType>();
+
+        private CreepCard _card;
 
         /// <summary>The creeps the open list is offering.</summary>
         private readonly List<UnitType> _offered = new List<UnitType>();
@@ -156,8 +170,72 @@ namespace View
         /// <summary>The buttons of the open list, in the order it shows them.</summary>
         public IReadOnlyList<Button> Choices => _choices;
 
+        public CreepCard Card => _card;
+
         /// <summary>Whether a box's list is on screen.</summary>
         public bool IsListing => _listing;
+
+        public void Inspect(int index)
+        {
+            if (index < 0 || index >= _round.Slots.Count || index >= _boxes.Count || _from >= 0)
+            {
+                return;
+            }
+
+            UnitType creep = _round.CreepIn(index);
+            VisualElement box = _boxes[index];
+            _card.Show(creep, _round.PriceOf(creep));
+            _card.PlaceWith(() => _card.Above(box.worldBound, Document.rootVisualElement.worldBound));
+        }
+
+        public void InspectChoice(int choice)
+        {
+            if (!_listing || choice < 0 || choice >= _choiceCreeps.Count || _choiceCreeps[choice] is null)
+            {
+                return;
+            }
+
+            UnitType creep = _choiceCreeps[choice];
+            Button row = _choices[choice];
+            _card.Show(creep, _round.PriceOf(creep));
+            _card.PlaceWith(() => _card.Beside(_list.worldBound, row.worldBound, Document.rootVisualElement.worldBound));
+        }
+
+        public void StopInspecting() => _card.Hide();
+
+        public void Increase(int index)
+        {
+            if (index < 0 || index >= _round.Slots.Count)
+            {
+                return;
+            }
+
+            if (!_round.CanSendMore(index))
+            {
+                _round.Refuse();
+
+                return;
+            }
+
+            Close();
+            _round.SendMore(index);
+            SoundDirector.Play(Sound.AddCreep);
+            Redraw();
+        }
+
+        public void Decrease(int index)
+        {
+            if (index < 0 || index >= _round.Slots.Count || !_round.CanSendFewer(index))
+            {
+                return;
+            }
+
+            Close();
+            _card.Hide();
+            _round.SendFewer(index);
+            SoundDirector.Play(Sound.Drop);
+            Redraw();
+        }
 
         /// <summary>Which box the open list belongs to.</summary>
         public int ListingAt => _listingAt;
@@ -222,7 +300,9 @@ namespace View
         {
             _listing = false;
             _choices.Clear();
+            _choiceCreeps.Clear();
             _offered.Clear();
+            _card.Hide();
             _list.Clear();
             _list.style.display = DisplayStyle.None;
         }
@@ -331,6 +411,7 @@ namespace View
             }
 
             _from = index;
+            _card.Hide();
             SoundDirector.Play(Sound.Grab);
             _to = index;
             _grabbedAt = panelX;
@@ -468,6 +549,7 @@ namespace View
         private void Assemble(UIDocument document, ComposedRound round)
         {
             _round = round;
+            _card = new CreepCard();
             _panel = RuntimePanel.Settings("Wave panel", PanelSortingOrder);
 
             Document = document;
@@ -488,6 +570,9 @@ namespace View
 
             _list = ListPanel();
             document.rootVisualElement.Add(_list);
+            _list.RegisterCallback<GeometryChangedEvent>(_ => FollowList());
+            _scroller.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => FollowList());
+            document.rootVisualElement.Add(_card.Card);
 
             Redraw();
         }
@@ -709,6 +794,7 @@ namespace View
             _scroller.Clear();
             _boxes.Clear();
             _hovered = -1;
+            _card.Hide();
 
             IReadOnlyList<WaveSlot> slots = _round.Slots;
 
@@ -798,10 +884,7 @@ namespace View
             Corner(order, left: true);
             box.Add(order);
 
-            Label sending = ChromeTheme.Badge(RosterNames.Count(count), ChromeTheme.Palette.InkSolid, ChromeTheme.Palette.Text, "Sending");
-            ChromeTheme.Outline(sending, ChromeTheme.Palette.TrimQuiet);
-            Corner(sending, left: false);
-            box.Add(sending);
+            box.Add(Stepper(index, creep, count));
 
             int grabbed = index;
 
@@ -821,6 +904,11 @@ namespace View
             {
                 _hovered = grabbed;
                 Restyle();
+
+                if (!_listing)
+                {
+                    Inspect(grabbed);
+                }
             });
 
             box.RegisterCallback<PointerLeaveEvent>(_ =>
@@ -829,6 +917,11 @@ namespace View
                 {
                     _hovered = -1;
                     Restyle();
+
+                    if (!_listing)
+                    {
+                        StopInspecting();
+                    }
                 }
             });
 
@@ -849,6 +942,77 @@ namespace View
             {
                 badge.style.right = ChromeTheme.Space.XS;
             }
+        }
+
+        private VisualElement Stepper(int index, UnitType creep, int count)
+        {
+            var row = new VisualElement { name = "Stepper", pickingMode = PickingMode.Ignore };
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            row.style.justifyContent = Justify.SpaceBetween;
+            row.style.width = ChromeTheme.Size.Card - ChromeTheme.Space.S * 2f;
+            row.style.height = StepperSize;
+            row.style.flexShrink = 0f;
+            row.style.marginTop = ChromeTheme.Space.XS;
+
+            bool fewer = _round.CanSendFewer(index);
+            bool more = _round.CanSendMore(index);
+
+            row.Add(StepButton("Fewer", IconKind.Minus, fewer ? ChromeTheme.Palette.Text : ChromeTheme.Palette.TextDim, () => Decrease(index)));
+
+            var middle = new VisualElement { name = "Tally", pickingMode = PickingMode.Ignore };
+            middle.style.flexDirection = FlexDirection.Row;
+            middle.style.alignItems = Align.Center;
+            middle.style.flexShrink = 1f;
+            middle.style.minWidth = 0f;
+            row.Add(middle);
+
+            Label sending = ChromeTheme.Label(RosterNames.Count(count), TextRole.Small, "Sending");
+            sending.style.color = ChromeTheme.Palette.Text;
+            sending.style.unityFontStyleAndWeight = FontStyle.Bold;
+            sending.style.marginRight = ChromeTheme.Space.XS;
+            middle.Add(sending);
+
+            Label cost = ChromeTheme.Label(RosterNames.Gold(_round.PriceOf(creep, count)), TextRole.Caption, "SlotCost");
+            cost.style.letterSpacing = 0f;
+            cost.style.color = ChromeTheme.Palette.Gold;
+            cost.style.whiteSpace = WhiteSpace.NoWrap;
+            middle.Add(cost);
+
+            row.Add(StepButton("More", IconKind.Plus, more ? ChromeTheme.Palette.Gold : ChromeTheme.Palette.TextDim, () => Increase(index)));
+
+            return row;
+        }
+
+        private static Button StepButton(string name, IconKind kind, Color tint, Action pressed)
+        {
+            var button = new Button(pressed) { name = name, text = string.Empty };
+
+            ChromeTheme.NoChrome(button);
+            button.style.width = StepperSize;
+            button.style.height = StepperSize;
+            button.style.flexShrink = 0f;
+            button.style.paddingLeft = 0f;
+            button.style.paddingRight = 0f;
+            button.style.paddingTop = 0f;
+            button.style.paddingBottom = 0f;
+            button.style.alignItems = Align.Center;
+            button.style.justifyContent = Justify.Center;
+            ChromeTheme.Rounded(button, ChromeTheme.Radius.Pill);
+            ChromeTheme.Outline(button, ChromeTheme.Palette.TrimQuiet);
+            ChromeTheme.Interactive(
+                button,
+                ChromeTheme.Palette.Control,
+                ChromeTheme.Palette.ControlHover,
+                ChromeTheme.Palette.ControlPress,
+                ChromeTheme.Palette.Control);
+
+            ChromeIcon icon = ChromeIcons.Of(kind, ChromeTheme.Size.Icon * 0.7f, tint);
+            button.Add(icon);
+
+            button.RegisterCallback<PointerDownEvent>(pointer => pointer.StopPropagation());
+
+            return button;
         }
 
         private static VisualElement Arrow()
@@ -920,15 +1084,27 @@ namespace View
             }
         }
 
+        private void FollowList()
+        {
+            if (_listing)
+            {
+                Place(_listingAt);
+            }
+        }
+
         private static VisualElement ListPanel()
         {
             var list = new VisualElement { name = "List" };
 
             list.style.position = Position.Absolute;
             list.style.width = ListWidth;
+            list.style.flexDirection = FlexDirection.Column;
+            list.style.flexWrap = Wrap.Wrap;
+            list.style.alignContent = Align.FlexStart;
             ChromeTheme.Surface(list, ChromeTheme.Radius.M);
             list.style.backgroundColor = ChromeTheme.Palette.InkSolid;
             ChromeTheme.Pad(list, ChromeTheme.Space.S, ChromeTheme.Space.S);
+            list.style.paddingRight = 0f;
             ChromeTheme.DropShadow(list, ChromeTheme.Radius.M);
             list.style.display = DisplayStyle.None;
 
@@ -939,7 +1115,9 @@ namespace View
         {
             _list.Clear();
             _choices.Clear();
+            _choiceCreeps.Clear();
             _offered.Clear();
+            _card.Hide();
             _list.style.display = DisplayStyle.Flex;
 
             if (filled)
@@ -948,12 +1126,12 @@ namespace View
                 {
                     UnitType creep = _round.CreepIn(index);
 
-                    AddChoice("One more   " + RosterNames.Gold(_round.PriceOf(creep)), More);
+                    AddChoice("One more   " + RosterNames.Gold(_round.PriceOf(creep)), More, null);
                 }
 
                 if (_round.CanSendFewer(index))
                 {
-                    AddChoice("One fewer", Fewer);
+                    AddChoice("One fewer", Fewer, null);
                 }
             }
 
@@ -963,35 +1141,86 @@ namespace View
 
                 AddChoice(
                     RosterNames.Of(creep) + "   " + RosterNames.Gold(_round.PriceOf(creep)),
-                    () => Choose(chosen));
+                    () => Choose(chosen),
+                    creep);
 
                 _offered.Add(creep);
+            }
+
+            int columns = _choices.Count > RowsPerColumn ? 2 : 1;
+            int perColumn = (_choices.Count + columns - 1) / columns;
+            _list.style.width = ChromeTheme.Space.S + columns * (RowWidth + ChromeTheme.Space.S) + ListSlack;
+            if (columns > 1)
+            {
+                _list.style.height = ChromeTheme.Space.S * 2f + perColumn * (ChromeTheme.Size.ButtonHeightSmall + ChromeTheme.Space.XS) + ListSlack;
+            }
+            else
+            {
+                _list.style.height = StyleKeyword.Auto;
             }
 
             Place(index);
         }
 
-        private void AddChoice(string wording, Action taken)
+        private void AddChoice(string wording, Action taken, UnitType creep)
         {
             var button = new Button { name = wording, text = wording };
 
             ChromeTheme.StyleButton(button, ButtonRole.Secondary, -1f, ChromeTheme.Size.ButtonHeightSmall);
             button.style.unityTextAlign = TextAnchor.MiddleLeft;
+            button.style.whiteSpace = WhiteSpace.NoWrap;
+            button.style.width = RowWidth;
             button.style.paddingLeft = ChromeTheme.Space.M;
             button.style.paddingRight = ChromeTheme.Space.M;
-            button.style.marginTop = _choices.Count == 0 ? 0f : ChromeTheme.Space.XS;
+            button.style.marginTop = 0f;
+            button.style.marginBottom = ChromeTheme.Space.XS;
+            button.style.marginRight = ChromeTheme.Space.S;
             button.clicked += taken;
+
+            if (!(creep is null))
+            {
+                VisualElement tile = HexWheelReadout.Tile(creep, ListPortrait, ChromeTheme.Palette.TrimQuiet);
+                tile.style.position = Position.Absolute;
+                tile.style.left = ChromeTheme.Space.XS;
+                tile.style.top = (ChromeTheme.Size.ButtonHeightSmall - ListPortrait) * 0.5f - ChromeTheme.Border.Hairline;
+                ChromeTheme.Rounded(tile, ChromeTheme.Radius.S);
+                button.Add(tile);
+                button.style.paddingLeft = ChromeTheme.Space.XS + ListPortrait + ChromeTheme.Space.S;
+
+                int choice = _choices.Count;
+                button.RegisterCallback<PointerEnterEvent>(_ => InspectChoice(choice));
+                button.RegisterCallback<PointerLeaveEvent>(_ =>
+                {
+                    if (_card.IsShown && ReferenceEquals(_card.Showing, creep))
+                    {
+                        StopInspecting();
+                    }
+                });
+            }
 
             _list.Add(button);
             _choices.Add(button);
+            _choiceCreeps.Add(creep);
         }
 
         private void Place(int index)
         {
+            if (index < 0 || index >= _boxes.Count)
+            {
+                return;
+            }
+
             Rect box = _boxes[index].worldBound;
             Rect panel = _list.parent.worldBound;
 
-            _list.style.left = Mathf.Max(RuntimePanel.Margin, Mathf.Min(box.xMin, panel.width - ListWidth - RuntimePanel.Margin));
+            if (float.IsNaN(box.yMin) || float.IsNaN(panel.height) || panel.height <= 0f)
+            {
+                return;
+            }
+
+            float width = _list.style.width.value.value;
+
+            _list.style.left = Mathf.Max(RuntimePanel.Margin, Mathf.Min(box.xMin, panel.width - width - RuntimePanel.Margin));
             _list.style.bottom = panel.height - box.yMin + ChromeTheme.Space.S;
         }
     }

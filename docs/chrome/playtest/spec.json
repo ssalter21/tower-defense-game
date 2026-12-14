@@ -1,0 +1,25 @@
+{
+  "outDir": "docs/chrome/playtest",
+  "width": 1600,
+  "shots": [
+    { "id": "creep-card-box", "label": "A creep on the bar, hovered: its card above the box, with portrait, name, cost, what it does and its stats", "state": "build-creep-card", "wave": 1, "place": "Soldier", "creeps": 3, "hover": 2,
+      "notes": "Sam's first ask from the wave 1 playtest: a stat card for a creep on hover." },
+
+    { "id": "creep-card-list", "label": "The change-creep list open on the empty box: a portrait on every row, every row whole, and the hovered row's card beside the list", "state": "build-creep-list", "wave": 1, "place": "Soldier", "creeps": 1, "hover": 3,
+      "notes": "The list was a plain dropdown with no portraits and a clipped Skeleton Warrior row." },
+
+    { "id": "steppers", "label": "Wave 4: every box carries a minus and a plus, its count and what that many cost", "state": "build-placed", "wave": 4, "creeps": 2,
+      "notes": "Sam's second ask: raise a count without opening a menu. A plus the purse cannot cover is drawn dim and refuses with the header's red flash." },
+
+    { "id": "capstone-celebration", "label": "Wave 3: the first capstone granted, and the pop-up that says so", "state": "build-celebrate", "wave": 3,
+      "notes": "Sam's third ask. It fades out by itself after three seconds or on a click." },
+
+    { "id": "effect-shield-wall", "label": "Wave 4: a Sergeant's wheel with the Shield Wall hovered, its card saying what it does beyond damage", "state": "build-offer", "wave": 4, "place": "Soldier", "upgrade": "Sergeant", "hover": 0,
+      "notes": "Sam's fourth ask: a vague line for what a tower does if it is not just damage." },
+
+    { "id": "effect-blessing", "label": "Wave 4: a Templar's wheel with the Blessing hovered, its card saying it speeds the towers around it", "state": "build-offer", "wave": 4, "place": "Paladin", "upgrade": "Templar", "hover": 0 },
+
+    { "id": "replay-resumed", "label": "Defence scrubbed to half way, Offence opened and scrubbed elsewhere, then Defence again: back at the tick it was left on, paused", "state": "watch-resume", "wave": 1,
+      "notes": "Sam's fifth ask: the two replays keep their own place when flipped between, until the next wave is resolved." }
+  ]
+}

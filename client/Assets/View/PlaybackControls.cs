@@ -174,6 +174,11 @@ namespace View
             Scrubber = AddScrubber(bar);
             Readout = AddReadout(bar);
 
+            _speedIndex = Mathf.Max(0, Array.IndexOf(Speeds, playback.Speed));
+            _speedLabel.text = SpeedFigure(Speeds[_speedIndex]);
+            ChromeTooltip.SetWords(_speedButton, SpeedLabel(Speeds[_speedIndex]));
+            Pause(playback.IsPaused);
+
             Follow();
         }
 

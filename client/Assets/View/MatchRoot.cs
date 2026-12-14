@@ -411,7 +411,10 @@ namespace View
         /// project would notice.
         /// </para>
         /// </remarks>
-        public MatchView BeginWatching(Match match, UnitTypeTable types, MatchArt art)
+        public MatchView BeginWatching(Match match, UnitTypeTable types, MatchArt art) =>
+            BeginWatching(match, types, art, null);
+
+        public MatchView BeginWatching(Match match, UnitTypeTable types, MatchArt art, PlaybackMark? resume)
         {
             if (match == null) throw new System.ArgumentNullException(nameof(match));
 
@@ -431,9 +434,19 @@ namespace View
             // They are wired to the view that exists when they are built, and
             // there is a new view every round, so they come and go with it.
             Playback = new PlaybackController(view);
+
+            if (resume.HasValue)
+            {
+                Playback.Resume(resume.Value);
+            }
+
             Controls = PlaybackControls.Build(transform, Playback);
             SoundDirector.Score(MusicPhase.Watch);
-            SoundDirector.Play(Sound.WaveHorn);
+
+            if (!resume.HasValue)
+            {
+                SoundDirector.Play(Sound.WaveHorn);
+            }
 
             return view;
         }

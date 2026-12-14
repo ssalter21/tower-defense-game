@@ -207,5 +207,34 @@ namespace View
         /// "resolve this instantly" is a thing people ask for by name.
         /// </summary>
         public void SeekToEnd() => SeekTo(FinalTick);
+
+        public PlaybackMark Mark() => new PlaybackMark(Tick, IsPaused, _speed);
+
+        public void Resume(PlaybackMark mark)
+        {
+            Speed = mark.Speed;
+            IsPaused = mark.Paused;
+
+            if (mark.Tick != Tick)
+            {
+                SeekTo(mark.Tick);
+            }
+        }
+    }
+
+    public readonly struct PlaybackMark
+    {
+        public PlaybackMark(int tick, bool paused, float speed)
+        {
+            Tick = tick;
+            Paused = paused;
+            Speed = speed;
+        }
+
+        public int Tick { get; }
+
+        public bool Paused { get; }
+
+        public float Speed { get; }
     }
 }

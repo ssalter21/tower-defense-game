@@ -390,6 +390,11 @@ namespace View.Editor
             {
                 PlayTo(root, loop, shot.wave);
                 ApplyState(shot, root, loop);
+
+                if (shot.state != "build-celebrate" && loop.Header != null)
+                {
+                    loop.Header.DismissCelebration();
+                }
             }
 
             ApplyCandidate(shot, root, loop);
@@ -680,6 +685,32 @@ namespace View.Editor
                     OpenWheel(root, shot, column, row);
                     return;
 
+                case "build-creep-card":
+                    Place(root, shot, out _, out _);
+                    Send(root, shot.creeps);
+                    root.Wave.Inspect(Mathf.Max(0, shot.hover));
+                    return;
+
+                case "build-creep-list":
+                    Place(root, shot, out _, out _);
+                    Send(root, shot.creeps);
+                    root.Wave.Open(root.Composing.Slots.Count);
+                    root.Wave.InspectChoice(Mathf.Max(0, shot.hover));
+                    return;
+
+                case "build-celebrate":
+                    loop.Header.Follow();
+                    return;
+
+                case "watch-resume":
+                    PlayOneRound(root, loop);
+                    root.Playback.SeekTo(root.Playback.FinalTick / 2);
+                    root.Playback.IsPaused = true;
+                    loop.Watch(attacking: true);
+                    root.Playback.SeekTo(root.Playback.FinalTick / 5);
+                    loop.Watch(attacking: false);
+                    return;
+
                 case "build-wheel":
                     if (!string.IsNullOrWhiteSpace(shot.place))
                     {
@@ -698,7 +729,8 @@ namespace View.Editor
                 default:
                     throw new InvalidDataException(
                         "No state called \"" + shot.state + "\". It is build, build-placed, build-hover, "
-                        + "build-wheel, build-offer, watch, over, lobby-wait, lobby-watch, lobby-score, menu or settings.");
+                        + "build-wheel, build-offer, build-creep-card, build-creep-list, build-celebrate, watch, "
+                        + "watch-resume, over, lobby-wait, lobby-watch, lobby-score, menu or settings.");
             }
         }
 

@@ -88,6 +88,7 @@ These were extracted from the source comments when the project moved to a commen
 | [0070](0070-a-portrait-is-a-baked-render-of-the-unit-at-215-degrees.md) | A portrait is a baked render of the unit at 215 degrees — **taken unattended, awaiting the owner** |
 | [0071](0071-the-chrome-is-styled-from-one-csharp-theme.md) | The chrome is styled from one C# theme — **taken unattended, awaiting the owner** |
 | [0072](0072-sound-is-synthesised-at-load-and-triggered-by-the-tick.md) | Sound is synthesised at load and triggered by the tick, and a seek is silent — **taken unattended, awaiting the owner** |
+| [0073](0073-what-a-unit-does-is-said-from-its-effect-columns.md) | What a unit does is said from its effect columns, and a replay keeps its own place — **taken unattended, awaiting the owner** |
 
 ## Reporting
 
