@@ -8,13 +8,20 @@ namespace View
     {
         private static readonly IReadOnlyList<HexWheelWedge> Nothing = Array.Empty<HexWheelWedge>();
 
-        public HexWheelWedge(UnitType type, string price, bool refused, IReadOnlyList<HexWheelWedge> outward, bool sent = false)
+        public HexWheelWedge(
+            UnitType type,
+            string price,
+            bool refused,
+            IReadOnlyList<HexWheelWedge> outward,
+            bool sent = false,
+            bool takeable = true)
         {
             Type = type ?? throw new ArgumentNullException(nameof(type));
             Word = RosterNames.Of(type);
             Price = price ?? string.Empty;
             Refused = refused;
             Sent = sent;
+            Takeable = takeable && !refused;
             Outward = outward ?? Nothing;
         }
 
@@ -38,6 +45,8 @@ namespace View
 
         public bool Sent { get; }
 
+        public bool Takeable { get; }
+
         public IReadOnlyList<HexWheelWedge> Outward { get; }
 
         public static HexWheelWedge Unfilled() => new HexWheelWedge();
@@ -55,6 +64,48 @@ namespace View
             }
 
             return wedges;
+        }
+
+        public static IReadOnlyList<HexWheelWedge> EveryRoot(ComposedRound round, int column, int row)
+        {
+            var wedges = new List<HexWheelWedge>();
+
+            foreach (UnitType root in Required(round).Palette)
+            {
+                wedges.Add(new HexWheelWedge(
+                    root,
+                    RosterNames.Gold(round.PriceOf(root)),
+                    !round.CanAfford(root),
+                    null,
+                    takeable: round.Allows(BuildAction.Of(ActionKind.Place, root.Id, column, row))));
+            }
+
+            return wedges;
+        }
+
+        public static IReadOnlyList<HexWheelWedge> At(ComposedRound round, int column, int row)
+        {
+            HexMap map = Required(round).Map;
+
+            if (column < 0 || row < 0 || column >= map.Width || row >= map.Height)
+            {
+                return Array.Empty<HexWheelWedge>();
+            }
+
+            if (!(round.StandingOn(column, row) is null))
+            {
+                return Upgrades(round, round.Ladder, column, row);
+            }
+
+            foreach (UnitType root in round.Palette)
+            {
+                if (Footing.Of(map, root, column, row).Possible)
+                {
+                    return EveryRoot(round, column, row);
+                }
+            }
+
+            return Array.Empty<HexWheelWedge>();
         }
 
         public static IReadOnlyList<HexWheelWedge> AffordableRoots(ComposedRound round)
@@ -105,16 +156,23 @@ namespace View
 
             bool capstoneOffered = false;
 
-            foreach (UnitType rung in round.UpgradesOn(column, row))
+            foreach (UpgradeEdge edge in ladder.Edges)
             {
-                bool capstone = round.CostsACapstoneToken(column, row, rung);
+                if (edge.From != standing.Id)
+                {
+                    continue;
+                }
+
+                UnitType rung = round.TypeOf(edge.To);
+                bool capstone = ladder.IsCapstoneEdge(edge.From, edge.To);
                 capstoneOffered |= capstone;
 
                 wedges.Add(new HexWheelWedge(
                     rung,
                     capstone ? RosterNames.CapstoneToken() : RosterNames.Gold(round.PriceOf(rung)),
-                    false,
-                    null));
+                    capstone ? round.CapstoneTokens < 1 : !round.CanAfford(rung),
+                    null,
+                    takeable: round.Allows(BuildAction.Of(ActionKind.Upgrade, rung.Id, column, row))));
             }
 
             if (!capstoneOffered && CapstoneAbove(ladder, standing.Id))

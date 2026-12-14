@@ -155,6 +155,8 @@ namespace View
         /// <summary>The playfield being built on.</summary>
         public HexMap Map => _map;
 
+        public UpgradeLadder Ladder => _ladder;
+
         /// <summary>
         /// What has been composed so far. What a commit hands to
         /// <see cref="Run.Advance"/>, unchanged.
@@ -228,6 +230,8 @@ namespace View
         /// because a composed wave carries no empty slot.
         /// </summary>
         public UnitType CreepIn(int index) => _types.ById(Slots[index].TypeId);
+
+        public UnitType TypeOf(int typeId) => _types.ById(typeId);
 
         /// <summary>
         /// The creeps that may fill the box at <paramref name="index"/>, in
