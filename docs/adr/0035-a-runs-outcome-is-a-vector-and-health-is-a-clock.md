@@ -34,7 +34,7 @@ one meaning.
 **In a lobby a score is a position per metric, and the positions are never added up.** `Lobby.Score` reads
 leak cost dealt and taken off each player's round and dealt, taken and health remaining off each player's run,
 all folded from the same vector, and places each against the other players present
-([ADR-0066](0066-a-lobby-is-a-shared-folder-and-the-barrier-is-a-count-at-a-stage.md)). `CompareTo` is not
+([ADR-0067](0067-a-lobby-is-a-shared-folder-and-the-barrier-is-a-count-at-a-stage.md)). `CompareTo` is not
 consulted there, and nothing combines the positions into one number.
 
 **Death is an argument and not a rule.** A sweep runs with it off and gets N rounds of data out of every row

@@ -24,7 +24,7 @@ step 6 of the build order.
 - **A lobby folder names a round by its player and its stage, not its id**: `<identity>.stage-NN.round`, the
   same record bytes, read through the same gates by `StoredRounds.Read`. In a lobby the field is everybody
   present and is not drawn, and a client waits at a barrier until it is complete — both are
-  [ADR-0066](0066-a-lobby-is-a-shared-folder-and-the-barrier-is-a-count-at-a-stage.md). The pool keeps the
+  [ADR-0067](0067-a-lobby-is-a-shared-folder-and-the-barrier-is-a-count-at-a-stage.md). The pool keeps the
   id names, so a pool folder and a lobby folder are never the same folder.
 
 **Cost.** A round resolves against K different walls and waves, sharing nothing. A run's numbers move the day

@@ -97,7 +97,7 @@
 > **Amended by [#322](https://github.com/ssalter21/tower-defense-game/issues/322): `PerformanceField` has a
 > consumer, and it is the lobby's score, not the run.** A lobby's end-of-round sheet places each player's number
 > against the others' by `PerformanceField.PercentileOf`, and by the new `PercentileUnder` for a metric that
-> reads lower ([ADR-0066](0066-a-lobby-is-a-shared-folder-and-the-barrier-is-a-count-at-a-stage.md)). The field
+> reads lower ([ADR-0067](0067-a-lobby-is-a-shared-folder-and-the-barrier-is-a-count-at-a-stage.md)). The field
 > there is the lobby's own players, not a measurement off the pool. `Run.Field`, `Run.FieldSamples`,
 > `MeasureField` and the `run-measure/1` draw still have no consumer, and whether they are kept is still the
 > open question above.

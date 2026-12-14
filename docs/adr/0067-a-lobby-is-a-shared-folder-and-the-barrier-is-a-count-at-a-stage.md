@@ -1,4 +1,4 @@
-# 0066 — A lobby is a shared folder of stored rounds, and the barrier is a count at a stage
+# 0067 — A lobby is a shared folder of stored rounds, and the barrier is a count at a stage
 
 **Decided.** A lobby is a folder every machine in it can reach, holding one stored round
 ([ADR-0057](0057-a-stored-round-is-a-wall-and-a-wave-at-a-stage.md)) per player per stage. Each client writes

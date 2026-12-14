@@ -4,7 +4,7 @@
     against each other through the barrier.
 
 .DESCRIPTION
-    A lobby is a folder every machine can reach (ADR-0066): each player writes
+    A lobby is a folder every machine can reach (ADR-0067): each player writes
     its round there as <name>.stage-NN.round and waits until everybody present
     has written theirs. This starts one simcli lobby-run per player, all at
     once and all pointed at one folder, so what comes out is a lobby that

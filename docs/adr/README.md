@@ -66,7 +66,7 @@ These were extracted from the source comments when the project moved to a commen
 | [0050](0050-a-decision-is-composed-in-a-local-and-proved-before-it-is-written.md) | A decision is composed in a local and proved before it is written — **the verb it was decided about is deleted by #200; the shape stands and is spent at the screen in 0051** |
 | [0051](0051-a-round-is-composed-on-screen-and-arrives-as-a-stored-command.md) | A round is composed on screen, and arrives as a stored command — **amended by #206: the watched round is the Offence and Defence Results Screen, two views of one resolved pairing, opening on the defence** |
 | [0055](0055-a-sweep-a-blast-and-an-aura-are-one-bubble.md) | A sweep, a blast and an aura are one bubble, and n shots are not one |
-| [0066](0066-a-lobby-is-a-shared-folder-and-the-barrier-is-a-count-at-a-stage.md) | A lobby is a shared folder of stored rounds, and the barrier is a count at a stage |
+| [0067](0067-a-lobby-is-a-shared-folder-and-the-barrier-is-a-count-at-a-stage.md) | A lobby is a shared folder of stored rounds, and the barrier is a count at a stage |
 
 ## Drawing the match
 
