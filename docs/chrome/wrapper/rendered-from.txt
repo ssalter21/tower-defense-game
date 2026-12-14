@@ -10,7 +10,7 @@
 #
 #       picture                        drawn from
 
-picture  menu.png                        0D3C9E832B11C66C
-picture  over.png                        0D3C9E832B11C66C
-picture  pause.png                       0D3C9E832B11C66C
-picture  settings.png                    0D3C9E832B11C66C
+picture  menu.png                        59E884B9D85DCA90
+picture  over.png                        59E884B9D85DCA90
+picture  pause.png                       59E884B9D85DCA90
+picture  settings.png                    59E884B9D85DCA90

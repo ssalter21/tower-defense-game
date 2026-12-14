@@ -10,7 +10,7 @@
 #
 #       picture                        drawn from
 
-picture  capstone-refused.png            0D3C9E832B11C66C
-picture  edge.png                        0D3C9E832B11C66C
-picture  empty.png                       0D3C9E832B11C66C
-picture  occupied.png                    0D3C9E832B11C66C
+picture  capstone-refused.png            59E884B9D85DCA90
+picture  edge.png                        59E884B9D85DCA90
+picture  empty.png                       59E884B9D85DCA90
+picture  occupied.png                    59E884B9D85DCA90

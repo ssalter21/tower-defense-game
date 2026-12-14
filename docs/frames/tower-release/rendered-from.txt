@@ -10,8 +10,28 @@
 #
 #       picture                        drawn from
 
-picture  lines-tick-tower1-release2-p2.png  0D3C9E832B11C66C
-picture  lines-tick-tower2-release2-p2.png  0D3C9E832B11C66C
-picture  lines-tick-tower3-release2-p2.png  0D3C9E832B11C66C
-picture  lines-tick-tower4-release2-p2.png  0D3C9E832B11C66C
-picture  lines-tick-tower5-release2-p7.png  0D3C9E832B11C66C
+picture  lines-tick-tower1-release2-m6.png  59E884B9D85DCA90
+picture  lines-tick-tower1-release2-p0.png  59E884B9D85DCA90
+picture  lines-tick-tower1-release2-p2.png  59E884B9D85DCA90
+picture  lines-tick-tower1-release2-p4.png  59E884B9D85DCA90
+picture  lines-tick-tower1-release2-p7.png  59E884B9D85DCA90
+picture  lines-tick-tower2-release2-m6.png  59E884B9D85DCA90
+picture  lines-tick-tower2-release2-p0.png  59E884B9D85DCA90
+picture  lines-tick-tower2-release2-p2.png  59E884B9D85DCA90
+picture  lines-tick-tower2-release2-p4.png  59E884B9D85DCA90
+picture  lines-tick-tower2-release2-p7.png  59E884B9D85DCA90
+picture  lines-tick-tower3-release2-m6.png  59E884B9D85DCA90
+picture  lines-tick-tower3-release2-p0.png  59E884B9D85DCA90
+picture  lines-tick-tower3-release2-p2.png  59E884B9D85DCA90
+picture  lines-tick-tower3-release2-p4.png  59E884B9D85DCA90
+picture  lines-tick-tower3-release2-p7.png  59E884B9D85DCA90
+picture  lines-tick-tower4-release2-m6.png  59E884B9D85DCA90
+picture  lines-tick-tower4-release2-p0.png  59E884B9D85DCA90
+picture  lines-tick-tower4-release2-p2.png  59E884B9D85DCA90
+picture  lines-tick-tower4-release2-p4.png  59E884B9D85DCA90
+picture  lines-tick-tower4-release2-p7.png  59E884B9D85DCA90
+picture  lines-tick-tower5-release2-m6.png  59E884B9D85DCA90
+picture  lines-tick-tower5-release2-p0.png  59E884B9D85DCA90
+picture  lines-tick-tower5-release2-p2.png  59E884B9D85DCA90
+picture  lines-tick-tower5-release2-p4.png  59E884B9D85DCA90
+picture  lines-tick-tower5-release2-p7.png  59E884B9D85DCA90

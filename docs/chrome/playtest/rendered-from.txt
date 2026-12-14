@@ -10,12 +10,15 @@
 #
 #       picture                        drawn from
 
-picture  capstone-celebration.png        0D3C9E832B11C66C
-picture  creep-card-box.png              0D3C9E832B11C66C
-picture  creep-card-list.png             0D3C9E832B11C66C
-picture  creep-card-tallest.png          0D3C9E832B11C66C
-picture  effect-blessing.png             0D3C9E832B11C66C
-picture  effect-overgrowth.png           0D3C9E832B11C66C
-picture  effect-shield-wall.png          0D3C9E832B11C66C
-picture  replay-resumed.png              0D3C9E832B11C66C
-picture  steppers.png                    0D3C9E832B11C66C
+picture  capstone-celebration.png        59E884B9D85DCA90
+picture  creep-card-box.png              59E884B9D85DCA90
+picture  creep-card-fiend.png            59E884B9D85DCA90
+picture  creep-card-list.png             59E884B9D85DCA90
+picture  creep-card-tallest.png          59E884B9D85DCA90
+picture  effect-blessing.png             59E884B9D85DCA90
+picture  effect-overgrowth.png           59E884B9D85DCA90
+picture  effect-shield-wall.png          59E884B9D85DCA90
+picture  replay-resumed.png              59E884B9D85DCA90
+picture  steppers.png                    59E884B9D85DCA90
+picture  tower-card-druid.png            59E884B9D85DCA90
+picture  tower-card-paladin.png          59E884B9D85DCA90

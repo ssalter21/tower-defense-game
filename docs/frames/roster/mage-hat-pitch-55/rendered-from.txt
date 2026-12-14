@@ -10,4 +10,4 @@
 #
 #       picture                        drawn from
 
-picture  match-tick-1546.png             0D3C9E832B11C66C
+picture  match-tick-1546.png             59E884B9D85DCA90

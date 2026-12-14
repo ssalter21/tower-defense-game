@@ -73,6 +73,33 @@
             "notes": "A capstone's card is the tallest tower card: a flavour line and an effect line both wrap."
         },
         {
+            "id": "tower-card-paladin",
+            "label": "An empty hex's wheel with the Paladin hovered: its card saying it speeds the towers beside it",
+            "state": "build-wheel",
+            "candidate": "as-built",
+            "wave": 1,
+            "png": "tower-card-paladin.png",
+            "notes": "ADR-0075: the Paladin line quickens the towers within a hex of it and is the cheapest root at 25, so it is the first wedge."
+        },
+        {
+            "id": "tower-card-druid",
+            "label": "An empty hex's wheel with the Druid hovered: a pierce chip, and its card saying it slows the enemies it hits",
+            "state": "build-wheel",
+            "candidate": "as-built",
+            "wave": 1,
+            "png": "tower-card-druid.png",
+            "notes": "ADR-0075: the Druid line's thorns moved off magic to pierce, so the line slows without the word magically."
+        },
+        {
+            "id": "creep-card-fiend",
+            "label": "The change-creep list with the Fiend hovered: its card saying it is immune to slows",
+            "state": "build-creep-list",
+            "candidate": "as-built",
+            "wave": 1,
+            "png": "creep-card-fiend.png",
+            "notes": "ADR-0075: the Fiend is the one row no slow lands on."
+        },
+        {
             "id": "replay-resumed",
             "label": "Defence scrubbed to half way, Offence opened and scrubbed elsewhere, then Defence again: back at the tick it was left on, paused",
             "state": "watch-resume",

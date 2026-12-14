@@ -10,9 +10,9 @@
 #
 #       picture                        drawn from
 
-picture  score-six-long-name.png         0D3C9E832B11C66C
-picture  score-six.png                   0D3C9E832B11C66C
-picture  score-two.png                   0D3C9E832B11C66C
-picture  wait-joining.png                0D3C9E832B11C66C
-picture  wait-six.png                    0D3C9E832B11C66C
-picture  watch-six.png                   0D3C9E832B11C66C
+picture  score-six-long-name.png         59E884B9D85DCA90
+picture  score-six.png                   59E884B9D85DCA90
+picture  score-two.png                   59E884B9D85DCA90
+picture  wait-joining.png                59E884B9D85DCA90
+picture  wait-six.png                    59E884B9D85DCA90
+picture  watch-six.png                   59E884B9D85DCA90

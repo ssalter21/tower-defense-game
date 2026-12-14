@@ -10,11 +10,11 @@
 #
 #       picture                        drawn from
 
-picture  mage-anchor-book-edge-tick-1540.png  0D3C9E832B11C66C
-picture  mage-anchor-book-edge-tick-1580.png  0D3C9E832B11C66C
-picture  mage-anchor-hat-top-tick-1540.png  0D3C9E832B11C66C
-picture  mage-anchor-hat-top-tick-1580.png  0D3C9E832B11C66C
-picture  mage-anchor-muzzle-height-tick-1540.png  0D3C9E832B11C66C
-picture  mage-anchor-muzzle-height-tick-1580.png  0D3C9E832B11C66C
-picture  match-tick-1540.png             0D3C9E832B11C66C
-picture  match-tick-1580.png             0D3C9E832B11C66C
+picture  mage-anchor-book-edge-tick-1540.png  59E884B9D85DCA90
+picture  mage-anchor-book-edge-tick-1580.png  59E884B9D85DCA90
+picture  mage-anchor-hat-top-tick-1540.png  59E884B9D85DCA90
+picture  mage-anchor-hat-top-tick-1580.png  59E884B9D85DCA90
+picture  mage-anchor-muzzle-height-tick-1540.png  59E884B9D85DCA90
+picture  mage-anchor-muzzle-height-tick-1580.png  59E884B9D85DCA90
+picture  match-tick-1540.png             59E884B9D85DCA90
+picture  match-tick-1580.png             59E884B9D85DCA90

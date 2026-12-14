@@ -10,6 +10,6 @@
 #
 #       picture                        drawn from
 
-picture  board-check.png                 0D3C9E832B11C66C
-picture  board-match.png                 0D3C9E832B11C66C
-picture  board-plan.png                  0D3C9E832B11C66C
+picture  board-check.png                 59E884B9D85DCA90
+picture  board-match.png                 59E884B9D85DCA90
+picture  board-plan.png                  59E884B9D85DCA90

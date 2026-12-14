@@ -28,6 +28,9 @@
     { "id": "tower-card-paladin", "label": "An empty hex's wheel with the Paladin hovered: its card saying it speeds the towers beside it", "state": "build-wheel", "hover": 0,
       "notes": "ADR-0075: the Paladin line quickens the towers within a hex of it and is the cheapest root at 25, so it is the first wedge." },
 
+    { "id": "tower-card-druid", "label": "An empty hex's wheel with the Druid hovered: a pierce chip, and its card saying it slows the enemies it hits", "state": "build-wheel", "hover": 2,
+      "notes": "ADR-0075: the Druid line's thorns moved off magic to pierce, so the line slows without the word magically." },
+
     { "id": "creep-card-fiend", "label": "The change-creep list with the Fiend hovered: its card saying it is immune to slows", "state": "build-creep-list", "wave": 1, "place": "Soldier", "creeps": 1, "hover": 10,
       "notes": "ADR-0075: the Fiend is the one row no slow lands on." },
 
