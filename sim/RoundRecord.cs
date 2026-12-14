@@ -106,7 +106,10 @@ namespace Sim
         }
 
         /// <summary>Reads a stored round from bytes, naming them in any error message.</summary>
-        public static RoundRecord FromBytes(string record, byte[] bytes)
+        public static RoundRecord FromBytes(string record, byte[] bytes) =>
+            FromBytes(record, bytes, halvesMayBeEmpty: false);
+
+        internal static RoundRecord FromBytes(string record, byte[] bytes, bool halvesMayBeEmpty)
         {
             var cursor = new ByteCursor(record, bytes);
             RecordHeader header = RecordHeader.Read(cursor, RecordKind.Round);
@@ -114,7 +117,7 @@ namespace Sim
             switch (header.FormatVersion)
             {
                 case 0:
-                    return ReadVersion0(cursor, header);
+                    return ReadVersion0(cursor, header, halvesMayBeEmpty);
 
                 default:
                     throw cursor.Fault(
@@ -169,7 +172,7 @@ namespace Sim
         /// Version 0: <c>u16 stage</c>, then a whole defense record and a whole
         /// wave record.
         /// </summary>
-        private static RoundRecord ReadVersion0(ByteCursor cursor, RecordHeader header)
+        private static RoundRecord ReadVersion0(ByteCursor cursor, RecordHeader header, bool halvesMayBeEmpty)
         {
             int stage = cursor.U16("the stage");
 
@@ -182,8 +185,8 @@ namespace Sim
                     + "than the first one.");
             }
 
-            GhostRecord ghost = GhostRecord.ReadFrom(cursor);
-            WaveRecord wave = WaveRecord.ReadFrom(cursor);
+            GhostRecord ghost = GhostRecord.ReadFrom(cursor, halvesMayBeEmpty);
+            WaveRecord wave = WaveRecord.ReadFrom(cursor, halvesMayBeEmpty);
 
             cursor.ExpectEnd("stored round");
 

@@ -68,9 +68,9 @@ namespace Sim
             {
                 LobbyMember them = lobby.Others[index];
 
-                dealt += LobbyPairing.Scored(Map, Rules, Costs, lobby.Stage, lobby.Mine, them).LeakCost;
+                dealt += lobby.Pairings.Scored(0, index + 1).LeakCost;
 
-                (int cost, int bounty) = LobbyPairing.Scored(Map, Rules, Costs, lobby.Stage, them, lobby.Mine);
+                (int cost, int bounty) = lobby.Pairings.Scored(index + 1, 0);
 
                 taken += cost;
                 earned += bounty;
@@ -105,7 +105,8 @@ namespace Sim
 
         private void RequireStoredAs(RoundOrders orders, LobbyField lobby)
         {
-            StorableRound composed = RecordedRun.Round(orders, lobby.Stage, Map, Types, lobby.Mine.MapHandle);
+            StorableRound composed = RecordedRun.Round(
+                orders, lobby.Stage, Map, Types, lobby.Mine.MapHandle, halvesMayBeEmpty: true);
 
             if (composed.IsStorable && RecordId.Of(composed.Bytes) == lobby.Mine.Id)
             {

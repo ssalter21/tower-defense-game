@@ -143,14 +143,133 @@ public class LobbyTests
     }
 
     [Fact]
-    public void A_round_that_cannot_be_stored_says_why_and_is_never_offered()
+    public void A_player_who_builds_nothing_and_sends_nothing_commits_and_is_met_and_scored()
     {
-        Lobby sam = TheLobby.Player("sam", 1);
-        LobbyRound empty = sam.Round(TheBuild.BuyingNothing(sam.Run));
+        var folder = new TheLobby();
+        Lobby ann = TheLobby.Player("ann", 1);
+        Lobby bob = TheLobby.Player("bob", 2);
+        BuildPhase idle = TheBuild.BuyingNothing(ann.Run);
+        LobbyRound empty = ann.Round(idle);
 
-        Assert.False(empty.IsStorable);
-        Assert.Contains("neither half may be empty", empty.Refusal);
-        Assert.Throws<SimulationException>(() => empty.Against(null));
+        Assert.True(empty.IsStorable);
+        Assert.Null(empty.Refusal);
+        Assert.Equal(LobbyWrite.Write, folder.Write(empty));
+
+        BuildPhase busy = folder.Commit(bob);
+
+        Assert.True(ann.Barrier(folder.Files).IsClear);
+        Assert.True(bob.Barrier(folder.Files).IsClear);
+
+        LobbyMember met = Assert.Single(bob.FieldAt(1).Others);
+
+        Assert.Equal("ann", met.Player);
+        Assert.Equal(0, met.Orders.Defense.Count);
+        Assert.Equal(0, met.Orders.Wave.Count);
+
+        RoundReport annReport = ann.Advance(idle);
+        RoundReport bobReport = bob.Advance(busy);
+
+        Assert.Equal(0, annReport.Outcome.LeakCostDealt);
+        Assert.True(bobReport.Outcome.LeakCostDealt > 0);
+        Assert.Equal(bobReport.Outcome.LeakCostDealt, annReport.Outcome.LeakCostTaken);
+        Assert.Equal(0, bobReport.Outcome.LeakCostTaken);
+        Assert.Equal(Bars(ann.Score()), Bars(bob.Score()));
+    }
+
+    [Fact]
+    public void A_wall_with_no_towers_behind_a_wave_is_a_round_the_folder_holds()
+    {
+        var folder = new TheLobby();
+        Lobby ann = TheLobby.Player("ann", 1);
+        Lobby bob = TheLobby.Player("bob", 2);
+        BuildPhase open = TheBuild.Shopping(ann.Run);
+
+        folder.Commit(ann, open);
+        folder.Commit(bob);
+
+        Assert.True(bob.Barrier(folder.Files).IsClear);
+
+        RoundOrders read = Assert.Single(bob.FieldAt(1).Others).Orders;
+
+        Assert.Equal(0, read.Defense.Count);
+        Assert.True(read.Wave.Count > 0);
+        Assert.Throws<RecordException>(
+            () => GhostRecord.FromBytes(GhostRecord.Of(ann.Run.Map, read.Defense, ann.Run.Types, 0).ToBytes()));
+    }
+
+    [Fact]
+    public void Every_pairing_is_resolved_once_however_often_a_stage_is_advanced_scored_and_waited_on()
+    {
+        var folder = new TheLobby();
+        Lobby[] lobby = { TheLobby.Player("ann", 1), TheLobby.Player("bob", 2), TheLobby.Player("cat", 3) };
+        int pairings = lobby.Length * (lobby.Length - 1);
+
+        BuildPhase[] phases = lobby.Select(player => folder.Commit(player)).ToArray();
+
+        Assert.All(lobby, player => Assert.True(player.Barrier(folder.Files).IsClear));
+        Assert.All(lobby, player => Assert.Equal(0, player.MatchesResolved));
+
+        for (int index = 0; index < lobby.Length; index++)
+        {
+            lobby[index].Advance(phases[index]);
+
+            Assert.Equal(2 * (lobby.Length - 1), lobby[index].MatchesResolved);
+        }
+
+        folder.PlayStage(lobby);
+
+        foreach (Lobby player in lobby)
+        {
+            player.Score(1);
+            player.Score(2);
+            player.Score();
+            player.OutcomeThrough(player.Me, 2);
+            player.Barrier(1, folder.Files);
+            player.Barrier(2, folder.Files);
+
+            Assert.Equal(2 * pairings, player.MatchesResolved);
+            Assert.Equal(2 * pairings, player.MatchesToResolve);
+            Assert.True(player.IsSettled);
+        }
+    }
+
+    [Fact]
+    public void A_stage_settled_a_few_ticks_at_a_time_scores_what_it_scores_all_at_once()
+    {
+        var slow = new TheLobby();
+        var fast = new TheLobby();
+        Lobby[] settling = { TheLobby.Player("ann", 1), TheLobby.Player("bob", 2), TheLobby.Player("cat", 3) };
+        Lobby[] blocking = { TheLobby.Player("ann", 1), TheLobby.Player("bob", 2), TheLobby.Player("cat", 3) };
+
+        BuildPhase[] phases = settling.Select(player => slow.Commit(player)).ToArray();
+
+        Assert.All(settling, player => Assert.True(player.Barrier(slow.Files).IsClear));
+
+        Lobby sam = settling[0];
+        int calls = 0;
+        int resolved = 0;
+
+        while (!sam.Settle(200))
+        {
+            Assert.InRange(sam.MatchesResolved, resolved, sam.MatchesToResolve - 1);
+            resolved = sam.MatchesResolved;
+            calls++;
+        }
+
+        Assert.True(calls > sam.MatchesToResolve, "Every match settled inside one budget, so nothing was spread out.");
+        Assert.True(sam.IsSettled);
+        Assert.True(sam.Settle(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => sam.Settle(-1));
+
+        for (int index = 0; index < settling.Length; index++)
+        {
+            settling[index].Advance(phases[index]);
+        }
+
+        fast.PlayStage(blocking);
+
+        Assert.Equal(Bars(blocking[0].Score()), Bars(sam.Score()));
+        Assert.Equal(sam.MatchesToResolve, sam.MatchesResolved);
     }
 
     [Fact]

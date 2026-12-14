@@ -158,6 +158,16 @@ namespace Sim
             HexMap map,
             UnitTypeTable types,
             out RoundRecord? record,
+            out RoundOrders? orders) =>
+            Read(name, bytes, map, types, halvesMayBeEmpty: false, out record, out orders);
+
+        internal static string? Read(
+            string name,
+            byte[] bytes,
+            HexMap map,
+            UnitTypeTable types,
+            bool halvesMayBeEmpty,
+            out RoundRecord? record,
             out RoundOrders? orders)
         {
             record = null;
@@ -165,7 +175,7 @@ namespace Sim
 
             try
             {
-                RoundRecord read = RoundRecord.FromBytes(name, bytes);
+                RoundRecord read = RoundRecord.FromBytes(name, bytes, halvesMayBeEmpty);
 
                 ReplayGate.Require(
                     Stamp.Of("simulation version", read.Header.SimVersion, SimulationVersion.Current),

@@ -289,17 +289,19 @@ namespace Sim
             }
         }
 
-        internal static GhostRecord ReadFrom(ByteCursor cursor)
+        internal static GhostRecord ReadFrom(ByteCursor cursor) => ReadFrom(cursor, emptyAllowed: false);
+
+        internal static GhostRecord ReadFrom(ByteCursor cursor, bool emptyAllowed)
         {
             RecordHeader header = RecordHeader.Read(cursor, RecordKind.Ghost);
 
             switch (header.FormatVersion)
             {
                 case 0:
-                    return ReadVersion0(cursor, header);
+                    return ReadVersion0(cursor, header, emptyAllowed);
 
                 case 1:
-                    return ReadVersion1(cursor, header);
+                    return ReadVersion1(cursor, header, emptyAllowed);
 
                 default:
                     throw cursor.Fault(
@@ -334,12 +336,12 @@ namespace Sim
         /// <see cref="RecordFormat.GhostVersion"/>.
         /// </para>
         /// </remarks>
-        private static GhostRecord ReadVersion0(ByteCursor cursor, RecordHeader header)
+        private static GhostRecord ReadVersion0(ByteCursor cursor, RecordHeader header, bool emptyAllowed)
         {
             ulong mapHash = cursor.U64("the map hash");
             int count = cursor.U16("the tower count");
 
-            return ReadTowers(cursor, header, mapHash, NoMapHandle, count);
+            return ReadTowers(cursor, header, mapHash, NoMapHandle, count, emptyAllowed);
         }
 
         /// <summary>
@@ -353,13 +355,13 @@ namespace Sim
         /// reading both branches side by side; it is not what makes the old
         /// records readable, which is the branch above.
         /// </remarks>
-        private static GhostRecord ReadVersion1(ByteCursor cursor, RecordHeader header)
+        private static GhostRecord ReadVersion1(ByteCursor cursor, RecordHeader header, bool emptyAllowed)
         {
             ulong mapHash = cursor.U64("the map hash");
             int mapHandle = cursor.U16("the map handle");
             int count = cursor.U16("the tower count");
 
-            return ReadTowers(cursor, header, mapHash, mapHandle, count);
+            return ReadTowers(cursor, header, mapHash, mapHandle, count, emptyAllowed);
         }
 
         /// <summary>
@@ -374,9 +376,10 @@ namespace Sim
             RecordHeader header,
             ulong mapHash,
             int mapHandle,
-            int count)
+            int count,
+            bool emptyAllowed)
         {
-            if (count == 0)
+            if (count == 0 && !emptyAllowed)
             {
                 throw cursor.Fault("has no towers in it at all.");
             }

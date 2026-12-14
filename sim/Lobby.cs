@@ -47,7 +47,8 @@ namespace Sim
             RoundOrders orders = Run.Compose(phase);
             int stage = Stage;
 
-            return new LobbyRound(Me, stage, RecordedRun.Round(orders, stage, Run.Map, Run.Types, mapHandle));
+            return new LobbyRound(
+                Me, stage, RecordedRun.Round(orders, stage, Run.Map, Run.Types, mapHandle, halvesMayBeEmpty: true));
         }
 
         public LobbyBarrier Barrier(IReadOnlyList<LobbyFile> files) => Barrier(Stage, files);
@@ -108,7 +109,7 @@ namespace Sim
                 }
             }
 
-            var field = new LobbyField(stage, members[Me], others.ToArray());
+            var field = new LobbyField(stage, members[Me], others.ToArray(), Run);
 
             _cleared.Add(field);
 
@@ -120,6 +121,62 @@ namespace Sim
             RequireCleared(stage);
 
             return _cleared[stage - 1];
+        }
+
+        public int MatchesResolved
+        {
+            get
+            {
+                int resolved = 0;
+
+                for (int index = 0; index < _cleared.Count; index++)
+                {
+                    resolved += _cleared[index].Pairings.Resolved;
+                }
+
+                return resolved;
+            }
+        }
+
+        public int MatchesToResolve
+        {
+            get
+            {
+                int owed = 0;
+
+                for (int index = 0; index < _cleared.Count; index++)
+                {
+                    owed += _cleared[index].Pairings.Owed;
+                }
+
+                return owed;
+            }
+        }
+
+        public bool IsSettled => MatchesResolved == MatchesToResolve;
+
+        public bool Settle(int ticks)
+        {
+            if (ticks < 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(ticks),
+                    "A lobby settles forwards: a budget of "
+                    + ticks.ToString(CultureInfo.InvariantCulture)
+                    + " ticks is less than none, and none is already a call that does nothing.");
+            }
+
+            int left = ticks;
+
+            for (int index = 0; index < _cleared.Count; index++)
+            {
+                if (!_cleared[index].Pairings.Settle(ref left))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         public RoundReport Advance(BuildPhase phase) => Run.Advance(phase, FieldAt(Stage));
@@ -290,7 +347,8 @@ namespace Sim
 
             try
             {
-                refusal = StoredRounds.Read(file.Name, file.Bytes, Run.Map, Run.Types, out record, out orders);
+                refusal = StoredRounds.Read(
+                    file.Name, file.Bytes, Run.Map, Run.Types, halvesMayBeEmpty: true, out record, out orders);
             }
             catch (SimulationException fault)
             {
@@ -339,8 +397,7 @@ namespace Sim
                 {
                     if (sending != standing)
                     {
-                        scored[sending, standing] = LobbyPairing.Scored(
-                            Run.Map, Run.Rules, Run.Costs, field.Stage, everyone[sending], everyone[standing]);
+                        scored[sending, standing] = field.Pairings.Scored(sending, standing);
                     }
                 }
             }

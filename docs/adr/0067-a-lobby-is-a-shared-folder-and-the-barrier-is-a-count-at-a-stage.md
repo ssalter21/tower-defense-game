@@ -31,6 +31,15 @@ lobby with the folder as the relay.
   player's own marked, and each bar's position as `PerformanceField`'s percentile of the others it beats in
   the direction the metric reads (taken reads lower). Positions are never added up
   ([ADR-0035](0035-a-runs-outcome-is-a-vector-and-health-is-a-clock.md)).
+- **A lobby round may stand no wall, send no wave, or both**, so a player who builds nothing still commits and
+  is met: an empty wall leaks everything sent at it, an empty wave deals nothing. The stored-round format always
+  had a count for each half; only the lobby's composer and reader let it be zero. A standalone defense or wave
+  record and a pool round still refuse an empty half (ADR-0057).
+- **Each pairing is resolved once.** A cleared stage owns its n×(n−1) matches; `Lobby.Advance`, `Score` and the
+  next barrier all read the same results. `Lobby.Settle(ticks)` advances whatever is unresolved by at most that
+  many simulation ticks and says whether everything cleared is settled, so a client spreads a heavy stage over
+  frames and calls `Advance` and `Score` after it, which then cost nothing. `MatchesResolved` and
+  `MatchesToResolve` count the work.
 - **The settings file** is one setting to a line, a name, a space and a value: `name`, `folder`, and any key a
   later screen writes, kept in place as written. `Sim.LobbySettings` parses and writes it; the client and
   `simcli` open it. `content/lobby-settings.txt` is the template.
@@ -38,8 +47,7 @@ lobby with the folder as the relay.
 **Cost.** Two machines can disagree about stage 1 if somebody joins while it is clearing: one met them and one
 did not, and their sheets differ from then on. Agreeing on the start needs an owner's "go", which is not built;
 until then the room agrees out loud. Gold unspent is not a metric: the purse is not in a stored round, so no
-machine can compute another's, and putting it there would be exchanging a result. A round with an empty wall or
-an empty wave cannot be stored, so a player who builds nothing cannot commit. A name with no `a`–`z` or digit
+machine can compute another's, and putting it there would be exchanging a result. A name with no `a`–`z` or digit
 is refused, and two names that differ only outside them are one player. A lobby of one waits forever; solo play
 is the pool. The lobby's state is in memory, so a client that restarts mid-lobby cannot rejoin it.
 
