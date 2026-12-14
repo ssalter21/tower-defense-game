@@ -14,7 +14,8 @@ namespace View
             bool refused,
             IReadOnlyList<HexWheelWedge> outward,
             bool sent = false,
-            bool takeable = true)
+            bool takeable = true,
+            bool capstone = false)
         {
             Type = type ?? throw new ArgumentNullException(nameof(type));
             Word = RosterNames.Of(type);
@@ -22,6 +23,7 @@ namespace View
             Refused = refused;
             Sent = sent;
             Takeable = takeable && !refused;
+            Capstone = capstone;
             Outward = outward ?? Nothing;
         }
 
@@ -30,6 +32,7 @@ namespace View
             Word = string.Empty;
             Price = string.Empty;
             Undesigned = true;
+            Capstone = true;
             Outward = Nothing;
         }
 
@@ -46,6 +49,8 @@ namespace View
         public bool Sent { get; }
 
         public bool Takeable { get; }
+
+        public bool Capstone { get; }
 
         public IReadOnlyList<HexWheelWedge> Outward { get; }
 
@@ -194,7 +199,8 @@ namespace View
                     capstone ? RosterNames.CapstoneToken() : RosterNames.Gold(round.PriceOf(rung)),
                     capstone ? round.CapstoneTokens < 1 : !round.CanAfford(rung),
                     null,
-                    takeable: round.Allows(BuildAction.Of(ActionKind.Upgrade, rung.Id, column, row))));
+                    takeable: round.Allows(BuildAction.Of(ActionKind.Upgrade, rung.Id, column, row)),
+                    capstone: capstone));
             }
 
             if (!capstoneOffered && CapstoneAbove(ladder, standing.Id))
@@ -232,14 +238,14 @@ namespace View
             while (NextEdge(ladder, from, out UpgradeEdge edge) && seen.Add(edge.To))
             {
                 UnitType rung = types.ById(edge.To);
+                bool capstone = ladder.IsCapstoneEdge(edge.From, edge.To);
 
                 rungs.Add(new HexWheelWedge(
                     rung,
-                    ladder.IsCapstoneEdge(edge.From, edge.To)
-                        ? RosterNames.CapstoneToken()
-                        : RosterNames.Gold(round.PriceOf(rung)),
+                    capstone ? RosterNames.CapstoneToken() : RosterNames.Gold(round.PriceOf(rung)),
                     false,
-                    null));
+                    null,
+                    capstone: capstone));
 
                 from = edge.To;
             }
