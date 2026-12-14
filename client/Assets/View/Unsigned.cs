@@ -30,5 +30,18 @@ namespace View
 
             return mark;
         }
+
+        public static Label Quiet(string words)
+        {
+            Label mark = Mark(words);
+            mark.style.fontSize = ChromeTheme.Type.Caption;
+            mark.style.whiteSpace = WhiteSpace.Normal;
+            mark.style.marginTop = ChromeTheme.Space.L;
+            mark.style.paddingLeft = 0f;
+            mark.style.paddingRight = 0f;
+            mark.style.backgroundColor = ChromeTheme.Palette.Clear;
+            mark.style.opacity = 0.8f;
+            return mark;
+        }
     }
 }

@@ -139,6 +139,15 @@ namespace View
             public const float TileSmall = 40f;
             public const float PortraitLarge = 80f;
             public const float Readout = 320f;
+            public const float Menu = 380f;
+            public const float Sheet = 760f;
+            public const float Form = 1080f;
+            public const float FormLabel = 230f;
+            public const float Field = 40f;
+            public const float Rule = 2f;
+            public const float RuleWidth = 280f;
+            public const float Row = 36f;
+            public const float Bar = 10f;
         }
 
         public static Color Hex(int rgb, float alpha = 1f) =>
@@ -448,9 +457,9 @@ namespace View
             }
         }
 
-        public static void Interactive(VisualElement element, Color fill, Color hover, Color press, Color disabled)
+        public static void Interactive(VisualElement element, Color fill, Color hover, Color press, Color disabled, bool scales = true)
         {
-            var state = new InteractiveState(element, fill, hover, press, disabled);
+            var state = new InteractiveState(element, fill, hover, press, disabled, scales);
             ChromeMotion.Transitions(element, Motion.Fast, "background-color", "scale", "border-color", "color", "opacity");
             element.RegisterCallback<PointerEnterEvent>(_ => state.Set(hovered: true));
             element.RegisterCallback<PointerLeaveEvent>(_ => state.Set(hovered: false, pressed: false));
@@ -468,12 +477,14 @@ namespace View
             private readonly Color _hover;
             private readonly Color _press;
             private readonly Color _disabled;
+            private readonly bool _scales;
             private bool _hovered;
             private bool _pressed;
             private bool _enabled = true;
 
-            public InteractiveState(VisualElement element, Color fill, Color hover, Color press, Color disabled)
+            public InteractiveState(VisualElement element, Color fill, Color hover, Color press, Color disabled, bool scales)
             {
+                _scales = scales;
                 _element = element;
                 _fill = fill;
                 _hover = hover;
@@ -510,7 +521,7 @@ namespace View
 
                 _element.style.opacity = 1f;
                 _element.style.backgroundColor = _pressed ? _press : _hovered ? _hover : _fill;
-                float scale = _pressed ? Motion.PressScale : _hovered ? Motion.HoverScale : 1f;
+                float scale = !_scales ? 1f : _pressed ? Motion.PressScale : _hovered ? Motion.HoverScale : 1f;
                 _element.style.scale = new Scale(new Vector3(scale, scale, 1f));
             }
         }
