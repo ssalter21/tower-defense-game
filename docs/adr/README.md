@@ -29,6 +29,7 @@ These were extracted from the source comments when the project moved to a commen
 | [0061](0061-a-kill-pays-the-defender.md) | A kill pays the defender, and the band that measures leaks cannot see it |
 | [0062](0062-a-capstone-costs-a-token.md) | A capstone costs a token, and the count is derived rather than stored |
 | [0063](0063-a-price-is-derived-from-the-row-and-its-silences-are-named.md) | A price is derived from the row, and its silences are named |
+| [0075](0075-every-tower-line-has-a-job-before-its-capstone.md) | Every tower line has a job before its capstone, and two creep columns say what a defense may do to a body — **taken on the owner's instruction of 14 December 2026, values unattended and awaiting the owner** |
 
 ## The simulation/view boundary
 

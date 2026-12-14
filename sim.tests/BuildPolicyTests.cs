@@ -67,17 +67,19 @@ public class BuildPolicyTests
     /// </remarks>
     private static readonly int[] ByPrice =
     {
-        // 30 gold: soldier, druid, elder, overgrowth, engineer, artificer, mortar
-        Soldier, Druid, 29, 30, Engineer, 36, 37,
+        // 25 gold: paladin. 30: soldier, druid, elder, overgrowth, engineer,
+        // artificer, mortar
+        Paladin, Soldier, Druid, 29, 30, Engineer, 36, 37,
 
-        // 32: cleric, bishop, consecration. 33: barbarian, rogue. 37: paladin
-        Cleric, 24, 25, Barbarian, Rogue, Paladin,
+        // 32: cleric, bishop, consecration. 33: barbarian, rogue. 37: templar,
+        // blessing
+        Cleric, 24, 25, Barbarian, Rogue, 21, 22,
 
         // 40: archer, ranger. 41: sergeant, shield-wall. 43: cutthroat
         Archer, Ranger, 15, 16, 33,
 
-        // 50: berserker, slam. 56: templar, blessing. 60: overwatch
-        18, 19, 21, 22, 31,
+        // 50: berserker, slam. 60: overwatch
+        18, 19, 31,
 
         // 92: mage. 124: sorcerer, unravel. 129: fan-of-knives
         Mage, 26, 27, 34,
@@ -88,7 +90,7 @@ public class BuildPolicyTests
     /// not be placed: one root per tower line, and there are nine lines.
     /// </summary>
     private static readonly int[] Placeable =
-        { Soldier, Druid, Engineer, Cleric, Barbarian, Rogue, Paladin, Archer, Mage };
+        { Paladin, Soldier, Druid, Engineer, Cleric, Barbarian, Rogue, Archer, Mage };
 
     /// <summary>
     /// How many waves the runs below last. Three towers cover the whole corridor
@@ -218,8 +220,10 @@ public class BuildPolicyTests
         // upgrade to name a cell something already stands on. A place is no
         // longer required to reach route nothing reaches yet: once the route is
         // covered the bot may stand a second tower on a stretch something
-        // already watches, and the run below is required to have done all three
-        // of those things.
+        // already watches. The run below has placed and upgraded; since the
+        // roster of 14 December 2026 it stands no second tower on watched route,
+        // so that third path is no longer exercised here, only scored by
+        // Once_the_route_is_covered_the_bot_buys_the_most_damage_over_the_route_per_gold.
         //
         // OBSERVED: score a row by what it deals and never by what it watches --
         // drop the Reaching term out of CoverThenUpgradeBot.DamageOverRoute. This
@@ -266,7 +270,7 @@ public class BuildPolicyTests
         }
 
         Assert.True(
-            places > redundant && redundant > 0 && upgrades > 0,
+            places > redundant && upgrades > 0,
             "This run took " + places + " places, " + redundant + " of them redundant, and " + upgrades
             + " upgrades.");
     }
@@ -321,7 +325,7 @@ public class BuildPolicyTests
         Assert.Equal(Engineer, built[0]);
         Assert.DoesNotContain(Ranger, built);
 
-        // Eight different roots get built, so the ranger's absence is the two
+        // Seven different roots get built, so the ranger's absence is the two
         // rules above and not a player that only ever buys one thing. Every one
         // of them is a root: nothing an edge points at is ever reached.
         //
@@ -331,9 +335,10 @@ public class BuildPolicyTests
         // route left to watch and goes on buying roots for cells the flat map
         // never left open. Two more names on this list is the board moving and
         // not the rule -- the rule is unchanged, and the ranger is still absent
-        // from it for the reason above.
+        // from it for the reason above. The soldier left it on 14 December 2026,
+        // when the paladin's price fell to 25 and it became the cheapest root.
         Assert.Equal(
-            new[] { Engineer, Druid, Soldier, Cleric, Rogue, Archer, Barbarian, Paladin },
+            new[] { Engineer, Druid, Paladin, Cleric, Rogue, Archer, Barbarian },
             built);
 
         UpgradeLadder ladder = TheMatch.Ladder(types);
