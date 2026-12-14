@@ -46,7 +46,11 @@ namespace Sim
         public const int DefaultLayout = 1;
 
         /// <summary>The layout the columns documented on <see cref="UnitType"/> describe.</summary>
-        public const int CurrentLayout = 6;
+        public const int CurrentLayout = 7;
+
+        public const int OrdinarySightingPercent = 100;
+
+        private static readonly string[] ImmunityWords = { NoTypeWord, "slow" };
 
         private const string Keyword = "unit";
 
@@ -521,7 +525,8 @@ namespace Sim
                 || layout == 3
                 || layout == 4
                 || layout == 5
-                || layout == 6;
+                || layout == 6
+                || layout == 7;
         }
 
         /// <summary>Fields per row, keyword included, in that layout.</summary>
@@ -546,6 +551,9 @@ namespace Sim
 
                 case 6:
                     return 32;
+
+                case 7:
+                    return 34;
 
                 default:
                     throw NoSuchLayout(layout);
@@ -578,6 +586,9 @@ namespace Sim
 
                 case 6:
                     return "unit-types/6";
+
+                case 7:
+                    return "unit-types/7";
 
                 default:
                     throw NoSuchLayout(layout);
@@ -893,6 +904,15 @@ namespace Sim
                 bounty = ReadBounty(source, line, fields[31], role, maxHp, cost);
             }
 
+            bool immuneToSlow = false;
+            int sighting = OrdinarySightingPercent;
+
+            if (layout >= 7)
+            {
+                immuneToSlow = ReadImmunity(source, line, fields[32], role, maxHp);
+                sighting = ReadSighting(source, line, fields[33], role, maxHp);
+            }
+
             return new UnitType(
                 id,
                 label,
@@ -916,7 +936,49 @@ namespace Sim
                 targets,
                 bubble,
                 raisePeriod,
-                bounty);
+                bounty,
+                immuneToSlow,
+                sighting);
+        }
+
+        private static bool ReadImmunity(string source, int line, string field, UnitRole role, int maxHp)
+        {
+            bool immune = DataText.Keyword(source, line, "the immunity", field, ImmunityWords) == 1;
+
+            if (immune && (role != UnitRole.Moving || maxHp <= 0))
+            {
+                throw new ContentException(
+                    source,
+                    line,
+                    "is immune to slows and is not a walking body with a health pool. A slow only ever "
+                    + "lands on something that walks, so the immunity would be read by nothing and would "
+                    + "still move the content hash.");
+            }
+
+            return immune;
+        }
+
+        private static int ReadSighting(string source, int line, string field, UnitRole role, int maxHp)
+        {
+            int sighting = DataText.IntegerInRange(
+                source,
+                line,
+                "the sighting",
+                field,
+                1,
+                OrdinarySightingPercent);
+
+            if (sighting != OrdinarySightingPercent && (role != UnitRole.Moving || maxHp <= 0))
+            {
+                throw new ContentException(
+                    source,
+                    line,
+                    "narrows the range it is sighted at and is not a walking body with a health pool. "
+                    + "Only a walker is ever a tower's target, so the narrowing would be read by nothing "
+                    + "and would still move the content hash.");
+            }
+
+            return sighting;
         }
 
         /// <summary>

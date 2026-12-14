@@ -209,20 +209,15 @@ public class MatchTests
         //   the same reasons it was missed before -- which is why the lists are
         //   what is written down and the readings are not.
         //
-        //   OVER THE BAND, one row, and it is the Necromancer -- by twelve
-        //   times, since #268. Nineteen of them walk together and every one
-        //   pulses a shield worth a quarter of a body's health over the two
-        //   hexes around it, so the column is handed raw pool faster than four
-        //   archers and two mages take it off and every one of the nineteen
-        //   leaks. That alone was the 100 this list carried. What #268 added is
-        //   that each of the nineteen also raises a Minion every hundred and
-        //   fifty ticks for as long as it walks, so 209 bodies nobody sent walk
-        //   the corridor behind them and 209 more leaks are charged on top of
-        //   the nineteen.
+        //   OVER THE BAND, one row, and it is the Necromancer -- by nearly ten
+        //   times. Nineteen of them walk together and each raises a Minion every
+        //   hundred and fifty ticks for as long as it walks, so the bodies
+        //   nobody sent are charged as leaks on top of the nineteen. Its shield
+        //   aura came off on 14 December 2026, which took the reading from 1200
+        //   to 984; the raise alone keeps it over.
         //
-        //   THE PRICE CANNOT SEE ANY OF THE THREE: the creep rule reads health
-        //   and armour, and a granted pool, an aura radius and a raise are all
-        //   outside it. Same silence the tower rule keeps about range and
+        //   THE PRICE CANNOT SEE A RAISE: the creep rule reads health and
+        //   armour, and a raise is outside it. Same silence the tower rule keeps about range and
         //   radius, and the sweep is what is meant to derive a term for it. THE
         //   NUMBER IS NOT SOFTENED AND THE RAISE IS NOT CAPPED: an uncapped
         //   spawner is what docs/roster.md signs, this is what it costs, and the
@@ -239,7 +234,7 @@ public class MatchTests
         // Retiring the band for the sweep's weaker "no row deals zero" claim was
         // declined because this is the one test that says a row is free money,
         // and it is the test that caught the Necromancer. The Necromancer stays
-        // at its derived 21, and its 1200 here and 1399 in the sweep are the
+        // at its derived 21, and its 984 here and 1399 in the sweep are the
         // acceptance test for the sweep-derived cost when that rule lands.
         // docs/decision-log.md, 11 September 2026.
         //
@@ -290,11 +285,11 @@ public class MatchTests
                 "skeleton-warrior at 58",
                 "bone-golem at 50",
                 "abomination at 40",
-                "shade at 36",
+                "shade at 56",
             },
             under);
 
-        Assert.Equal(new[] { "necromancer at 1200" }, over);
+        Assert.Equal(new[] { "necromancer at 984" }, over);
     }
 
     [Fact]

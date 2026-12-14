@@ -161,7 +161,10 @@ namespace Sim
         /// lines on it can have throws; a layout a run built keeps only the
         /// refusals for positions that could not have happened.
         /// </summary>
-        public static TowerCoverage For(HexMap map, TowerLayout layout)
+        public static TowerCoverage For(HexMap map, TowerLayout layout) =>
+            For(map, layout, UnitTypeTable.OrdinarySightingPercent);
+
+        public static TowerCoverage For(HexMap map, TowerLayout layout, int sightingPercent)
         {
             if (map is null)
             {
@@ -171,6 +174,15 @@ namespace Sim
             if (layout is null)
             {
                 throw new ArgumentNullException(nameof(layout));
+            }
+
+            if (sightingPercent < 1 || sightingPercent > UnitTypeTable.OrdinarySightingPercent)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(sightingPercent),
+                    "A body is sighted at between 1 and 100 percent of a tower's range; asked for "
+                    + sightingPercent.ToString(CultureInfo.InvariantCulture)
+                    + ".");
             }
 
             var firstInterval = new int[layout.Count];
@@ -195,7 +207,7 @@ namespace Sim
                 }
 
                 firstInterval[index] = start.Count;
-                intervalCount[index] = Intersect(map, tower, start, end);
+                intervalCount[index] = Intersect(map, tower, sightingPercent, start, end);
             }
 
             return new TowerCoverage(
@@ -280,9 +292,9 @@ namespace Sim
         /// same one that folds in how far the tower is shooting up or down to
         /// reach each cell.
         /// </summary>
-        private static int Intersect(HexMap map, PlacedTower tower, List<long> start, List<long> end)
+        private static int Intersect(HexMap map, PlacedTower tower, int sightingPercent, List<long> start, List<long> end)
         {
-            int range = tower.Type.RangeMilliHex;
+            int range = (int)((long)tower.Type.RangeMilliHex * sightingPercent / UnitTypeTable.OrdinarySightingPercent);
             int intervals = 0;
             int runStart = -1;
 

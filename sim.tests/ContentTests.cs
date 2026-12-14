@@ -73,12 +73,21 @@ public class ContentTests
     /// And once more in column layout 6, paying nothing for being killed --
     /// which is what every committed row but the Grave Robber carries.
     /// </summary>
-    private const string ThreeCurrentRows = """
+    private const string ThreeBountyRows = """
         layout 6
         unit 1 grunt  moving 240 34 0 0 0 0 0 0 none 0 12 10 none armoured 0 0 1 none none none 0 none 0 0 none none 0 0
         unit 2 runner moving 130 61 0 0 0 0 0 0 none 0 12 15 none swift 0 0 1 none none none 0 none 0 0 none none 0 0
         unit 7 bolt   placed 0 0 3200 14 3 2 9 15 hitscan 0 0 40 pierce none 0 0 1 none none none 0 none 0 0 none none 0 0
         """;
+
+    private const string ThreeCurrentRows = """
+        layout 7
+        unit 1 grunt  moving 240 34 0 0 0 0 0 0 none 0 12 10 none armoured 0 0 1 none none none 0 none 0 0 none none 0 0 none 100
+        unit 2 runner moving 130 61 0 0 0 0 0 0 none 0 12 15 none swift 0 0 1 none none none 0 none 0 0 none none 0 0 none 100
+        unit 7 bolt   placed 0 0 3200 14 3 2 9 15 hitscan 0 0 40 pierce none 0 0 1 none none none 0 none 0 0 none none 0 0 none 100
+        """;
+
+    private const ulong LayoutSixHashOfThreeRows = 0x584B4A237C2950EAUL;
 
     /// <summary>
     /// What the unit table pinned beside the version-0 golden bundle hashes to,
@@ -154,8 +163,8 @@ public class ContentTests
     /// <summary>The Bone Golem, which is the dearest body.</summary>
     private const int BoneGolem = 39;
 
-    /// <summary>The Abomination, which is the slowest.</summary>
-    private const int Abomination = 42;
+    /// <summary>The Cursed Villager, which is the slowest.</summary>
+    private const int CursedVillager = 47;
 
     /// <summary>The Black Knight, which carries the most armour.</summary>
     private const int BlackKnight = 40;
@@ -189,7 +198,7 @@ public class ContentTests
         ("Mage", AttackType.Magic, new[] { 4, 26, 27 }),
         ("Paladin", AttackType.Magic, new[] { 20, 21, 22 }),
         ("Cleric", AttackType.Magic, new[] { 23, 24, 25 }),
-        ("Druid", AttackType.Magic, new[] { 28, 29, 30 }),
+        ("Druid", AttackType.Pierce, new[] { 28, 29, 30 }),
     };
 
     [Fact]
@@ -341,7 +350,7 @@ public class ContentTests
                 .OrderBy(type => (int)type));
 
         // The ends of each axis, named. The Shade is the cheapest body and the
-        // fastest; the Bone Golem is the dearest, the Abomination the slowest
+        // fastest; the Bone Golem is the dearest, the Cursed Villager the slowest
         // and the Black Knight carries the most armour; Overwatch outranges
         // every other tower at eight hexes and the Engineer's shell spends the
         // longest in the air; the Soldier is the cheapest thing that stands and
@@ -367,7 +376,7 @@ public class ContentTests
             table.ById(BoneGolem).Cost);
         Assert.Equal(
             table.Types.Where(row => row.Role == UnitRole.Moving).Min(row => row.SpeedMilliHexPerTick),
-            table.ById(Abomination).SpeedMilliHexPerTick);
+            table.ById(CursedVillager).SpeedMilliHexPerTick);
         Assert.Equal(
             table.Types.Max(row => row.Armour),
             table.ById(BlackKnight).Armour);
@@ -386,9 +395,8 @@ public class ContentTests
 
         // One attack type per tower line, line by line. This is the rule the
         // roster was signed under and it is what lets a player read what a
-        // tower does to a body from which line it came from. Impact three
-        // times, pierce twice and magic four times: magic is over-represented
-        // on purpose, because the creep side is undead and mostly armoured.
+        // tower does to a body from which line it came from. Three lines a type,
+        // since the Druid line moved to pierce on 14 December 2026.
         //
         // OBSERVED: give the Soldier `pierce`. This goes red naming the Knight
         // line, Impact against Pierce, because a line's type is held against
@@ -404,14 +412,11 @@ public class ContentTests
         }
 
         Assert.Equal(3, TheNineLines.Count(line => line.Attack == AttackType.Impact));
-        Assert.Equal(2, TheNineLines.Count(line => line.Attack == AttackType.Pierce));
-        Assert.Equal(4, TheNineLines.Count(line => line.Attack == AttackType.Magic));
+        Assert.Equal(3, TheNineLines.Count(line => line.Attack == AttackType.Pierce));
+        Assert.Equal(3, TheNineLines.Count(line => line.Attack == AttackType.Magic));
 
-        // And the creep side balances that back: seven armoured, five swift,
-        // five arcane. Magic is over-represented among the towers on purpose
-        // and armoured among the creeps for the same reason, so the two counts
-        // are one decision read from its two ends -- which is why the spread is
-        // held here rather than left to whoever adds the next row.
+        // And the creep side: seven armoured, five swift, five arcane, held here
+        // rather than left to whoever adds the next row.
         //
         // OBSERVED: make the Fiend armoured instead of arcane. This goes red,
         // eight armoured against seven, and nothing else in the file notices --
@@ -653,15 +658,15 @@ public class ContentTests
         creep.MaxHp * (100 + creep.Armour) / 100;
 
     [Fact]
-    public void The_four_creep_auras_are_on_the_rows_the_roster_signs_them_on()
+    public void The_three_creep_auras_are_on_the_rows_the_roster_signs_them_on()
     {
-        // Four walking rows carry a bubble and every one of them is an aura:
+        // Three walking rows carry a bubble and every one of them is an aura:
         // a creep never attacks, so there is no shot for a bubble to go off
         // with and a period is the only clock one can have. What each carries
         // is transcribed from docs/roster.md rather than derived, so a row
         // quietly changing what it does arrives here as a named difference.
         //
-        // THE SIDE A BUBBLE REACHES DEPENDS ON WHAT IS EMITTING IT. Three of
+        // THE SIDE A BUBBLE REACHES DEPENDS ON WHAT IS EMITTING IT. Two of
         // these say `friend` and reach the other creeps; the Frost Wight says
         // `enemy` and is the one aura on the roster that reaches the tower
         // side, which is why its payload is a cooldown and theirs are not.
@@ -675,7 +680,6 @@ public class ContentTests
         (int Id, string Label, BubbleAffects Affects, BubblePayload Payload, int Magnitude, int Period, int Duration)[] auras =
         {
             (7, "skeleton-mage", BubbleAffects.Friend, BubblePayload.Speed, 20, 30, 30),
-            (38, "necromancer", BubbleAffects.Friend, BubblePayload.Shield, 25, 90, 0),
             (41, "frost-wight", BubbleAffects.Enemy, BubblePayload.Cooldown, 30, 30, 30),
             (44, "witch", BubbleAffects.Friend, BubblePayload.Armour, 30, 30, 30),
         };
@@ -696,8 +700,10 @@ public class ContentTests
             Assert.Equal(duration, creep.Bubble.DurationTicks);
         }
 
-        // And those four are all of them, so a fifth is a decision somebody
-        // took rather than a row that slipped in beside four others.
+        // And those three are all of them, so a fourth is a decision somebody
+        // took rather than a row that slipped in beside three others. The
+        // Necromancer's shield aura came off on 14 December 2026, so no creep
+        // carries a shield aura at all.
         Assert.Equal(
             auras.Select(aura => aura.Id),
             table.Types.Where(row => row.Role == UnitRole.Moving && row.Bubble.Present).Select(row => row.Id));
@@ -867,14 +873,16 @@ public class ContentTests
         UnitTypeTable three = UnitTypeTable.Parse(ThreeRadialRows);
         UnitTypeTable four = UnitTypeTable.Parse(ThreeSuccessorRows);
         UnitTypeTable five = UnitTypeTable.Parse(ThreeRaisingRows);
-        UnitTypeTable six = UnitTypeTable.Parse(ThreeCurrentRows);
+        UnitTypeTable six = UnitTypeTable.Parse(ThreeBountyRows);
+        UnitTypeTable seven = UnitTypeTable.Parse(ThreeCurrentRows);
 
         Assert.Equal(UnitTypeTable.DefaultLayout, one.Layout);
         Assert.Equal(2, two.Layout);
         Assert.Equal(3, three.Layout);
         Assert.Equal(4, four.Layout);
         Assert.Equal(5, five.Layout);
-        Assert.Equal(UnitTypeTable.CurrentLayout, six.Layout);
+        Assert.Equal(6, six.Layout);
+        Assert.Equal(UnitTypeTable.CurrentLayout, seven.Layout);
 
         Assert.Equal(one.ById(1).MaxHp, two.ById(1).MaxHp);
         Assert.Equal(two.ById(1).MaxHp, three.ById(1).MaxHp);
@@ -886,6 +894,7 @@ public class ContentTests
         Assert.Equal(four.ById(7).Cost, five.ById(7).Cost);
         Assert.Equal(five.ById(7).Cost, six.ById(7).Cost);
         Assert.Equal(five.ById(7).AttackType, six.ById(7).AttackType);
+        Assert.Equal(six.ById(1).Bounty, seven.ById(1).Bounty);
 
         var hashes = new[]
         {
@@ -895,6 +904,7 @@ public class ContentTests
             four.ContentHash,
             five.ContentHash,
             six.ContentHash,
+            seven.ContentHash,
         };
 
         Assert.Equal(hashes.Length, hashes.Distinct().Count());
@@ -1019,6 +1029,132 @@ public class ContentTests
     }
 
     [Fact]
+    public void A_layout_six_table_still_parses_and_carries_exactly_what_it_always_did()
+    {
+        UnitTypeTable table = UnitTypeTable.Parse(ThreeBountyRows);
+
+        Assert.Equal(6, table.Layout);
+        Assert.Equal(Hash64.FromValue(LayoutSixHashOfThreeRows), table.ContentHash);
+        Assert.Equal(3, table.Count);
+        Assert.Equal(0, table.ById(1).Bounty);
+        Assert.False(table.ById(1).ImmuneToSlow);
+        Assert.False(table.ById(2).ImmuneToSlow);
+        Assert.Equal(UnitTypeTable.OrdinarySightingPercent, table.ById(1).SightingPercent);
+        Assert.Equal(UnitTypeTable.OrdinarySightingPercent, table.ById(2).SightingPercent);
+    }
+
+    [Fact]
+    public void A_row_with_layout_sixs_columns_under_a_layout_seven_declaration_refuses_by_name()
+    {
+        ContentException thrown = Assert.Throws<ContentException>(
+            () => UnitTypeTable.Parse(ThreeBountyRows.Replace("layout 6", "layout 7")));
+
+        Assert.Contains("column layout 7 has 34", thrown.Message, StringComparison.Ordinal);
+
+        ContentException over = Assert.Throws<ContentException>(
+            () => UnitTypeTable.Parse(ThreeCurrentRows.Replace("layout 7", "layout 6")));
+
+        Assert.Contains("column layout 6 has 32", over.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_current_layout_folds_the_immunity_and_the_sighting()
+    {
+        Hash64 ordinary = UnitTypeTable.Parse(ThreeCurrentRows).ContentHash;
+        UnitTypeTable immune = UnitTypeTable.Parse(ThreeCurrentRows.Replace("armoured 0 0 1 none none none 0 none 0 0 none none 0 0 none 100", "armoured 0 0 1 none none none 0 none 0 0 none none 0 0 slow 100"));
+        UnitTypeTable sighted = UnitTypeTable.Parse(ThreeCurrentRows.Replace("armoured 0 0 1 none none none 0 none 0 0 none none 0 0 none 100", "armoured 0 0 1 none none none 0 none 0 0 none none 0 0 none 65"));
+
+        Assert.True(immune.ById(1).ImmuneToSlow);
+        Assert.Equal(65, sighted.ById(1).SightingPercent);
+        Assert.NotEqual(ordinary, immune.ContentHash);
+        Assert.NotEqual(ordinary, sighted.ContentHash);
+        Assert.NotEqual(immune.ContentHash, sighted.ContentHash);
+    }
+
+    [Fact]
+    public void An_immunity_or_a_sighting_on_a_row_no_tower_ever_meets_refuses_to_load()
+    {
+        const string Bolt = "unit 7 bolt   placed 0 0 3200 14 3 2 9 15 hitscan 0 0 40 pierce none 0 0 1 none none none 0 none 0 0 none none 0 0 none 100";
+
+        ContentException immune = Assert.Throws<ContentException>(
+            () => UnitTypeTable.Parse(ThreeCurrentRows.Replace(Bolt, Bolt.Replace("none 100", "slow 100"))));
+
+        Assert.Contains("immune to slows", immune.Message, StringComparison.Ordinal);
+
+        ContentException sighted = Assert.Throws<ContentException>(
+            () => UnitTypeTable.Parse(ThreeCurrentRows.Replace(Bolt, Bolt.Replace("none 100", "none 50"))));
+
+        Assert.Contains("narrows the range it is sighted at", sighted.Message, StringComparison.Ordinal);
+
+        Assert.Throws<ContentException>(
+            () => UnitTypeTable.Parse(ThreeCurrentRows.Replace("swift 0 0 1 none none none 0 none 0 0 none none 0 0 none 100", "swift 0 0 1 none none none 0 none 0 0 none none 0 0 none 0")));
+
+        Assert.Throws<ContentException>(
+            () => UnitTypeTable.Parse(ThreeCurrentRows.Replace("swift 0 0 1 none none none 0 none 0 0 none none 0 0 none 100", "swift 0 0 1 none none none 0 none 0 0 none none 0 0 none 101")));
+
+        Assert.Throws<ContentException>(
+            () => UnitTypeTable.Parse(ThreeCurrentRows.Replace("swift 0 0 1 none none none 0 none 0 0 none none 0 0 none 100", "swift 0 0 1 none none none 0 none 0 0 none none 0 0 fast 100")));
+    }
+
+    [Fact]
+    public void The_committed_roster_gives_each_line_below_its_capstone_a_small_version_of_its_job()
+    {
+        UnitTypeTable table = UnitTypeTable.Parse(File.ReadAllText(RepoLayout.UnitsFile));
+
+        (int Id, BubbleOrigin Origin, BubbleAffects Affects, int Radius, int Period, BubblePayload Payload, int Magnitude, int Duration)[] rungs =
+        {
+            (11, BubbleOrigin.Target, BubbleAffects.Enemy, 0, 0, BubblePayload.Speed, -10, 30),
+            (15, BubbleOrigin.Target, BubbleAffects.Enemy, 0, 0, BubblePayload.Speed, -15, 30),
+            (20, BubbleOrigin.Self, BubbleAffects.Friend, 1000, 30, BubblePayload.Cooldown, -10, 30),
+            (21, BubbleOrigin.Self, BubbleAffects.Friend, 1000, 30, BubblePayload.Cooldown, -15, 30),
+            (23, BubbleOrigin.Target, BubbleAffects.Enemy, 0, 0, BubblePayload.Armour, -10, 60),
+            (24, BubbleOrigin.Target, BubbleAffects.Enemy, 0, 0, BubblePayload.Armour, -15, 60),
+            (28, BubbleOrigin.Target, BubbleAffects.Enemy, 0, 0, BubblePayload.Speed, -10, 60),
+            (29, BubbleOrigin.Target, BubbleAffects.Enemy, 0, 0, BubblePayload.Speed, -15, 60),
+        };
+
+        foreach ((int id, BubbleOrigin origin, BubbleAffects affects, int radius, int period, BubblePayload payload, int magnitude, int duration) in rungs)
+        {
+            Bubble bubble = table.ById(id).Bubble;
+
+            Assert.Equal(origin, bubble.Origin);
+            Assert.Equal(affects, bubble.Affects);
+            Assert.Equal(radius, bubble.RadiusMilliHex);
+            Assert.Equal(period, bubble.PeriodTicks);
+            Assert.Equal(payload, bubble.Payload);
+            Assert.Equal(magnitude, bubble.Magnitude);
+            Assert.Equal(duration, bubble.DurationTicks);
+        }
+
+        Assert.True(table.ById(16).Bubble.Magnitude < table.ById(15).Bubble.Magnitude);
+        Assert.True(table.ById(22).Bubble.Magnitude < table.ById(21).Bubble.Magnitude);
+        Assert.True(table.ById(22).Bubble.RadiusMilliHex > table.ById(21).Bubble.RadiusMilliHex);
+        Assert.True(table.ById(25).Bubble.Magnitude < table.ById(24).Bubble.Magnitude);
+        Assert.True(table.ById(30).Bubble.RadiusMilliHex > table.ById(29).Bubble.RadiusMilliHex);
+    }
+
+    [Fact]
+    public void The_paladin_line_deals_about_a_third_less_than_it_did_and_the_ranger_sits_between_archer_and_overwatch()
+    {
+        UnitTypeTable table = UnitTypeTable.Parse(File.ReadAllText(RepoLayout.UnitsFile));
+
+        Assert.Equal((80, 120, 25), (table.ById(20).DamageMin, table.ById(20).DamageMax, table.ById(20).Cost));
+        Assert.Equal((120, 180, 37), (table.ById(21).DamageMin, table.ById(21).DamageMax, table.ById(21).Cost));
+        Assert.Equal((120, 180, 37), (table.ById(22).DamageMin, table.ById(22).DamageMax, table.ById(22).Cost));
+        Assert.True(DamageASecondTimesBodies(table.ById(20)) < DamageASecondTimesBodies(table.ById(17)));
+
+        UnitType archer = table.ById(3);
+        UnitType ranger = table.ById(14);
+        UnitType overwatch = table.ById(Overwatch);
+
+        Assert.Equal((5600, 36, 180, 300, 40), (ranger.RangeMilliHex, ranger.CooldownTicks, ranger.DamageMin, ranger.DamageMax, ranger.Cost));
+        Assert.InRange(ranger.RangeMilliHex, archer.RangeMilliHex + 1, overwatch.RangeMilliHex - 1);
+        Assert.InRange(ranger.CooldownTicks, archer.CooldownTicks + 1, overwatch.CooldownTicks - 1);
+        Assert.InRange(ranger.DamageMax, archer.DamageMax + 1, overwatch.DamageMax - 1);
+        Assert.Equal(DamageASecondTimesBodies(archer), DamageASecondTimesBodies(ranger));
+    }
+
+    [Fact]
     public void The_current_layout_folds_the_columns_it_added()
     {
         // A layout that declared four columns and folded none of them would let
@@ -1082,7 +1218,7 @@ public class ContentTests
         // columns were added in the wrong order parses as the current layout
         // with its fields transposed.
         ContentException thrown = Assert.Throws<ContentException>(
-            () => UnitTypeTable.Parse(ThreeCurrentRows.Replace("layout 6", "# the layout row, forgotten")));
+            () => UnitTypeTable.Parse(ThreeCurrentRows.Replace("layout 7", "# the layout row, forgotten")));
 
         Assert.Contains("column layout 1 has 15", thrown.Message, StringComparison.Ordinal);
         Assert.Contains("'layout' row", thrown.Message, StringComparison.Ordinal);
@@ -1169,7 +1305,7 @@ public class ContentTests
         Assert.Contains("column layout 6 has 32", thrown.Message, StringComparison.Ordinal);
 
         ContentException over = Assert.Throws<ContentException>(
-            () => UnitTypeTable.Parse(ThreeCurrentRows.Replace("layout 6", "layout 5")));
+            () => UnitTypeTable.Parse(ThreeBountyRows.Replace("layout 6", "layout 5")));
 
         Assert.Contains("column layout 5 has 31", over.Message, StringComparison.Ordinal);
     }
@@ -1181,11 +1317,12 @@ public class ContentTests
         // branch somebody deleted arrives here rather than passing an
         // inequality and falling through a switch.
         ContentException thrown = Assert.Throws<ContentException>(
-            () => UnitTypeTable.Parse(ThreeCurrentRows.Replace("layout 6", "layout 7")));
+            () => UnitTypeTable.Parse(ThreeCurrentRows.Replace("layout 7", "layout 8")));
 
-        Assert.Contains("declares column layout 7", thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("declares column layout 8", thrown.Message, StringComparison.Ordinal);
         Assert.False(UnitTypeTable.IsKnownLayout(0));
-        Assert.False(UnitTypeTable.IsKnownLayout(7));
+        Assert.False(UnitTypeTable.IsKnownLayout(8));
+        Assert.True(UnitTypeTable.IsKnownLayout(6));
         Assert.True(UnitTypeTable.IsKnownLayout(1));
         Assert.True(UnitTypeTable.IsKnownLayout(2));
         Assert.True(UnitTypeTable.IsKnownLayout(3));

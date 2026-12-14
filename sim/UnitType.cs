@@ -60,10 +60,14 @@ namespace Sim
             int targets,
             Bubble bubble,
             int raisePeriodTicks,
-            int bounty)
+            int bounty,
+            bool immuneToSlow,
+            int sightingPercent)
         {
             RaisePeriodTicks = raisePeriodTicks;
             Bounty = bounty;
+            ImmuneToSlow = immuneToSlow;
+            SightingPercent = sightingPercent;
             Cost = cost;
             AttackType = attackType;
             ArmourType = armourType;
@@ -291,6 +295,10 @@ namespace Sim
         /// </remarks>
         public int Bounty { get; }
 
+        public bool ImmuneToSlow { get; }
+
+        public int SightingPercent { get; }
+
         public override string ToString() =>
             Label + " (#" + Id.ToString(CultureInfo.InvariantCulture) + ")";
 
@@ -335,6 +343,12 @@ namespace Sim
 
                 case 6:
                     return RaisingFold(hash).Add(Bounty);
+
+                case 7:
+                    return RaisingFold(hash)
+                        .Add(Bounty)
+                        .Add(ImmuneToSlow ? 1 : 0)
+                        .Add(SightingPercent);
 
                 default:
                     throw new ArgumentOutOfRangeException(

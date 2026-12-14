@@ -169,6 +169,10 @@ namespace Sim
 
         private readonly TowerCoverage _coverage;
 
+        private readonly int[] _sightings;
+
+        private readonly TowerCoverage[] _sightedCoverages;
+
         private readonly Pcg32 _dice;
 
         private readonly Fix64 _routeLength;
@@ -388,6 +392,7 @@ namespace Sim
 
             bool walkersPulse = false;
             bool walkersRaise = false;
+            var sightings = new List<int>();
             var rows = new UnitType[RowsPerOrder];
 
             for (int index = 0; index < wave.Count; index++)
@@ -408,6 +413,13 @@ namespace Sim
 
                     walkersPulse = walkersPulse || rows[row].Bubble.IsAnAura;
                     walkersRaise = walkersRaise || rows[row].Raises is not null;
+
+                    int sighting = rows[row].SightingPercent;
+
+                    if (sighting != UnitTypeTable.OrdinarySightingPercent && !sightings.Contains(sighting))
+                    {
+                        sightings.Add(sighting);
+                    }
                 }
 
                 RequireItArrives(order);
@@ -419,6 +431,14 @@ namespace Sim
             }
 
             _walkersPulse = walkersPulse;
+            _sightings = sightings.ToArray();
+            _sightedCoverages = new TowerCoverage[_sightings.Length];
+
+            for (int index = 0; index < _sightings.Length; index++)
+            {
+                _sightedCoverages[index] = TowerCoverage.For(map, layout, _sightings[index]);
+            }
+
             _walkersRaise = walkersRaise;
 
             _towers = new Tower[layout.Count];
@@ -1580,6 +1600,30 @@ namespace Sim
         /// state hash folds. A row firing one shot asks for one answer, which is
         /// the same call with a narrower span.
         /// </remarks>
+        private TowerCoverage CoverageOf(UnitType walker)
+        {
+            int sighting = walker.SightingPercent;
+
+            if (sighting == UnitTypeTable.OrdinarySightingPercent)
+            {
+                return _coverage;
+            }
+
+            for (int index = 0; index < _sightings.Length; index++)
+            {
+                if (_sightings[index] == sighting)
+                {
+                    return _sightedCoverages[index];
+                }
+            }
+
+            throw new SimulationException(
+                walker.ToString()
+                + " is walking and is sighted at "
+                + sighting.ToString(CultureInfo.InvariantCulture)
+                + " percent of a tower's range, which no row this match was built from carries.");
+        }
+
         private int Acquire(int tower, UnitType type)
         {
             int reachable = 0;
@@ -1588,7 +1632,7 @@ namespace Sim
             {
                 ref Creep creep = ref _creeps[index];
 
-                if (creep.Phase != CreepPhase.Walking || !_coverage.Covers(tower, creep.Distance))
+                if (creep.Phase != CreepPhase.Walking || !CoverageOf(creep.Type).Covers(tower, creep.Distance))
                 {
                     continue;
                 }
@@ -1918,6 +1962,11 @@ namespace Sim
             ref Creep body = ref _creeps[creep];
 
             if (body.Phase != CreepPhase.Walking)
+            {
+                return;
+            }
+
+            if (body.Type.ImmuneToSlow && bubble.Payload == BubblePayload.Speed && bubble.Magnitude < 0)
             {
                 return;
             }
