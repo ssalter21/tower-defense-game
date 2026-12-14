@@ -25,6 +25,10 @@ namespace Tests.PlayMode
 
         private const int ShieldWallId = 16;
 
+        private const int BoneGolemId = 39;
+
+        private const int AbominationId = 42;
+
         private const int FreeColumn = 7;
 
         private const int FreeRow = 0;
@@ -83,6 +87,12 @@ namespace Tests.PlayMode
                 Assert.That(row.Q("Tile"), Is.Not.Null, row.text + " has no portrait.");
                 Assert.That(needed.x, Is.LessThanOrEqualTo(row.contentRect.width + 0.5f), row.text + " is clipped.");
 
+                Rect list = ListOf(row).worldBound;
+
+                Assert.That(row.worldBound.xMax, Is.LessThanOrEqualTo(list.xMax + 0.5f), row.text + " falls off the list's right edge.");
+                Assert.That(row.worldBound.yMax, Is.LessThanOrEqualTo(list.yMax + 0.5f), row.text + " falls off the list's bottom edge.");
+                Assert.That(row.worldBound.xMax, Is.LessThanOrEqualTo(row.panel.visualTree.worldBound.xMax + 0.5f), row.text + " is off the screen.");
+
                 if (row.text.StartsWith("Skeleton Warrior", System.StringComparison.Ordinal))
                 {
                     warrior = index;
@@ -90,6 +100,8 @@ namespace Tests.PlayMode
             }
 
             Assert.That(warrior, Is.GreaterThanOrEqualTo(0));
+            Assert.That(Offered(root, AbominationId), Is.True, "A purse that covers it is offered the Abomination.");
+            Assert.That(Offered(root, BoneGolemId), Is.True, "And the Bone Golem.");
 
             root.Wave.InspectChoice(warrior);
 
@@ -242,6 +254,50 @@ namespace Tests.PlayMode
             }
         }
 
+        [Test]
+        public void EveryUnitRowHasAFlavourLineShortEnoughForACard()
+        {
+            foreach (UnitType type in Types().Types)
+            {
+                string line = FlavourWords.Of(type);
+
+                Assert.That(line, Is.Not.Empty, type.Label + " has no flavour line.");
+                Assert.That(line.Length, Is.LessThanOrEqualTo(FlavourWords.MostCharacters), type.Label + "'s flavour line is too long.");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheCreepCardAndTheWheelCardCarryTheFlavourLineAboveTheEffectLine()
+        {
+            MatchRoot root = Building(Opening(gold: 200));
+
+            Send(root, 0, SkeletonMageId);
+
+            yield return null;
+            yield return null;
+
+            root.Wave.Inspect(0);
+
+            CreepCard card = root.Wave.Card;
+
+            Assert.That(card.Flavour, Is.EqualTo("Caster that hurries its allies along"));
+            Assert.That(card.Card.Q<Label>("Flavour").text, Is.EqualTo(card.Flavour));
+            Assert.That(Above(card.Card, "Flavour", "Effect"), Is.True, "The flavour line sits above the effect line.");
+
+            root.Wave.StopInspecting();
+            root.Pointer.Click(ScreenPointOf(root, FreeColumn, FreeRow));
+            root.Wheel.Settle();
+            root.Wheel.Hover(WedgeOf(root, MageId));
+
+            Assert.That(root.Wheel.Readout.Q<Label>("Flavour").text, Is.EqualTo("Slow, costly caster whose blasts catch groups"));
+            Assert.That(Above(root.Wheel.Readout, "Flavour", "Effect"), Is.True);
+
+            root.Wheel.Hover(WedgeOf(root, ArcherId));
+
+            Assert.That(root.Wheel.Readout.Q<Label>("Flavour").text, Is.EqualTo("Steady bowman with a decent reach"));
+            Assert.That(root.Wheel.Readout.Q<Label>("Effect"), Is.Null);
+        }
+
         [UnityTest]
         public IEnumerator EachReplayKeepsItsPlaceWhenTheTabsAreFlipped()
         {
@@ -334,6 +390,39 @@ namespace Tests.PlayMode
             }
 
             Assert.Fail("Box " + index + " does not offer type id " + typeId);
+        }
+
+        private static bool Offered(MatchRoot root, int typeId)
+        {
+            foreach (UnitType creep in root.Composing.Sendable(0))
+            {
+                if (creep.Id == typeId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static VisualElement ListOf(VisualElement row)
+        {
+            VisualElement element = row;
+
+            while (element.name != "List")
+            {
+                element = element.parent;
+            }
+
+            return element;
+        }
+
+        private static bool Above(VisualElement card, string upper, string lower)
+        {
+            VisualElement first = card.Q(upper);
+            VisualElement second = card.Q(lower);
+
+            return first.parent == second.parent && first.parent.IndexOf(first) < second.parent.IndexOf(second);
         }
 
         private static string Figure(CreepCard card, string caption) =>

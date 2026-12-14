@@ -13,7 +13,9 @@
 picture  capstone-celebration.png        0D3C9E832B11C66C
 picture  creep-card-box.png              0D3C9E832B11C66C
 picture  creep-card-list.png             0D3C9E832B11C66C
+picture  creep-card-tallest.png          0D3C9E832B11C66C
 picture  effect-blessing.png             0D3C9E832B11C66C
+picture  effect-overgrowth.png           0D3C9E832B11C66C
 picture  effect-shield-wall.png          0D3C9E832B11C66C
 picture  replay-resumed.png              0D3C9E832B11C66C
 picture  steppers.png                    0D3C9E832B11C66C

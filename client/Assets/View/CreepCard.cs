@@ -28,14 +28,9 @@ namespace View
 
         private const float MilliHexPerHex = 1000f;
 
-        private static readonly string MarkedWords = string.Join(
-            ", ", HealthLabel, ShieldLabel, ArmourLabel, SpeedLabel, LeakLabel, BountyLabel, SpeedUnit, LeakUnit);
-
         private readonly VisualElement _card;
 
         private readonly VisualElement _body;
-
-        private readonly Label _mark;
 
         public CreepCard()
         {
@@ -51,8 +46,7 @@ namespace View
             _body = new VisualElement { name = "Body", pickingMode = PickingMode.Ignore };
             _card.Add(_body);
 
-            _mark = HexWheelReadout.CardMark(MarkedWords);
-            _card.Add(_mark);
+            _card.Add(HexWheelReadout.CardMark());
 
             _card.RegisterCallback<GeometryChangedEvent>(_ => Replace());
             _card.schedule.Execute(Replace).Every(RefollowMilliseconds);
@@ -84,6 +78,8 @@ namespace View
 
         public string Effect { get; private set; } = string.Empty;
 
+        public string Flavour { get; private set; } = string.Empty;
+
         public void Show(UnitType creep, int price)
         {
             if (creep is null)
@@ -97,14 +93,19 @@ namespace View
             _body.Clear();
             _body.Add(Heading(creep, price));
 
+            Flavour = FlavourWords.Of(creep);
+
+            if (Flavour.Length > 0)
+            {
+                _body.Add(FlavourWords.Line(Flavour));
+            }
+
             Effect = EffectWords.Joined(creep);
 
             foreach (string line in EffectWords.Of(creep))
             {
                 _body.Add(HexWheelReadout.EffectLine(line));
             }
-
-            _mark.text = Unsigned.Words(Effect.Length > 0 ? MarkedWords + ", " + Effect : MarkedWords);
 
             var rule = new VisualElement { name = "Rule", pickingMode = PickingMode.Ignore };
             rule.style.height = ChromeTheme.Border.Hairline;
@@ -130,6 +131,7 @@ namespace View
             _placement = null;
             Showing = null;
             Effect = string.Empty;
+            Flavour = string.Empty;
             _body.Clear();
             _card.style.display = DisplayStyle.None;
         }

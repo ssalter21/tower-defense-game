@@ -19,6 +19,15 @@
             "notes": "The list was a plain dropdown with no portraits and a clipped Skeleton Warrior row."
         },
         {
+            "id": "creep-card-tallest",
+            "label": "The change-creep list with the Necromancer hovered: a tall creep card, its flavour line wrapped above two effect lines",
+            "state": "build-creep-list",
+            "candidate": "as-built",
+            "wave": 1,
+            "png": "creep-card-tallest.png",
+            "notes": "Every creep and tower carries one short flavour line under its name, quieter than the effect line below it. The lines are placeholders, not yet signed."
+        },
+        {
             "id": "steppers",
             "label": "Wave 4: every box carries a minus and a plus, its count and what that many cost",
             "state": "build-placed",
@@ -53,6 +62,15 @@
             "wave": 4,
             "png": "effect-blessing.png",
             "notes": ""
+        },
+        {
+            "id": "effect-overgrowth",
+            "label": "Wave 4: an Elder's wheel with the Overgrowth hovered, the capstone card with its flavour line and its effect line",
+            "state": "build-offer",
+            "candidate": "as-built",
+            "wave": 4,
+            "png": "effect-overgrowth.png",
+            "notes": "A capstone's card is the tallest tower card: a flavour line and an effect line both wrap."
         },
         {
             "id": "replay-resumed",

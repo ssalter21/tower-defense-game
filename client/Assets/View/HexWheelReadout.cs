@@ -39,17 +39,14 @@ namespace View
             _body = new VisualElement { name = "Body", pickingMode = PickingMode.Ignore };
             _card.Add(_body);
 
-            _mark = CardMark(MarkedWords);
-            _card.Add(_mark);
+            _card.Add(CardMark());
         }
 
-        private static readonly string MarkedWords = string.Join(", ", DamageLabel, CooldownLabel, RangeLabel, HexUnit, SecondsUnit);
+        public const string CardMarkWords = "Card wording";
 
-        private readonly Label _mark;
-
-        public static Label CardMark(string words)
+        public static Label CardMark()
         {
-            Label mark = Unsigned.Mark(words);
+            Label mark = Unsigned.Mark(CardMarkWords);
             mark.style.fontSize = ChromeTheme.Type.Small;
             mark.style.whiteSpace = WhiteSpace.Normal;
             mark.style.marginTop = ChromeTheme.Space.M;
@@ -72,6 +69,8 @@ namespace View
 
         public string Effect { get; private set; } = string.Empty;
 
+        public string Flavour { get; private set; } = string.Empty;
+
         public bool IsShown => _card.style.display == DisplayStyle.Flex;
 
         public UnitType Showing { get; private set; }
@@ -89,14 +88,19 @@ namespace View
             _body.Clear();
             _body.Add(Heading(wedge));
 
+            Flavour = FlavourWords.Of(wedge.Type);
+
+            if (Flavour.Length > 0)
+            {
+                _body.Add(FlavourWords.Line(Flavour));
+            }
+
             Effect = EffectWords.Joined(wedge.Type);
 
             foreach (string line in EffectWords.Of(wedge.Type))
             {
                 _body.Add(EffectLine(line));
             }
-
-            _mark.text = Unsigned.Words(Effect.Length > 0 ? MarkedWords + ", " + Effect : MarkedWords);
 
             VisualElement figures = Figures(wedge.Type);
 
@@ -118,6 +122,7 @@ namespace View
         {
             Showing = null;
             Effect = string.Empty;
+            Flavour = string.Empty;
             _body.Clear();
             _card.style.display = DisplayStyle.None;
         }

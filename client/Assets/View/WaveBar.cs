@@ -1098,9 +1098,9 @@ namespace View
 
             list.style.position = Position.Absolute;
             list.style.width = ListWidth;
-            list.style.flexDirection = FlexDirection.Column;
-            list.style.flexWrap = Wrap.Wrap;
-            list.style.alignContent = Align.FlexStart;
+            list.style.flexDirection = FlexDirection.Row;
+            list.style.flexWrap = Wrap.NoWrap;
+            list.style.alignItems = Align.FlexStart;
             ChromeTheme.Surface(list, ChromeTheme.Radius.M);
             list.style.backgroundColor = ChromeTheme.Palette.InkSolid;
             ChromeTheme.Pad(list, ChromeTheme.Space.S, ChromeTheme.Space.S);
@@ -1150,13 +1150,20 @@ namespace View
             int columns = _choices.Count > RowsPerColumn ? 2 : 1;
             int perColumn = (_choices.Count + columns - 1) / columns;
             _list.style.width = ChromeTheme.Space.S + columns * (RowWidth + ChromeTheme.Space.S) + ListSlack;
-            if (columns > 1)
+            _list.style.height = StyleKeyword.Auto;
+
+            for (int column = 0; column < columns; column++)
             {
-                _list.style.height = ChromeTheme.Space.S * 2f + perColumn * (ChromeTheme.Size.ButtonHeightSmall + ChromeTheme.Space.XS) + ListSlack;
-            }
-            else
-            {
-                _list.style.height = StyleKeyword.Auto;
+                var rows = new VisualElement { name = "Column" };
+                rows.style.flexDirection = FlexDirection.Column;
+                rows.style.flexShrink = 0f;
+
+                for (int row = column * perColumn; row < Mathf.Min(_choices.Count, (column + 1) * perColumn); row++)
+                {
+                    rows.Add(_choices[row]);
+                }
+
+                _list.Add(rows);
             }
 
             Place(index);
@@ -1198,7 +1205,6 @@ namespace View
                 });
             }
 
-            _list.Add(button);
             _choices.Add(button);
             _choiceCreeps.Add(creep);
         }
