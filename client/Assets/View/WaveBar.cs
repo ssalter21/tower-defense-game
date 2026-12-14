@@ -56,7 +56,7 @@ namespace View
     /// <b>Named and not pictured.</b> The ticket asks each box for a thumbnail
     /// profile of the creep in it and there is no such picture anywhere in this
     /// project -- see <see cref="RosterThumbnails"/>, which is the one seam both
-    /// this and <see cref="TowerPalette"/> ask, and which answers with nothing
+    /// this and <see cref="HexWheel"/> could ask, and which answers with nothing
     /// until somebody supplies an answer. No glyph stands in for a creep in the
     /// meantime. No type ids on screen either, and none of the record's
     /// vocabulary.
@@ -70,18 +70,16 @@ namespace View
     /// </para>
     /// <para>
     /// <b>Built in code on a panel of its own</b>, like the playback bar and the
-    /// palette, and for the same reason: chrome dragged into a scene is chrome
-    /// in serialized YAML whose diffs cannot be read. Its sorting order is above
-    /// the palette's so an open list is over the bar below it rather than
-    /// behind it.
+    /// wheel, and for the same reason: chrome dragged into a scene is chrome
+    /// in serialized YAML whose diffs cannot be read. Its sorting order is below
+    /// the wheel's, so an open wheel is over the bar.
     /// </para>
     /// </remarks>
     [DisallowMultipleComponent]
     public sealed class WaveBar : MonoBehaviour
     {
         /// <summary>
-        /// Drawn after the palette, so a box's open list is over the bars below
-        /// it rather than behind them.
+        /// Under the header and the wheel, which float over it.
         /// </summary>
         private const int PanelSortingOrder = 2;
 
@@ -273,8 +271,7 @@ namespace View
         /// that checked.
         /// </para>
         /// <para>
-        /// Matched by id and never by reference, for the reason
-        /// <see cref="TowerPalette.Take"/> is: a type id names one row of
+        /// Matched by id and never by reference, because a type id names one row of
         /// <c>content/units.txt</c> for ever, and two readings of that file
         /// produce two objects for one row.
         /// </para>
@@ -518,15 +515,14 @@ namespace View
         }
 
         /// <summary>
-        /// The row itself: a strip across the bottom of the screen sitting
-        /// directly on the palette, and opaque so a click on it stops at it
+        /// The row itself: a strip along the bottom edge of the screen,
+        /// and opaque so a click on it stops at it
         /// rather than falling through onto the playfield behind.
         /// </summary>
         /// <remarks>
-        /// The palette is the whole of what is under it. The scrub bar is watch
-        /// mode's and this is build mode's, so leaving room for it here would
-        /// reserve a strip of screen in the one mode that never draws it -- see
-        /// <see cref="TowerPalette"/>.
+        /// The scrub bar is watch mode's and this is build mode's, so leaving room
+        /// for it here would reserve a strip of screen in the one mode that never
+        /// draws it.
         /// </remarks>
         private static VisualElement Row()
         {
@@ -535,7 +531,7 @@ namespace View
             row.style.position = Position.Absolute;
             row.style.left = 0f;
             row.style.right = 0f;
-            row.style.bottom = TowerPalette.BarHeight;
+            row.style.bottom = 0f;
             row.style.height = BarHeight;
             row.style.paddingLeft = RuntimePanel.Margin;
             row.style.paddingRight = RuntimePanel.Margin;

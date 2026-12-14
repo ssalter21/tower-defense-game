@@ -95,7 +95,7 @@ namespace View
         {
             if (RunIsGoing && EscapePressed())
             {
-                StepBackFromEscape();
+                Escape();
             }
 
             if (_root.Pointer != null)
@@ -112,7 +112,7 @@ namespace View
         private static bool EscapePressed() =>
             Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
 
-        private void StepBackFromEscape()
+        public void Escape()
         {
             if (Settings.IsShown)
             {
@@ -122,7 +122,7 @@ namespace View
             {
                 Resume();
             }
-            else
+            else if (_root.Pointer == null || !_root.Pointer.Dismiss())
             {
                 Pause();
             }

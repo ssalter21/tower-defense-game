@@ -56,7 +56,7 @@ $declaration = @'
   6  client/Assets/Tests/EditMode/EffectMeshTests.cs
  13  client/Assets/Tests/EditMode/EntityViewPoolTests.cs
   7  client/Assets/Tests/EditMode/GeneratedProjectFilesTests.cs
-  6  client/Assets/Tests/EditMode/HexWheelChoicesTests.cs
+  8  client/Assets/Tests/EditMode/HexWheelChoicesTests.cs
  19  client/Assets/Tests/EditMode/ImportedArtTests.cs
   4  client/Assets/Tests/EditMode/MatchContentTests.cs
   4  client/Assets/Tests/EditMode/RoadTilingMeshTests.cs
@@ -84,6 +84,7 @@ $declaration = @'
   2  client/Assets/Tests/PlayMode/SimPluginTests.cs
   5  client/Assets/Tests/PlayMode/StoredPoolTests.cs
  21  client/Assets/Tests/PlayMode/WaveTests.cs
+  4  client/Assets/Tests/PlayMode/WheelPlayTests.cs
   4  client/Assets/Tests/PlayMode/WeaponSocketTests.cs
   7  client/Assets/Tests/PlayMode/WrapperTests.cs
 '@

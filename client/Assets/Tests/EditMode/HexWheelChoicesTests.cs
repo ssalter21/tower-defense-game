@@ -100,7 +100,52 @@ namespace Tests.EditMode
             Assert.That(laddered, Is.EqualTo(alone + (2f * HexWheel.LadderRingDepth)));
         }
 
-        private static ComposedRound Opening(int gold, UnitTypeTable types = null)
+        [Test]
+        public void ARootThePurseCannotCoverKeepsItsWedgeRedAndRefusesIt()
+        {
+            ComposedRound round = Opening(ShortPurse);
+            PlaceAnArcher(Opening(1000), out int column, out int row);
+
+            IReadOnlyList<HexWheelWedge> wedges = HexWheelChoices.At(round, column, row);
+
+            Assert.That(wedges, Has.Count.EqualTo(RootCount));
+            Assert.That(wedges.Where(wedge => wedge.Refused), Is.Not.Empty);
+            Assert.That(wedges.Where(wedge => wedge.Refused).All(wedge => !wedge.Takeable), Is.True);
+            Assert.That(wedges.Where(wedge => wedge.Takeable).All(wedge => round.CanAfford(wedge.Type)), Is.True);
+            Assert.That(
+                wedges.Where(wedge => wedge.Takeable).All(wedge =>
+                    round.Allows(BuildAction.Of(ActionKind.Place, wedge.Type.Id, column, row))),
+                Is.True);
+        }
+
+        [Test]
+        public void ARungOffersEveryEdgeAboveItAndACapstoneWithNoTokenRefuses()
+        {
+            UnitTypeTable types = StreamingContent.ReadUnitTypes();
+            UpgradeLadder ladder = UpgradeLadder.Parse(
+                "layout 2\nupgrade 3 14\nupgrade 3 26\ncapstone 14 31\n", types);
+            ComposedRound round = Opening(1000, types, ladder);
+            PlaceAnArcher(round, out int column, out int row);
+
+            IReadOnlyList<HexWheelWedge> wedges = HexWheelChoices.At(round, column, row);
+
+            IEnumerable<HexWheelWedge> rungs = wedges.Where(wedge => !wedge.Undesigned).ToList();
+
+            Assert.That(rungs.Select(wedge => wedge.Type.Id), Is.EqualTo(new[] { RangerId, 26 }));
+            Assert.That(rungs.All(wedge => wedge.Takeable), Is.True);
+            Assert.That(wedges.Count(wedge => wedge.Undesigned), Is.EqualTo(1), "The capstone above the Ranger keeps its place.");
+
+            round.Do(BuildAction.Of(ActionKind.Upgrade, RangerId, column, row));
+            IReadOnlyList<HexWheelWedge> capstone = HexWheelChoices.At(round, column, row);
+
+            Assert.That(capstone, Has.Count.EqualTo(1));
+            Assert.That(capstone[0].Type.Id, Is.EqualTo(OverwatchId));
+            Assert.That(capstone[0].Price, Is.EqualTo(RosterNames.CapstoneToken()));
+            Assert.That(capstone[0].Refused, Is.True, "No token is banked on the opening round.");
+            Assert.That(capstone[0].Takeable, Is.False);
+        }
+
+        private static ComposedRound Opening(int gold, UnitTypeTable types = null, UpgradeLadder ladder = null)
         {
             types ??= StreamingContent.ReadUnitTypes();
             Ruleset rules = StreamingContent.ReadRuleset();
@@ -108,7 +153,7 @@ namespace Tests.EditMode
             return new ComposedRound(
                 wave: 1,
                 WaveScript.Nothing,
-                StreamingContent.ReadUpgrades(types),
+                ladder ?? StreamingContent.ReadUpgrades(types),
                 Purse.Holding(gold),
                 0,
                 CostTable.From(rules, types),

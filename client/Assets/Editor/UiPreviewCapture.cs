@@ -178,8 +178,9 @@ namespace View.Editor
             public string label;
 
             /// <summary>
-            /// Which moment of a run to draw: <c>build</c>, <c>build-placed</c>
-            /// or <c>build-offer</c>. See <see cref="ApplyState"/>.
+            /// Which moment of a run to draw: <c>build</c>, <c>build-placed</c>,
+            /// <c>build-hover</c>, <c>build-wheel</c> or <c>build-offer</c>. See
+            /// <see cref="ApplyState"/>.
             /// </summary>
             public string state = "build";
 
@@ -207,6 +208,10 @@ namespace View.Editor
             public string upgrade;
 
             public int wave = 1;
+
+            public string cell;
+
+            public int hover = -1;
 
             public string notes;
         }
@@ -418,8 +423,6 @@ namespace View.Editor
             }
 
             root.Building.Follow();
-            root.Palette.Follow();
-
             SendOneOfEach(root);
 
             loop.Commit();
@@ -471,7 +474,6 @@ namespace View.Editor
             }
 
             root.Wave.Close();
-            root.Palette.Follow();
         }
 
         private static bool Offered(IReadOnlyList<UnitType> sendable, UnitType creep)
@@ -493,7 +495,7 @@ namespace View.Editor
         /// <remarks>
         /// Every state here is reached through the same methods the pointer goes
         /// through — <see cref="ComposedRound.Do"/> and
-        /// <see cref="TowerPalette.Offer"/> — so a state that the rules would
+        /// <see cref="BuildInput.Open"/> — so a state that the rules would
         /// refuse a player is a state this cannot reach either. A sheet showing
         /// an arrangement the game cannot produce is worse than no sheet, since
         /// it gets chosen and then cannot be built.
@@ -528,31 +530,96 @@ namespace View.Editor
 
                 case "build-offer":
                     Place(root, shot, out int column, out int row);
-                    root.Palette.Offer(column, row);
-                    root.Palette.Follow();
+                    OpenWheel(root, shot, column, row);
+                    return;
 
-                    // Refused rather than drawn. An offer that did not open
-                    // renders as an ordinary build phase, so a sheet of it is a
-                    // picture of the wrong thing that looks entirely reasonable
-                    // -- which is the species of failure this project keeps
-                    // deleting.
-                    if (!root.Palette.IsOffering)
+                case "build-wheel":
+                    if (!string.IsNullOrWhiteSpace(shot.place))
                     {
-                        throw new InvalidOperationException(
-                            "The ladder did not open on the "
-                            + root.Composing.StandingOn(column, row).Label
-                            + " at (" + column + ", " + row + "). Either nothing it becomes is authored "
-                            + "in content/upgrades.txt, or the purse cannot cover the rung: "
-                            + root.Composing.Gold + " gold is left.");
+                        Place(root, shot, out _, out _);
                     }
 
+                    if (!OpenableCell(root, shot.cell, out int emptyColumn, out int emptyRow))
+                    {
+                        throw new InvalidOperationException(
+                            "No empty cell opens the wheel" + (shot.cell == "edge" ? " near the screen's edge." : "."));
+                    }
+
+                    OpenWheel(root, shot, emptyColumn, emptyRow);
                     return;
 
                 default:
                     throw new InvalidDataException(
                         "No state called \"" + shot.state + "\". It is build, build-placed, build-hover, "
-                        + "build-offer, over, menu or settings.");
+                        + "build-wheel, build-offer, over, menu or settings.");
             }
+        }
+
+        private static void OpenWheel(MatchRoot root, ShotSpec shot, int column, int row)
+        {
+            if (!root.Pointer.Open(column, row))
+            {
+                throw new InvalidOperationException(
+                    "The wheel did not open at (" + column + ", " + row + "), so the sheet would be an "
+                    + "ordinary build phase under a caption claiming otherwise.");
+            }
+
+            root.Wheel.Settle();
+            root.Wheel.Hover(shot.hover);
+        }
+
+        private static bool OpenableCell(MatchRoot root, string where, out int column, out int row)
+        {
+            ComposedRound round = root.Composing;
+            HexMap map = round.Map;
+            Camera camera = root.CameraRig.Camera;
+            float height = RuntimePanel.ReferenceResolution.y;
+            float lowest = WaveBar.BarHeight / height;
+            float highest = 1f - (RunHeader.BarHeight / height);
+            bool edge = where == "edge";
+
+            column = 0;
+            row = 0;
+
+            bool any = false;
+            float best = float.MaxValue;
+
+            for (int candidateRow = 0; candidateRow < map.Height; candidateRow++)
+            {
+                for (int candidateColumn = 0; candidateColumn < map.Width; candidateColumn++)
+                {
+                    if (!(round.StandingOn(candidateColumn, candidateRow) is null)
+                        || HexWheelChoices.At(round, candidateColumn, candidateRow).Count == 0)
+                    {
+                        continue;
+                    }
+
+                    Vector3 viewport = camera.WorldToViewportPoint(
+                        HexGeometry.ToWorld(candidateColumn, candidateRow, map.LevelAt(candidateColumn, candidateRow)));
+
+                    if (viewport.z <= 0f || viewport.x < 0.02f || viewport.x > 0.98f
+                        || viewport.y < lowest || viewport.y > highest)
+                    {
+                        continue;
+                    }
+
+                    float score = edge
+                        ? (viewport.x * viewport.x) + ((viewport.y - lowest) * (viewport.y - lowest))
+                        : ((viewport.x - 0.5f) * (viewport.x - 0.5f)) + ((viewport.y - 0.5f) * (viewport.y - 0.5f));
+
+                    if (score >= best)
+                    {
+                        continue;
+                    }
+
+                    best = score;
+                    column = candidateColumn;
+                    row = candidateRow;
+                    any = true;
+                }
+            }
+
+            return any;
         }
 
         /// <summary>
@@ -565,7 +632,7 @@ namespace View.Editor
         /// <b>One tower, and the number is load-bearing.</b> The purse is
         /// single, so every tower bought is a rung nobody can afford and a creep
         /// nobody can send: three of them spend an opening hundred down to
-        /// thirty, at which point <see cref="TowerPalette.Offer"/> correctly
+        /// thirty, at which point the wheel's every rung
         /// refuses to open - a tower with no affordable upgrade offers none. A
         /// sheet meant to show the ladder would have shown an empty board
         /// instead, and looked like a bug in the offer.
@@ -640,7 +707,6 @@ namespace View.Editor
             }
 
             root.Building.Follow();
-            root.Palette.Follow();
         }
 
         private static void Climb(ComposedRound round, string label, int column, int row)
@@ -733,7 +799,6 @@ namespace View.Editor
             }
 
             root.Wave.Close();
-            root.Palette.Follow();
         }
 
         /// <summary>

@@ -133,8 +133,7 @@ namespace View
         /// </summary>
         public ComposedRound Composing { get; private set; }
 
-        /// <summary>What may be built, once there is a round to build in.</summary>
-        public TowerPalette Palette { get; private set; }
+        public HexWheel Wheel { get; private set; }
 
         /// <summary>The board as it is being built, and the hex that lights.</summary>
         public BuildBoard Building { get; private set; }
@@ -330,18 +329,18 @@ namespace View
             {
                 throw new System.InvalidOperationException(
                     "This root is already composing a round. A second set of build chrome over the first "
-                    + "would leave two palettes selecting into two phases, only one of which anybody is "
+                    + "would leave two wheels building into two phases, only one of which anybody is "
                     + "going to commit. End the one that is up first.");
             }
 
             Composing = round;
             Building = BuildBoard.Build(transform, round, art, RoutePath.For(Map), TileMesh, Map, Floor);
-            Palette = TowerPalette.Build(transform, round, CameraRig.Camera, Map);
+            Wheel = HexWheel.Build(transform, CameraRig.Camera, Map);
             Wave = WaveBar.Build(transform, round);
             Pointer = BuildInput.Build(
                 transform,
                 round,
-                Palette,
+                Wheel,
                 Building,
                 Wave,
                 CameraRig.Camera,
@@ -349,7 +348,7 @@ namespace View
         }
 
         /// <summary>
-        /// Takes the build chrome down: the composed board, the palette, the
+        /// Takes the build chrome down: the composed board, the wheel, the
         /// wave bar and the pointer.
         /// </summary>
         /// <remarks>
@@ -369,12 +368,12 @@ namespace View
             // BuildInput's unsubscribes null-check the two objects it holds.
             Retire(Pointer);
             Retire(Wave);
-            Retire(Palette);
+            Retire(Wheel);
             Retire(Building);
 
             Pointer = null;
             Wave = null;
-            Palette = null;
+            Wheel = null;
             Building = null;
             Composing = null;
         }

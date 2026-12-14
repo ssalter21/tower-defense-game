@@ -21,9 +21,9 @@ namespace Tests.PlayMode
     /// height whatever happens to the strings on it; a label has no size of its
     /// own and is whatever measuring its text returns. Where the text engine
     /// cannot measure, every label comes back zero by zero, the row they sit in
-    /// collapses, and what is drawn stops agreeing with what is hit-tested — the
-    /// palette is a sliver, and a click that looks like it landed on the board
-    /// selects a tower nobody can see.
+    /// collapses, and what is drawn stops agreeing with what is hit-tested — a
+    /// wedge reads as nothing, and a click that looks like it landed on the
+    /// board builds a tower nobody can see named.
     /// </para>
     /// <para>
     /// <b>Written to be run outside the editor.</b> The editor process has the
@@ -36,12 +36,12 @@ namespace Tests.PlayMode
     /// <para>
     /// <b>The second half is about the roster's size.</b> Forty-four rows broke
     /// three pieces of chrome that twelve had fitted (#282): the wave bar, the
-    /// offer's longest rung, and the header once a token count joined it.
-    /// #285 signed an answer for each and asked for an assertion beside it, so
-    /// that the next row added turns a test red rather than clipping quietly.
-    /// Each is asserted against the roster as shipped -- every creep in the
-    /// bar, every name on a rung -- and not against the number that happened
-    /// to fit today.
+    /// longest rung, and the header once a token count joined it. #285 signed
+    /// an answer for each and asked for an assertion beside it, so that the
+    /// next row added turns a test red rather than clipping quietly. Each is
+    /// asserted against the roster as shipped -- every creep in the bar,
+    /// every name on a wedge -- and not against the number that happened to
+    /// fit today.
     /// </para>
     /// </remarks>
     public class ChromeLayoutTests : ViewTest
@@ -53,19 +53,17 @@ namespace Tests.PlayMode
 
         private const int RangerId = 14;
 
+        private const int OverwatchId = 31;
+
         /// <summary>A cell of ground well away from the corridor and the chrome.</summary>
         private const int FreeColumn = 7;
 
         private const int FreeRow = 0;
 
-        private const int PlayerWidth = 1600;
-
-        private const int PlayerHeight = 900;
-
         /// <summary>
-        /// Build mode puts three bars up. Each is asserted, because they are
-        /// three panels built independently and a fix that reached only the one
-        /// somebody looked at would pass on that one.
+        /// Build mode puts two bars up and opens the wheel on a click. Each is
+        /// asserted, because they are three panels built independently and a fix
+        /// that reached only the one somebody looked at would pass on that one.
         /// </summary>
         [UnityTest]
         public IEnumerator EveryBarOfTheBuildChromeMeasuresItsText()
@@ -73,6 +71,11 @@ namespace Tests.PlayMode
             MatchRoot root = Playfield();
 
             root.BeginRun(TheMatchOnScreen.Seed, Scratch(), TheMatchOnScreen.Art());
+            root.Pointer.Click(ScreenPointOf(root, FreeColumn, FreeRow));
+
+            Assert.That(root.Wheel.IsOpen, Is.True, "An empty hex opens the wheel.");
+
+            root.Wheel.Settle();
 
             // A runtime panel lays out when it is updated, so an assertion made
             // before a frame has passed reads zero off everything and fails for
@@ -81,7 +84,7 @@ namespace Tests.PlayMode
             yield return null;
 
             Measured(root.Loop.Header.Document, "Header");
-            Measured(root.Palette.Document, "Palette");
+            Measured(root.Wheel.Document, "Wheel");
             Measured(root.Wave.Document, "Wave");
         }
 
@@ -175,50 +178,61 @@ namespace Tests.PlayMode
 
         /// <summary>
         /// Every tower name on the roster, over the longest price the surface
-        /// carries, fits the width of a rung. Measured, not laid out: a label
-        /// in a column stretches to its parent's width whatever its text, so
-        /// the text is what is measured. Towers only, because a creep is never
-        /// a rung.
+        /// carries, fits the width of a wedge's label. Measured, not laid out: a
+        /// label in a column stretches to its parent's width whatever its text,
+        /// so the text is what is measured. Towers only, because a creep is
+        /// never on a tower's wheel.
         /// </summary>
         /// <remarks>
-        /// Asserted on a real rung -- the Ranger's capstone, offered to a round
-        /// holding a token -- so the font and the sizes are the offer's own and
-        /// not a copy of them. The name it carries is then swapped for every
-        /// other on the roster, because the row added next is the one this is
-        /// for.
+        /// Asserted on a real wedge -- the Ranger's capstone, on the wheel of a
+        /// round holding a token -- so the font and the sizes are the wheel's
+        /// own and not a copy of them. The name it carries is then swapped for
+        /// every other on the roster, because the row added next is the one
+        /// this is for.
         /// </remarks>
         [UnityTest]
-        public IEnumerator EveryTowerNameOnTheRosterFitsARungOverItsPrice()
+        public IEnumerator EveryTowerNameOnTheRosterFitsAWedgeOverItsPrice()
         {
             MatchRoot root = Playfield();
 
             root.BeginBuilding(Opening(gold: ADeepPurse, tokens: 1), TheMatchOnScreen.Art());
-            Select(root, ArcherId);
+
+            yield return null;
+
             root.Pointer.Click(ScreenPointOf(root, FreeColumn, FreeRow));
+            Assert.That(root.Pointer.Choose(IndexInPalette(root, ArcherId)), Is.True);
             root.Pointer.Click(ScreenPointOf(root, FreeColumn, FreeRow));
-            root.Palette.Take(Types().ById(RangerId));
+            Assert.That(root.Pointer.Choose(WedgeOf(root, RangerId)), Is.True);
             root.Pointer.Click(ScreenPointOf(root, FreeColumn, FreeRow));
 
-            Assert.That(root.Palette.IsOffering, Is.True, "A Ranger with a token in hand offers its capstone.");
+            Assert.That(root.Wheel.IsOpen, Is.True, "A Ranger opens its wheel on its capstone.");
+            Assert.That(
+                root.Wheel.Wedges[WedgeOf(root, OverwatchId)].Takeable,
+                Is.True,
+                "A Ranger with a token in hand may take its capstone.");
+
+            root.Wheel.Settle();
 
             yield return null;
             yield return null;
 
-            Button rung = root.Palette.Rungs[0];
-            Label name = rung.Q<Label>("Name");
-            Label price = rung.Q<Label>("Price");
+            VisualElement wedge = LabelOf(root, OverwatchId);
+            Label name = wedge.Q<Label>("Name");
+            Label price = wedge.Q<Label>("Price");
 
-            Assert.That(name, Is.Not.Null, "A rung is a name over a price.");
-            Assert.That(price, Is.Not.Null, "A rung is a name over a price.");
+            Assert.That(name, Is.Not.Null, "A wedge is a name over a price.");
+            Assert.That(price, Is.Not.Null, "A wedge is a name over a price.");
             Assert.That(price.text, Is.EqualTo(RosterNames.CapstoneToken()), "The longest price the surface carries.");
 
-            // The rung's own laid-out width, which is the offer's, and not a copy
-            // of the palette's constant: a narrower offer has to turn this red.
-            float room = rung.resolvedStyle.width - rung.resolvedStyle.paddingLeft - rung.resolvedStyle.paddingRight;
+            // The label's own laid-out width, which is the wheel's, and not a
+            // copy of its constant: a narrower label has to turn this red.
+            float room = wedge.resolvedStyle.width - wedge.resolvedStyle.paddingLeft - wedge.resolvedStyle.paddingRight;
             var tooWide = new StringBuilder();
 
-            Assert.That(room, Is.GreaterThan(0f), "The rung has been laid out.");
-            Assert.That(Width(price, price.text), Is.LessThanOrEqualTo(room), "The price fits a rung.");
+            Assert.That(room, Is.GreaterThan(0f), "The wedge's label has been laid out.");
+            Assert.That(room, Is.LessThanOrEqualTo(HexWheel.LabelWidth + (2f * RuntimePanel.ReferenceResolution.y / Screen.height)), "The label is no wider than the wheel gives it, to the pixel it is snapped to.");
+            Assert.That(Width(price, price.text), Is.GreaterThan(0f), "The price measures.");
+            Assert.That(Width(price, price.text), Is.LessThanOrEqualTo(room), "The price fits a wedge.");
 
             foreach (UnitType type in Types().Types)
             {
@@ -238,51 +252,61 @@ namespace Tests.PlayMode
             Assert.That(
                 tooWide.ToString(),
                 Is.Empty,
-                "Names wider than the " + room.ToString("F0") + " units a rung has for one: " + tooWide);
+                "Names wider than the " + room.ToString("F0") + " units a wedge has for one: " + tooWide);
         }
 
+        /// <summary>
+        /// Every root on the wheel an empty hex opens has a label whose name
+        /// and price measure, and fit the width the wheel gives a label: the
+        /// next root added has to turn this red rather than clip quietly.
+        /// </summary>
         [UnityTest]
-        public IEnumerator EveryRootOnTheRosterFitsThePaletteBar()
+        public IEnumerator EveryRootOnTheWheelFitsItsLabel()
         {
             MatchRoot root = Playfield();
 
             root.BeginRun(TheMatchOnScreen.Seed, Scratch(), TheMatchOnScreen.Art());
+            root.Pointer.Click(ScreenPointOf(root, FreeColumn, FreeRow));
 
-            var playerScreen = new RenderTexture(PlayerWidth, PlayerHeight, 24) { name = "Player screen" };
+            Assert.That(root.Wheel.IsOpen, Is.True, "An empty hex opens the wheel.");
 
-            try
+            root.Wheel.Settle();
+
+            yield return null;
+            yield return null;
+
+            Assert.That(
+                root.Wheel.Wedges.Count,
+                Is.EqualTo(root.Composing.Palette.Count),
+                "One wedge per root the round may build.");
+
+            var tooWide = new StringBuilder();
+
+            foreach (HexWheelWedge wedge in root.Wheel.Wedges)
             {
-                root.Palette.Document.panelSettings.targetTexture = playerScreen;
+                VisualElement label = LabelOf(root, wedge.Type.Id);
 
-                yield return null;
-                yield return null;
+                foreach (string part in new[] { "Name", "Price" })
+                {
+                    Label line = label.Q<Label>(part);
 
-                VisualElement bar = root.Palette.Document.rootVisualElement.Q<VisualElement>("Palette");
-                IReadOnlyList<Button> entries = root.Palette.Entries;
-                float barsRightEdge = bar.worldBound.xMax - bar.resolvedStyle.paddingRight;
-                Button last = entries[entries.Count - 1];
+                    Assert.That(line, Is.Not.Null, wedge.Word + " has a " + part + ".");
 
-                Assert.That(entries.Count, Is.EqualTo(root.Composing.Palette.Count), "One entry per root the round may build.");
-                Assert.That(
-                    bar.worldBound.width,
-                    Is.EqualTo(RuntimePanel.ReferenceResolution.x).Within(1f),
-                    "The premise: the bar is laid out at the width the player gives it.");
-                Assert.That(
-                    last.worldBound.yMin,
-                    Is.EqualTo(entries[0].worldBound.yMin).Within(1f),
-                    "Every entry is on the one row the bar has; a second row would fall below it.");
-                Assert.That(
-                    last.worldBound.xMax,
-                    Is.LessThanOrEqualTo(barsRightEdge),
-                    "The last entry, " + last.name + ", ends " + (last.worldBound.xMax - barsRightEdge).ToString("F0")
-                    + " units past the bar's padding; every root has to fit the bar or the next one added clips quietly.");
+                    float width = Width(line, line.text);
+
+                    Assert.That(width, Is.GreaterThan(0f), wedge.Word + "'s \"" + line.text + "\" measures.");
+
+                    if (width > HexWheel.LabelWidth)
+                    {
+                        tooWide.Append(line.text).Append(" (").Append(width.ToString("F0")).Append(") ");
+                    }
+                }
             }
-            finally
-            {
-                root.Palette.Document.panelSettings.targetTexture = null;
-                playerScreen.Release();
-                Object.DestroyImmediate(playerScreen);
-            }
+
+            Assert.That(
+                tooWide.ToString(),
+                Is.Empty,
+                "Wider than the " + HexWheel.LabelWidth.ToString("F0") + " units a wedge has: " + tooWide);
         }
 
         /// <summary>
@@ -415,19 +439,53 @@ namespace Tests.PlayMode
 
         private static UnitTypeTable Types() => StreamingContent.ReadUnitTypes();
 
-        private static void Select(MatchRoot root, int typeId)
+        private static int IndexInPalette(MatchRoot root, int typeId)
         {
             for (int index = 0; index < root.Composing.Palette.Count; index++)
             {
                 if (root.Composing.Palette[index].Id == typeId)
                 {
-                    root.Pointer.Shortcut(index);
-
-                    return;
+                    return index;
                 }
             }
 
-            Assert.Fail("No palette entry for type id " + typeId);
+            Assert.Fail("No root on the wheel for type id " + typeId);
+
+            return -1;
+        }
+
+        private static int WedgeOf(MatchRoot root, int typeId)
+        {
+            for (int index = 0; index < root.Wheel.Wedges.Count; index++)
+            {
+                HexWheelWedge wedge = root.Wheel.Wedges[index];
+
+                if (!wedge.Undesigned && wedge.Type.Id == typeId)
+                {
+                    return index;
+                }
+            }
+
+            Assert.Fail("The wheel does not carry type id " + typeId);
+
+            return -1;
+        }
+
+        private static VisualElement LabelOf(MatchRoot root, int typeId)
+        {
+            string name = "Wedge " + root.Wheel.Wedges[WedgeOf(root, typeId)].Word;
+
+            foreach (VisualElement label in root.Wheel.Labels)
+            {
+                if (label.name == name)
+                {
+                    return label;
+                }
+            }
+
+            Assert.Fail("No label on the wheel called " + name);
+
+            return null;
         }
 
         private static Vector2 ScreenPointOf(MatchRoot root, int column, int row) =>
