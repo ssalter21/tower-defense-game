@@ -162,7 +162,27 @@ public static class ContentParsers
         new(typeof(WaveScript), RepoLayout.WaveFile, true, text => Fold(WaveScript.Parse(text, Types()))),
         new(typeof(CommandScript), RepoLayout.CommandScriptFile, true, text => Fold(CommandScript.Parse(text))),
         new(typeof(GoldenTrace), RepoLayout.GoldenTraceFile, false, text => Fold(GoldenTrace.Parse(text))),
+        new(typeof(LobbySettings), RepoLayout.LobbySettingsFile, false, text => Fold(LobbySettings.Parse(text))),
     ];
+
+    private static Hash64 Fold(LobbySettings settings)
+    {
+        Hash64 hash = Hash64.Start("lobby-settings-sweep").Add(settings.Keys.Count);
+
+        foreach (string key in settings.Keys)
+        {
+            string value = settings.Value(key) ?? string.Empty;
+
+            hash = hash.Add(key.Length).Add(value.Length);
+
+            foreach (char character in key + value)
+            {
+                hash = hash.Add(character);
+            }
+        }
+
+        return hash.Add(settings.ToText().Length);
+    }
 
     private static Hash64 Fold(WaveScript wave)
     {

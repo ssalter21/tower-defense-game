@@ -25,7 +25,7 @@ namespace Sim.Cli;
 /// have the comparison mean something.
 /// </para>
 /// </remarks>
-public static class Program
+public static partial class Program
 {
     private const string TraceFileName = "golden-trace.txt";
 
@@ -307,13 +307,17 @@ public static class Program
         {
             return Refuse(file.Message, withUsage: false);
         }
+        catch (TimeoutException waited)
+        {
+            return Refuse(waited.Message, withUsage: false);
+        }
     }
 
     private static int Dispatch(string[] args)
     {
         if (args.Length == 0)
         {
-            throw new UsageException("No verb. This program does one of eight things.");
+            throw new UsageException("No verb. This program does one of ten things.");
         }
 
         switch (args[0])
@@ -347,6 +351,22 @@ public static class Program
 
             case "store-run":
                 return StoreRun(RunVerb("store-run", args, "seed", "policy", "creep"));
+
+            case "lobby-run":
+                return LobbyRun(RunVerb(
+                    "lobby-run",
+                    args,
+                    "seed",
+                    "policy",
+                    "creep",
+                    LobbyOption,
+                    NameOption,
+                    SettingsOption,
+                    "players",
+                    "wait-seconds"));
+
+            case "lobby-score":
+                return LobbyScore(RunVerb("lobby-score", args, LobbyOption, NameOption, SettingsOption, "players"));
 
             // Two files and not a RunVerb: a ladder is read against the roster
             // and against nothing else, so asking for a map, a schedule, a
@@ -919,7 +939,7 @@ public static class Program
 
         if (withUsage)
         {
-            Console.Error.Write("\n" + string.Join("\n", Usage) + "\n");
+            Console.Error.Write("\n" + string.Join("\n", Usage.Concat(LobbyUsage)) + "\n");
         }
 
         return 1;

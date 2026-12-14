@@ -82,7 +82,11 @@ namespace Sim
         /// how much of the field it beat outright, in percent, truncated. A wave
         /// nothing in the field matched sits at 100.
         /// </summary>
-        public int PercentileOf(int leakCostDealt)
+        public int PercentileOf(int leakCostDealt) => Beaten(leakCostDealt, under: false);
+
+        public int PercentileUnder(int amount) => Beaten(amount, under: true);
+
+        private int Beaten(int leakCostDealt, bool under)
         {
             RequireAmount(leakCostDealt, "A wave");
 
@@ -98,7 +102,7 @@ namespace Sim
 
             for (int index = 0; index < _dealt.Length; index++)
             {
-                if (_dealt[index] < leakCostDealt)
+                if (under ? _dealt[index] > leakCostDealt : _dealt[index] < leakCostDealt)
                 {
                     beaten++;
                 }

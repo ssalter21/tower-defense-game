@@ -114,6 +114,8 @@ public static class RepoLayout
     /// </summary>
     public static string CommandScriptFile => Path.Combine(ContentDirectory, "commands.txt");
 
+    public static string LobbySettingsFile => Path.Combine(ContentDirectory, "lobby-settings.txt");
+
     /// <summary>
     /// The committed command stream: a whole run in one run of bytes, compiled
     /// from the script by the record-run verb of the command line and proved by

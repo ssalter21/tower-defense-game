@@ -116,7 +116,7 @@ namespace Sim
     /// round alone.
     /// </para>
     /// </remarks>
-    public sealed class Run
+    public sealed partial class Run
     {
         /// <summary>How many waves a run lasts unless the caller says otherwise.</summary>
         public const int DefaultWaves = 10;
@@ -186,6 +186,8 @@ namespace Sim
         private readonly List<RoundOutcome> _rounds = new List<RoundOutcome>();
 
         private readonly List<RoundOrders> _sent = new List<RoundOrders>();
+
+        private readonly List<LobbyField?> _lobbies = new List<LobbyField?>();
 
         private RunOutcome _outcome;
 
@@ -585,7 +587,7 @@ namespace Sim
             RequireUnfinished();
 
             (RoundOutcome outcome, WavePayment payment, FieldDraw field) = Play(
-                orders, build.Purse, build.CapstoneTokensSpent, build.Board);
+                orders, build.Purse, build.CapstoneTokensSpent, build.Board, lobby: null);
 
             return new RoundReport(outcome, build, payment, field);
         }
@@ -672,6 +674,11 @@ namespace Sim
                     + "zero.");
             }
 
+            if (_lobbies[round] is LobbyField lobby)
+            {
+                return LobbyMatchAt(lobby, round, opponent, attacking);
+            }
+
             if (opponent < 0 || opponent >= FieldSize)
             {
                 throw new SimulationException(
@@ -721,7 +728,24 @@ namespace Sim
             RoundOrders orders,
             Purse purse,
             int tokensSpent,
-            Board board)
+            Board board,
+            LobbyField? lobby)
+        {
+            (RoundOutcome outcome, FieldDraw drawn) = lobby is null ? Resolved(orders) : LobbyResolved(orders, lobby);
+
+            // Interest, the flat base, a share of what this round's offense got
+            // past, and what its defense was paid for killing. Nothing is taken
+            // off anybody to pay any of it: the wave is paid for the damage it
+            // dealt and not against whichever opponent it was drawn against, and
+            // a bounty comes out of nowhere rather than out of the sender.
+            WavePayment payment = purse.CloseWave(Rules, outcome.LeakCostDealt, outcome.BountyEarned);
+
+            Commit(orders, outcome, payment.Purse, tokensSpent, board, FoldedWith(outcome), lobby);
+
+            return (outcome, payment, drawn);
+        }
+
+        private (RoundOutcome Outcome, FieldDraw Field) Resolved(RoundOrders orders)
         {
             int round = _rounds.Count;
             FieldDraw drawn = FieldFor(round);
@@ -754,16 +778,7 @@ namespace Sim
                 (int)(taken / against.Count),
                 (int)(earned / against.Count));
 
-            // Interest, the flat base, a share of what this round's offense got
-            // past, and what its defense was paid for killing. Nothing is taken
-            // off anybody to pay any of it: the wave is paid for the damage it
-            // dealt and not against whichever opponent it was drawn against, and
-            // a bounty comes out of nowhere rather than out of the sender.
-            WavePayment payment = purse.CloseWave(Rules, outcome.LeakCostDealt, outcome.BountyEarned);
-
-            Commit(orders, outcome, payment.Purse, tokensSpent, board, FoldedWith(outcome));
-
-            return (outcome, payment, drawn);
+            return (outcome, drawn);
         }
 
         /// <summary>
@@ -782,10 +797,12 @@ namespace Sim
             Purse purse,
             int tokensSpent,
             Board board,
-            RunOutcome folded)
+            RunOutcome folded,
+            LobbyField? lobby)
         {
             _rounds.Add(outcome);
             _sent.Add(orders);
+            _lobbies.Add(lobby);
             Purse = purse;
             _capstoneTokensSpent += tokensSpent;
             Board = board;
@@ -996,12 +1013,12 @@ namespace Sim
             RoundOrders against,
             int round,
             int opponent,
-            Side side)
-        {
-            Match match = MatchFor(sent, against, round, opponent, side);
-            MatchResult result = match.Resolve();
+            Side side) =>
+            Scored(MatchFor(sent, against, round, opponent, side), Walking(sent, against, side), Costs);
 
-            WaveScript wave = Walking(sent, against, side);
+        internal static (int LeakCost, int Bounty) Scored(Match match, WaveScript wave, CostTable costs)
+        {
+            MatchResult result = match.Resolve();
             IReadOnlyList<int> leaked = match.LeakedByOrder;
             IReadOnlyList<int> raised = match.LeakedRaisedByOrder;
             long cost = 0;
@@ -1010,11 +1027,11 @@ namespace Sim
             {
                 UnitType type = wave.Orders[index].Type;
 
-                cost += Costs.PriceOf(Purchase.Unit(type.Id), leaked[index]);
+                cost += costs.PriceOf(Purchase.Unit(type.Id), leaked[index]);
 
                 if (type.Raises is UnitType puts)
                 {
-                    cost += Costs.PriceOf(Purchase.Unit(puts.Id), raised[index]);
+                    cost += costs.PriceOf(Purchase.Unit(puts.Id), raised[index]);
                 }
             }
 
