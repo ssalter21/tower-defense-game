@@ -8,6 +8,9 @@
     { "id": "settings", "label": "The settings screen: player name and how it is saved, lobby folder, lobby size, display, resolution, each with what honouring it costs", "state": "settings",
       "notes": "Volume is not shown: the game makes no sound, so there is nothing for it to honour." },
 
+    { "id": "pause", "label": "Escape during a run: the menu with Resume in place of Play solo and no lobby button, over the run's first build phase", "state": "pause",
+      "notes": "A solo run started from the menu and paused at its first build phase." },
+
     { "id": "over", "label": "A run played to its end: what it came to, and the way back to the menu", "state": "over",
       "notes": "The scripted player plays every round it can; the header's one button reads the way back." }
   ]

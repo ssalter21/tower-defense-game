@@ -12,4 +12,5 @@
 
 picture  menu.png                        0D3C9E832B11C66C
 picture  over.png                        0D3C9E832B11C66C
+picture  pause.png                       0D3C9E832B11C66C
 picture  settings.png                    0D3C9E832B11C66C

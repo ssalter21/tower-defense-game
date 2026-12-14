@@ -1,7 +1,7 @@
 # The wrapper
 
-Three sheets of the wrapper at 1600×900, the size the built player runs at: the main menu the build opens on,
-the settings screen, and a run played to its end with the way back to the menu. Issue
+Four sheets of the wrapper at 1600×900, the size the built player runs at: the main menu the build opens on,
+the settings screen, the same menu brought up mid-run, and a run played to its end with the way back to the menu. Issue
 [#317](https://github.com/ssalter21/tower-defense-game/issues/317) built them so the words and the settings can
 be signed from a picture rather than from a description; the sitting that signs them is
 [#319](https://github.com/ssalter21/tower-defense-game/issues/319).
@@ -16,6 +16,7 @@ be signed from a picture rather than from a description; the sitting that signs 
 |---|---|
 | `menu.png` | What `Match.unity` opens on: play solo, play in a lobby, settings and quit over the idle board. The lobby button is greyed, with the reason under it, until the settings hold a name and a folder that exists. No run has started, and the one match root is the board behind (ADR-0029). |
 | `settings.png` | The settings screen, opened from the menu. Each setting carries a line saying whether the client honours it and what shipping it still costs. |
+| `pause.png` | Escape at a solo run's first build phase: the menu with Resume in place of Play solo and without the lobby button, over the run. |
 | `over.png` | A run the scripted player played to its end: what it came to, and the header's one button offering the way back to the menu. |
 
 ## The settings shown, and the ones that are not

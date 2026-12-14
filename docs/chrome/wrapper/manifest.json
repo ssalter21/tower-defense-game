@@ -19,6 +19,15 @@
             "notes": "Volume is not shown: the game makes no sound, so there is nothing for it to honour."
         },
         {
+            "id": "pause",
+            "label": "Escape during a run: the menu with Resume in place of Play solo and no lobby button, over the run's first build phase",
+            "state": "pause",
+            "candidate": "as-built",
+            "wave": 1,
+            "png": "pause.png",
+            "notes": "A solo run started from the menu and paused at its first build phase."
+        },
+        {
             "id": "over",
             "label": "A run played to its end: what it came to, and the way back to the menu",
             "state": "over",
