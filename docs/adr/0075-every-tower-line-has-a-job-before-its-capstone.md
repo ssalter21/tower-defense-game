@@ -83,5 +83,7 @@ waist of one whose armour is lowered, in the slow ring's and the Unravel strip's
 are true of, aura-caught bodies included. The hit itself flashes the same shape once, small, on the body it
 struck, and makes no blast sound. The Paladin's and Templar's aura draws the Blessing's glow at its own one-hex
 radius. The card says "Immune to slows" for a slow-immune row and "Hard to spot: towers see it late" for a
-row sighted below 100, and says "Magically slows" only for a row whose attack is magic. All of it is
-unattended and awaits the owner.
+row sighted below 100, and says "Magically slows" only for a row whose attack is magic. The two marks on
+bodies are signed: shown them on 14 December 2026 and told they partly reverse the 7 September ruling, Sam
+said "Keep the rings". Their sizes, the silent hit, the smaller glow and the card words are unattended and
+await the owner.
