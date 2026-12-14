@@ -64,6 +64,8 @@ namespace View
 
         private const float StarSize = 30f;
 
+        private const float MarkerFill = 0.22f;
+
         private readonly List<HexWheelWedge> _wedges = new List<HexWheelWedge>();
 
         private readonly List<VisualElement> _labels = new List<VisualElement>();
@@ -91,6 +93,10 @@ namespace View
         private PanelSettings _panel;
 
         private VisualElement _face;
+
+        private VisualElement _marker;
+
+        private readonly Vector2[] _anchorCorners = new Vector2[6];
 
         private HexWheelReadout _readout;
 
@@ -335,10 +341,16 @@ namespace View
                 _labels[index].style.top = Centre.y + _labelAt[index].y;
             }
 
+            for (int corner = 0; corner < _anchorCorners.Length; corner++)
+            {
+                _anchorCorners[corner] = ToPanel(world + HexGeometry.Corner(corner));
+            }
+
             FindCovered();
             CornersOfReach();
             PlaceReadout();
             _face.MarkDirtyRepaint();
+            _marker.MarkDirtyRepaint();
         }
 
         private void Update()
@@ -430,6 +442,14 @@ namespace View
 
             document.rootVisualElement.Add(_face);
 
+            _marker = new VisualElement { name = "Marker", pickingMode = PickingMode.Ignore };
+            _marker.style.position = Position.Absolute;
+            _marker.style.left = 0f;
+            _marker.style.top = 0f;
+            _marker.style.right = 0f;
+            _marker.style.bottom = 0f;
+            _marker.generateVisualContent += DrawMarker;
+
             _readout = new HexWheelReadout();
             document.rootVisualElement.Add(_readout.Card);
 
@@ -486,6 +506,8 @@ namespace View
                     AddLabel(wedge.Outward[ring], Polar(degrees, radius));
                 }
             }
+
+            _face.Add(_marker);
         }
 
         private VisualElement AddLabel(HexWheelWedge wedge, Vector2 offset)
@@ -766,7 +788,6 @@ namespace View
             }
 
             DrawReachEdge(painter, ReachOverWheel);
-            DrawAnchor(painter);
 
             painter.strokeColor = ChromeTheme.Palette.Gold;
             painter.lineWidth = 2.5f;
@@ -919,6 +940,33 @@ namespace View
             painter.BeginPath();
             painter.Arc(centre, radius, Angle.Degrees(0f), Angle.Degrees(360f));
             painter.ClosePath();
+        }
+
+        private void DrawMarker(MeshGenerationContext context)
+        {
+            if (!IsOpen || _wedges.Count == 0 || (Anchor - Centre).magnitude <= 1f)
+            {
+                return;
+            }
+
+            Painter2D painter = context.painter2D;
+            painter.lineJoin = LineJoin.Round;
+
+            painter.fillColor = ChromeTheme.Fade(ChromeTheme.Palette.Gold, MarkerFill);
+            Outline(painter, _anchorCorners);
+            painter.Fill();
+
+            painter.strokeColor = ChromeTheme.Palette.InkSolid;
+            painter.lineWidth = 6f;
+            Outline(painter, _anchorCorners);
+            painter.Stroke();
+
+            painter.strokeColor = ChromeTheme.Palette.Gold;
+            painter.lineWidth = 3f;
+            Outline(painter, _anchorCorners);
+            painter.Stroke();
+
+            DrawAnchor(painter);
         }
 
         private void DrawAnchor(Painter2D painter)
