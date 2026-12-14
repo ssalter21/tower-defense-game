@@ -100,6 +100,8 @@ namespace View
 
         private bool _glowing;
 
+        public float Presence { get; set; } = 1f;
+
         private Color _core;
 
         private Color _trail;
@@ -133,11 +135,12 @@ namespace View
 
             Quaternion facing = ahead.sqrMagnitude > 1e-8f ? Quaternion.LookRotation(ahead.normalized, Vector3.up) : Quaternion.identity;
             Model.transform.rotation = facing * Quaternion.AngleAxis(travelled * VfxTuning.ShellSpin, Vector3.forward);
+            Model.transform.localScale = Vector3.one * Presence;
 
             float span = Vector3.Distance(origin, target);
             float length = Mathf.Min(travelled * span, VfxTuning.ShellStreakLength);
             _streak.transform.SetPositionAndRotation(position, facing);
-            _streak.transform.localScale = new Vector3(VfxTuning.ShellStreakWidth, VfxTuning.ShellStreakWidth, Mathf.Max(0.01f, length));
+            _streak.transform.localScale = new Vector3(VfxTuning.ShellStreakWidth * Presence, VfxTuning.ShellStreakWidth * Presence, Mathf.Max(0.01f, length));
             GlowPaint.Paint(_streak, GlowPaint.Hdr(_trail, VfxTuning.ShellStreakIntensity), 0.8f);
 
             for (int puff = 0; puff < _puffs.Length; puff++)
@@ -154,7 +157,7 @@ namespace View
                 drawn.enabled = true;
                 float older = (puff + 1) / (float)_puffs.Length;
                 drawn.transform.position = Along(origin, target, behind, arc) + (Vector3.up * (older * 0.25f));
-                drawn.transform.localScale = Vector3.one * Mathf.Lerp(VfxTuning.ShellPuffSmallest, VfxTuning.ShellPuffLargest, older);
+                drawn.transform.localScale = Vector3.one * (Mathf.Lerp(VfxTuning.ShellPuffSmallest, VfxTuning.ShellPuffLargest, older) * Mathf.Sqrt(Presence));
                 GlowPaint.Paint(drawn, _core, 1f - older, older * 0.6f);
             }
         }

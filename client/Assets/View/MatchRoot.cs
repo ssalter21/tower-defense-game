@@ -545,6 +545,13 @@ namespace View
 
             MatchView.Begin(Map, rules, types, layout, wave, seed, art, board, look);
 
+            OrbitCameraRig rig = CameraRig;
+
+            if (rig != null)
+            {
+                MatchView.PresenceFrom(() => rig.Distance);
+            }
+
             // The layout does not change for the life of a match, so the board
             // is dressed around it once rather than watched.
             Floor.ClearSceneryUnder(Standing(layout));

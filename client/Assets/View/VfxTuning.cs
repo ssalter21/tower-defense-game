@@ -105,5 +105,12 @@ namespace View
         public static Color BoneColour => new Color(0.92f, 0.88f, 0.76f, 1f);
 
         public static Color HitFlashColour => new Color(1f, 0.92f, 0.85f, 1f);
+
+        public const float PresenceReferenceDistance = 9f;
+
+        public const float PresenceLargest = 2.5f;
+
+        public static float PresenceAt(float cameraDistance) =>
+            Mathf.Clamp(cameraDistance / PresenceReferenceDistance, 1f, PresenceLargest);
     }
 }

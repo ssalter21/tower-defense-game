@@ -298,6 +298,9 @@ namespace View
 
             float blend = Mathf.Clamp01(alpha);
 
+            _presence = Presence;
+            Decorations.Presence = _presence;
+
             DrawCreeps(blend);
             DrawTowers(blend);
             DrawProjectiles(blend);
@@ -323,6 +326,14 @@ namespace View
 
         private TowerScore TowerScoreOf(int towerId) =>
             _towers.TryGetValue(towerId, out TowerView view) ? view.Score : null;
+
+        private Func<float> _cameraDistance;
+
+        private float _presence = 1f;
+
+        public void PresenceFrom(Func<float> cameraDistance) => _cameraDistance = cameraDistance;
+
+        public float Presence => _cameraDistance == null ? 1f : VfxTuning.PresenceAt(_cameraDistance());
 
         private readonly Dictionary<int, (int Tick, Vector3 Origin)> _shotOrigins = new Dictionary<int, (int, Vector3)>();
 
@@ -658,6 +669,7 @@ namespace View
                 }
 
                 ProjectileView view = _projectilePool.Claim(shell.Id, shell.TypeId);
+                view.Presence = _presence;
 
                 bool paired = _previousProjectiles.TryGetValue(shell.Id, out ProjectileSnapshot before);
 

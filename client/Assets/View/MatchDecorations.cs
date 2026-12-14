@@ -758,6 +758,8 @@ namespace View
             }
         }
 
+        public float Presence { get; set; } = 1f;
+
         public void Pose(float alpha)
         {
             for (int index = 0; index < _active.Count; index++)
@@ -1291,6 +1293,9 @@ namespace View
             return made;
         }
 
+        private float MarkPresence(Piece piece) =>
+            piece == Piece.MuzzleFlash || piece == Piece.Spark ? Mathf.Sqrt(Presence) : 1f;
+
         private static Vector3 Arcing(Vector3 from, Vector3 to, float travelled, float arc)
         {
             Vector3 position = Vector3.Lerp(from, to, travelled);
@@ -1317,7 +1322,7 @@ namespace View
                 {
                     float grow = 1f - ((1f - t) * (1f - t) * (1f - t));
                     drawn.SetPositionAndRotation(effect.From, Quaternion.Euler(0f, effect.Spin, 0f));
-                    drawn.localScale = effect.FullScale * Mathf.Lerp(effect.Start, 1f, grow);
+                    drawn.localScale = effect.FullScale * (Mathf.Lerp(effect.Start, 1f, grow) * MarkPresence(effect.Piece));
                     fade = 1f - t;
                     dissolve = t * t;
                     break;
@@ -1325,7 +1330,7 @@ namespace View
 
                 case Motion.Bursts:
                     drawn.SetPositionAndRotation(effect.From, Quaternion.Euler(0f, effect.Spin, 0f));
-                    drawn.localScale = effect.FullScale;
+                    drawn.localScale = effect.FullScale * MarkPresence(effect.Piece);
                     seconds = local / Match.TicksPerSecond;
                     shrink = 1f - (t * 0.8f);
                     fade = 1f - (t * t);
@@ -1355,16 +1360,16 @@ namespace View
                     if (effect.Motion == Motion.Travels)
                     {
                         drawn.SetPositionAndRotation(here, facing * Quaternion.AngleAxis(local * effect.Spin, Vector3.right));
-                        drawn.localScale = effect.FullScale;
+                        drawn.localScale = effect.FullScale * Presence;
                         visible &= local <= flight;
                         break;
                     }
 
                     float after = Mathf.Max(0f, local - flight);
                     fade = 1f - Mathf.Clamp01(after / 2f);
-                    float length = Mathf.Min(Vector3.Distance(effect.From, here), effect.FullScale.z) * fade;
+                    float length = Mathf.Min(Vector3.Distance(effect.From, here), effect.FullScale.z * Presence) * fade;
                     drawn.SetPositionAndRotation(here, facing);
-                    drawn.localScale = new Vector3(effect.FullScale.x, effect.FullScale.y, Mathf.Max(0.01f, length));
+                    drawn.localScale = new Vector3(effect.FullScale.x * Presence, effect.FullScale.y * Presence, Mathf.Max(0.01f, length));
                     visible &= after < 2f;
                     break;
                 }
