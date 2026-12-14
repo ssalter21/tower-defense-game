@@ -40,41 +40,15 @@ namespace View
 
         private const int PanelSortingOrder = 3;
 
-        private const float SheetPadding = 32f;
-
         private const float MetricWidth = 540f;
 
-        private const float MetricGap = 24f;
+        private const float NameWidth = 196f;
 
-        private const float NameWidth = 200f;
+        private const float YouWidth = 48f;
 
-        private const float YouWidth = 56f;
+        private const float ValueWidth = 84f;
 
-        private const float ValueWidth = 90f;
-
-        private const float BarHeight = 22f;
-
-        public const float RowHeight = 30f;
-
-        private const int TitleSize = 36;
-
-        private const int SectionSize = 26;
-
-        private const int MetricSize = 24;
-
-        private const int RowSize = 20;
-
-        private static readonly Color SheetColor = new Color(0.06f, 0.07f, 0.09f, 0.96f);
-
-        private static readonly Color MetricColor = new Color(0.1f, 0.12f, 0.15f, 1f);
-
-        private static readonly Color TrackColor = new Color(0.16f, 0.18f, 0.22f, 1f);
-
-        private static readonly Color TheirColor = new Color(0.45f, 0.53f, 0.64f, 1f);
-
-        private static readonly Color MineColor = new Color(1f, 0.78f, 0.28f, 1f);
-
-        private static readonly Color QuietColor = new Color(0.62f, 0.66f, 0.72f, 1f);
+        public const float RowHeight = ChromeTheme.Size.Row - ChromeTheme.Space.XS;
 
         private readonly List<VisualElement> _metrics = new List<VisualElement>();
 
@@ -90,6 +64,8 @@ namespace View
 
         private RunMode _drawnMode;
 
+        private bool _shown;
+
         public Label Title { get; private set; }
 
         public Label Subtitle { get; private set; }
@@ -100,7 +76,7 @@ namespace View
 
         public UIDocument Document { get; private set; }
 
-        public bool IsShown => _screen.style.display != DisplayStyle.None;
+        public bool IsShown => _shown;
 
         public static ScoreSheet Build(Transform parent, RunLoop loop)
         {
@@ -131,7 +107,17 @@ namespace View
             RunMode mode = _loop.Mode;
             bool shown = mode == RunMode.Scoring || mode == RunMode.Over;
 
-            _screen.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+            if (shown != _shown)
+            {
+                _shown = shown;
+                ChromeMotion.Show(_screen, shown, 0f);
+
+                if (shown)
+                {
+                    Sheet.style.display = DisplayStyle.None;
+                    ChromeMotion.Show(Sheet, true);
+                }
+            }
 
             if (!shown || (ReferenceEquals(_drawn, _loop.Score) && _drawnMode == mode && _metrics.Count > 0))
             {
@@ -181,13 +167,23 @@ namespace View
 
         private void AddSection(string label, IReadOnlyList<LobbyMetric> metrics)
         {
-            var heading = new Label(label) { name = "Section", pickingMode = PickingMode.Ignore };
-            heading.style.color = RuntimePanel.LabelColor;
-            heading.style.fontSize = SectionSize;
-            heading.style.marginTop = RuntimePanel.ControlGap;
-            heading.style.marginBottom = RuntimePanel.ControlGap;
+            var heading = new VisualElement { name = "SectionHead", pickingMode = PickingMode.Ignore };
+            heading.style.flexDirection = FlexDirection.Row;
+            heading.style.alignItems = Align.Center;
+            heading.style.justifyContent = Justify.Center;
             heading.style.flexShrink = 0f;
-            heading.style.alignSelf = Align.Center;
+            heading.style.marginTop = ChromeTheme.Space.L;
+            heading.style.marginBottom = ChromeTheme.Space.M;
+            heading.style.marginLeft = ChromeTheme.Space.M;
+            heading.style.marginRight = ChromeTheme.Space.M;
+
+            heading.Add(Rule());
+            Label words = ChromeTheme.Label(ChromeTheme.Caps(label), TextRole.Caption, "Section");
+            words.style.color = ChromeTheme.Palette.Gold;
+            words.style.marginLeft = ChromeTheme.Space.L;
+            words.style.marginRight = ChromeTheme.Space.L;
+            heading.Add(words);
+            heading.Add(Rule());
             _sections.Add(heading);
 
             var row = new VisualElement { name = "Row", pickingMode = PickingMode.Ignore };
@@ -205,33 +201,39 @@ namespace View
             }
         }
 
+        private static VisualElement Rule()
+        {
+            var rule = new VisualElement { name = "Rule", pickingMode = PickingMode.Ignore };
+            rule.style.width = ChromeTheme.Size.RuleWidth;
+            rule.style.height = ChromeTheme.Border.Strong;
+            rule.style.backgroundColor = ChromeTheme.Palette.TrimQuiet;
+            return rule;
+        }
+
         private static VisualElement MetricCard(LobbyMetric metric)
         {
             var card = new VisualElement { name = MetricName, pickingMode = PickingMode.Ignore };
             card.style.width = MetricWidth;
-            card.style.marginLeft = MetricGap / 2f;
-            card.style.marginRight = MetricGap / 2f;
-            card.style.marginBottom = MetricGap;
-            card.style.paddingLeft = RuntimePanel.ControlGap * 1.5f;
-            card.style.paddingRight = RuntimePanel.ControlGap * 1.5f;
-            card.style.paddingTop = RuntimePanel.ControlGap;
-            card.style.paddingBottom = RuntimePanel.ControlGap;
-            card.style.backgroundColor = MetricColor;
+            card.style.marginLeft = ChromeTheme.Space.M;
+            card.style.marginRight = ChromeTheme.Space.M;
+            card.style.marginBottom = ChromeTheme.Space.L;
+            ChromeTheme.Pad(card, ChromeTheme.Space.M, ChromeTheme.Space.L);
+            card.style.backgroundColor = ChromeTheme.Palette.Raised;
+            ChromeTheme.Rounded(card, ChromeTheme.Radius.M);
+            ChromeTheme.Outline(card, ChromeTheme.Palette.Highlight);
+            card.style.borderTopColor = ChromeTheme.Palette.TrimQuiet;
             card.style.flexShrink = 0f;
 
-            var head = new VisualElement { pickingMode = PickingMode.Ignore };
+            var head = new VisualElement { name = "Head", pickingMode = PickingMode.Ignore };
             head.style.flexDirection = FlexDirection.Row;
             head.style.justifyContent = Justify.SpaceBetween;
-            head.style.alignItems = Align.FlexEnd;
-            head.style.marginBottom = RuntimePanel.ControlGap;
+            head.style.alignItems = Align.Center;
+            head.style.marginBottom = ChromeTheme.Space.S;
 
-            var name = new Label(Heading(metric)) { name = "Heading", pickingMode = PickingMode.Ignore };
-            name.style.color = RuntimePanel.LabelColor;
-            name.style.fontSize = MetricSize;
+            Label name = ChromeTheme.Label(Heading(metric), TextRole.Label, "Heading");
 
-            var direction = new Label(Direction(metric)) { name = DirectionName, pickingMode = PickingMode.Ignore };
-            direction.style.color = QuietColor;
-            direction.style.fontSize = RowSize;
+            Label direction = ChromeTheme.Label(ChromeTheme.Caps(Direction(metric)), TextRole.Caption, DirectionName);
+            direction.style.color = ChromeTheme.Palette.TextDim;
 
             head.Add(name);
             head.Add(direction);
@@ -254,7 +256,7 @@ namespace View
 
         private static VisualElement BarRow(LobbyBar bar, int most)
         {
-            Color color = bar.IsMine ? MineColor : TheirColor;
+            Color ink = bar.IsMine ? ChromeTheme.Palette.Mine : ChromeTheme.Palette.Text;
 
             var row = new VisualElement { name = BarName, pickingMode = PickingMode.Ignore };
             row.style.flexDirection = FlexDirection.Row;
@@ -262,38 +264,38 @@ namespace View
             row.style.height = RowHeight;
             row.style.flexShrink = 0f;
 
-            var player = new Label(bar.Player) { name = PlayerName, pickingMode = PickingMode.Ignore };
+            Label player = ChromeTheme.Label(bar.Player, TextRole.Body, PlayerName);
             player.style.width = NameWidth;
             player.style.flexShrink = 0f;
             player.style.overflow = Overflow.Hidden;
             player.style.textOverflow = TextOverflow.Ellipsis;
             player.style.whiteSpace = WhiteSpace.NoWrap;
-            player.style.color = bar.IsMine ? MineColor : RuntimePanel.LabelColor;
-            player.style.fontSize = RowSize;
+            player.style.color = ink;
             player.style.unityFontStyleAndWeight = bar.IsMine ? FontStyle.Bold : FontStyle.Normal;
 
-            var you = new Label(bar.IsMine ? YouMark : string.Empty) { pickingMode = PickingMode.Ignore };
+            Label you = ChromeTheme.Label(bar.IsMine ? YouMark : string.Empty, TextRole.Small, "You");
             you.style.width = YouWidth;
             you.style.flexShrink = 0f;
-            you.style.color = MineColor;
-            you.style.fontSize = RowSize;
+            you.style.color = ChromeTheme.Palette.Mine;
 
-            var track = new VisualElement { pickingMode = PickingMode.Ignore };
+            var track = new VisualElement { name = "Track", pickingMode = PickingMode.Ignore };
             track.style.flexGrow = 1f;
-            track.style.height = BarHeight;
-            track.style.backgroundColor = TrackColor;
+            track.style.height = ChromeTheme.Size.Bar;
+            track.style.backgroundColor = ChromeTheme.Palette.Well;
+            track.style.overflow = Overflow.Hidden;
+            ChromeTheme.Rounded(track, ChromeTheme.Size.Bar * 0.5f);
 
             var fill = new VisualElement { name = FillName, pickingMode = PickingMode.Ignore };
-            fill.style.height = BarHeight;
+            fill.style.height = Length.Percent(100f);
             fill.style.width = Length.Percent(most <= 0 ? 0f : 100f * Math.Max(0, bar.Value) / most);
-            fill.style.backgroundColor = color;
+            fill.style.backgroundColor = bar.IsMine ? ChromeTheme.Palette.Mine : ChromeTheme.Palette.Bar;
+            ChromeTheme.Rounded(fill, ChromeTheme.Size.Bar * 0.5f);
             track.Add(fill);
 
-            var value = new Label(Value(bar.Value)) { name = ValueName, pickingMode = PickingMode.Ignore };
+            Label value = ChromeTheme.Label(Value(bar.Value), TextRole.Label, ValueName);
             value.style.width = ValueWidth;
             value.style.flexShrink = 0f;
-            value.style.color = bar.IsMine ? MineColor : RuntimePanel.LabelColor;
-            value.style.fontSize = RowSize;
+            value.style.color = ink;
             value.style.unityTextAlign = TextAnchor.MiddleRight;
 
             row.Add(player);
@@ -314,31 +316,27 @@ namespace View
 
             _screen = RuntimePanel.Backdrop("Scores");
             _screen.style.top = RunHeader.BarHeight;
+            _screen.style.paddingBottom = ChromeTheme.Size.Inset;
             _screen.style.display = DisplayStyle.None;
             _screen.pickingMode = PickingMode.Ignore;
             document.rootVisualElement.Add(_screen);
 
-            Sheet = new VisualElement { name = "ScoreSheet", pickingMode = PickingMode.Ignore };
-            Sheet.style.paddingLeft = SheetPadding;
-            Sheet.style.paddingRight = SheetPadding;
-            Sheet.style.paddingTop = SheetPadding / 2f;
-            Sheet.style.paddingBottom = SheetPadding / 2f;
-            Sheet.style.backgroundColor = SheetColor;
+            Sheet = ChromeTheme.Panel("ScoreSheet");
+            Sheet.pickingMode = PickingMode.Ignore;
+            ChromeTheme.Pad(Sheet, ChromeTheme.Space.XL, ChromeTheme.Space.XL);
             Sheet.style.alignItems = Align.Center;
-            Sheet.style.width = 3f * (MetricWidth + MetricGap) + 2f * SheetPadding + RuntimePanel.ControlGap;
+            Sheet.style.width = 3f * (MetricWidth + 2f * ChromeTheme.Space.M) + 2f * ChromeTheme.Space.XL + ChromeTheme.Space.M;
             Sheet.style.maxWidth = Length.Percent(100f);
             Sheet.style.maxHeight = Length.Percent(100f);
             _screen.Add(Sheet);
 
-            Title = new Label { name = "Title", pickingMode = PickingMode.Ignore };
-            Title.style.color = RuntimePanel.LabelColor;
-            Title.style.fontSize = TitleSize;
+            Title = ChromeTheme.Label(string.Empty, TextRole.Title, "Title");
             Title.style.flexShrink = 0f;
             Sheet.Add(Title);
 
-            Subtitle = new Label { name = "Subtitle", pickingMode = PickingMode.Ignore };
-            Subtitle.style.color = QuietColor;
-            Subtitle.style.fontSize = SectionSize;
+            Subtitle = ChromeTheme.Label(string.Empty, TextRole.Body, "Subtitle");
+            Subtitle.style.color = ChromeTheme.Palette.TextMuted;
+            Subtitle.style.marginTop = ChromeTheme.Space.XS;
             Subtitle.style.whiteSpace = WhiteSpace.Normal;
             Subtitle.style.unityTextAlign = TextAnchor.MiddleCenter;
             Sheet.Add(Subtitle);
@@ -349,7 +347,7 @@ namespace View
             _sections.style.flexShrink = 1f;
             Sheet.Add(_sections);
 
-            Sheet.Add(Unsigned.Mark(string.Join(", ", OverTitle, ThisWaveLabel, SoFarLabel, WholeRunLabel,
+            Sheet.Add(Unsigned.Quiet(string.Join(", ", OverTitle, ThisWaveLabel, SoFarLabel, WholeRunLabel,
                 HigherIsBetter, LowerIsBetter, YouMark)));
         }
     }
