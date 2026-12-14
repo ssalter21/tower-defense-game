@@ -419,18 +419,19 @@ namespace View
                 _sea.Play();
             }
 
-            if (_musicStarted || _beds[(int)MusicBed.Build] == null || _beds[(int)MusicBed.Watch] == null)
+            if (!_musicStarted && _beds[(int)MusicBed.Build] != null)
             {
-                return;
+                _musicStarted = true;
+                _build.clip = _beds[(int)MusicBed.Build];
+                _build.Play();
             }
 
-            _musicStarted = true;
-            _build.clip = _beds[(int)MusicBed.Build];
-            _watch.clip = _beds[(int)MusicBed.Watch];
-            double at = AudioSettings.dspTime + 0.2;
-            _build.PlayScheduled(at);
-            _watch.PlayScheduled(at);
-            _watchMix = Phase == MusicPhase.Watch ? 1f : 0f;
+            if (_musicStarted && _watch.clip == null && _beds[(int)MusicBed.Watch] != null)
+            {
+                _watch.clip = _beds[(int)MusicBed.Watch];
+                _watch.timeSamples = _build.timeSamples;
+                _watch.Play();
+            }
         }
 
         private void MixMusic(float deltaSeconds)
@@ -443,7 +444,7 @@ namespace View
             if (_musicStarted)
             {
                 _musicFade = Mathf.Min(1f, _musicFade + (deltaSeconds / MusicFadeInSeconds));
-                float target = Phase == MusicPhase.Watch ? 1f : 0f;
+                float target = Phase == MusicPhase.Watch && _watch.clip != null ? 1f : 0f;
                 _watchMix = Mathf.MoveTowards(_watchMix, target, deltaSeconds / CrossfadeSeconds);
             }
 
