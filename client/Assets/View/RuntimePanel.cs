@@ -60,33 +60,22 @@ namespace View
         /// <summary>The resolution every bar is laid out at, and scaled from.</summary>
         public static readonly Vector2Int ReferenceResolution = new Vector2Int(1920, 1080);
 
-        /// <summary>The margin at the ends of a bar.</summary>
-        public const float Margin = 24f;
+        public const float Margin = ChromeTheme.Space.XL;
 
-        /// <summary>The gap between two controls in a row.</summary>
-        public const float ControlGap = 12f;
+        public const float ControlGap = ChromeTheme.Space.M;
 
-        /// <summary>What a bar itself is drawn in — dark, and not quite opaque.</summary>
-        public static Color BarColor => new Color(0.06f, 0.07f, 0.09f, 0.86f);
+        public static Color BarColor => ChromeTheme.Palette.Ink;
 
-        /// <summary>What a button on a bar is drawn in.</summary>
-        public static Color ControlColor => new Color(0.22f, 0.25f, 0.3f, 1f);
+        public static Color ControlColor => ChromeTheme.Palette.Control;
 
-        /// <summary>The one text colour on the chrome.</summary>
-        public static Color LabelColor => new Color(0.9f, 0.92f, 0.95f, 1f);
+        public static Color LabelColor => ChromeTheme.Palette.Text;
 
-        public static Color BackdropColor => new Color(0.03f, 0.04f, 0.05f, 0.6f);
+        public static Color BackdropColor => ChromeTheme.Palette.Scrim;
 
         public static Button ControlButton(string name, string text, Action pressed, float width, float height, int fontSize)
         {
-            var button = new Button(pressed) { name = name, text = text };
-
-            button.style.width = width;
-            button.style.height = height;
-            button.style.backgroundColor = ControlColor;
-            button.style.color = LabelColor;
+            Button button = ChromeTheme.Button(name, text, pressed, ButtonRole.Secondary, width, height);
             button.style.fontSize = fontSize;
-
             return button;
         }
 
@@ -127,10 +116,6 @@ namespace View
             settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
             settings.sortingOrder = sortingOrder;
 
-            // 1 is height, matching the uGUI scaler the playback bar replaced:
-            // every bar is anchored to the bottom edge and stacked on the one
-            // below it, so height is the measurement that has to stay put as the
-            // window changes shape.
             settings.match = 1f;
 
             return settings;
