@@ -88,6 +88,8 @@ namespace View
 
         public const float DragSlack = 6f;
 
+        private const string WorthLead = "of ";
+
         private readonly List<VisualElement> _boxes = new List<VisualElement>();
 
         private Label _charge;
@@ -473,6 +475,7 @@ namespace View
             _scroller = Strip();
             tray.Add(_scroller);
             tray.Add(Summary());
+            tray.Add(Marked());
 
             _list = ListPanel();
             document.rootVisualElement.Add(_list);
@@ -585,6 +588,19 @@ namespace View
             }
         }
 
+        private static VisualElement Marked()
+        {
+            Label mark = Unsigned.Mark(string.Join(", ", ChromeTheme.Caps(ScoreSheet.ThisWaveLabel), WorthLead.Trim()));
+            mark.style.position = Position.Absolute;
+            mark.style.right = ChromeTheme.Space.XL;
+            mark.style.bottom = Length.Percent(100f);
+            mark.style.marginBottom = ChromeTheme.Space.XS;
+            mark.style.fontSize = ChromeTheme.Type.Caption;
+            mark.style.backgroundColor = ChromeTheme.Palette.Ink;
+            ChromeTheme.Rounded(mark, ChromeTheme.Radius.S);
+            return mark;
+        }
+
         private VisualElement Summary()
         {
             var summary = new VisualElement { name = "Summary", pickingMode = PickingMode.Ignore };
@@ -666,7 +682,7 @@ namespace View
             _charge.text = RosterNames.Gold(charge);
 
             bool carried = worth != charge;
-            _worth.text = carried ? "of " + RosterNames.Gold(worth) : string.Empty;
+            _worth.text = carried ? WorthLead + RosterNames.Gold(worth) : string.Empty;
             _worth.style.display = carried ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
