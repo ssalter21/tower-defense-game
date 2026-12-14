@@ -102,6 +102,7 @@ namespace View
         {
             StartButton.text = ResumeLabel;
             _heading.style.display = DisplayStyle.None;
+            _screen.style.backgroundColor = ChromeTheme.Palette.Scrim;
             Show(true);
         }
 
@@ -204,6 +205,7 @@ namespace View
             document.rootVisualElement.pickingMode = PickingMode.Ignore;
 
             _screen = RuntimePanel.Backdrop("Menu");
+            _screen.style.backgroundColor = ChromeTheme.Palette.ScrimLight;
             document.rootVisualElement.Add(_screen);
 
             _column = new VisualElement { name = "MenuColumn", pickingMode = PickingMode.Ignore };
@@ -215,7 +217,8 @@ namespace View
 
             VisualElement sheet = ChromeTheme.Panel("MenuSheet");
             sheet.pickingMode = PickingMode.Ignore;
-            sheet.style.width = ChromeTheme.Size.Menu + 2f * ChromeTheme.Space.XXL;
+            sheet.style.width = ChromeTheme.Size.MenuSheet;
+            ChromeTheme.Pad(sheet, ChromeTheme.Space.XXL, ChromeTheme.Space.XXXL);
             sheet.style.alignItems = Align.Stretch;
             _column.Add(sheet);
 
@@ -266,8 +269,9 @@ namespace View
 
         private static Button AddButton(VisualElement sheet, string name, string text, Action pressed, ButtonRole role)
         {
-            Button button = ChromeTheme.Button(name, text, pressed, role, -1f, ChromeTheme.Size.ButtonHeight);
-            button.style.marginBottom = ChromeTheme.Space.M;
+            Button button = ChromeTheme.Button(name, text, pressed, role, -1f, ChromeTheme.Size.ButtonHeightLarge);
+            button.style.fontSize = ChromeTheme.Type.Heading;
+            button.style.marginBottom = ChromeTheme.Space.L;
             sheet.Add(button);
 
             return button;

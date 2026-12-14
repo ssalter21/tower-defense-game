@@ -34,7 +34,8 @@ namespace View
             public static readonly Color ControlHover = Hex(0x26404F);
             public static readonly Color ControlPress = Hex(0x112029);
             public static readonly Color Well = Hex(0x070D12, 0.85f);
-            public static readonly Color Scrim = Hex(0x050B10, 0.62f);
+            public static readonly Color Scrim = Hex(0x050B10, 0.88f);
+            public static readonly Color ScrimLight = Hex(0x050B10, 0.7f);
             public static readonly Color Trim = Hex(0xC9A35E, 0.75f);
             public static readonly Color TrimQuiet = Hex(0xC9A35E, 0.28f);
             public static readonly Color Highlight = Hex(0xFFFFFF, 0.07f);
@@ -102,6 +103,8 @@ namespace View
         {
             public const float Spread = 10f;
             public const int Steps = 5;
+            public const int FadeSteps = 12;
+            public const float FadeStepAlpha = 0.21f;
             public static readonly Vector2 TextOffset = new Vector2(0f, 2f);
             public const float TextBlur = 4f;
             public static readonly Color TextColor = new Color(0f, 0f, 0f, 0.85f);
@@ -124,6 +127,7 @@ namespace View
         {
             public const float ButtonHeight = 48f;
             public const float ButtonHeightSmall = 36f;
+            public const float ButtonHeightLarge = 60f;
             public const float Icon = 22f;
             public const float IconLarge = 30f;
             public const float Portrait = 56f;
@@ -140,6 +144,7 @@ namespace View
             public const float PortraitLarge = 80f;
             public const float Readout = 320f;
             public const float Menu = 380f;
+            public const float MenuSheet = 520f;
             public const float Sheet = 760f;
             public const float Form = 1080f;
             public const float FormLabel = 230f;
@@ -148,6 +153,7 @@ namespace View
             public const float RuleWidth = 280f;
             public const float Row = 36f;
             public const float Bar = 10f;
+            public const float EdgeFade = 72f;
         }
 
         public static Color Hex(int rgb, float alpha = 1f) =>
@@ -348,6 +354,54 @@ namespace View
                 RoundedRectSubpath(painter, new Rect(-grow, -grow + 4f, width + grow * 2f, height + grow * 2f), radius + grow);
                 RoundedRectSubpath(painter, inner, radius);
                 painter.Fill(FillRule.OddEven);
+            }
+        }
+
+        public static VisualElement EdgeFade(string name, bool start, Color tint)
+        {
+            var fade = new VisualElement { name = name, pickingMode = PickingMode.Ignore };
+            fade.style.position = Position.Absolute;
+            fade.style.top = 0f;
+            fade.style.bottom = 0f;
+            fade.style.width = Size.EdgeFade;
+
+            if (start)
+            {
+                fade.style.left = 0f;
+            }
+            else
+            {
+                fade.style.right = 0f;
+            }
+
+            fade.generateVisualContent += context => PaintEdgeFade(context, fade, start, tint);
+            return fade;
+        }
+
+        private static void PaintEdgeFade(MeshGenerationContext context, VisualElement element, bool start, Color tint)
+        {
+            float width = element.resolvedStyle.width;
+            float height = element.resolvedStyle.height;
+
+            if (width <= 0f || height <= 0f || float.IsNaN(width) || float.IsNaN(height))
+            {
+                return;
+            }
+
+            Painter2D painter = context.painter2D;
+            painter.fillColor = Fade(tint, Shadow.FadeStepAlpha);
+
+            for (int step = 1; step <= Shadow.FadeSteps; step++)
+            {
+                float reach = width * step / Shadow.FadeSteps;
+                float x = start ? 0f : width - reach;
+                painter.BeginPath();
+                painter.MoveTo(new Vector2(x, 0f));
+                painter.LineTo(new Vector2(x + reach, 0f));
+                painter.LineTo(new Vector2(x + reach, height));
+                painter.LineTo(new Vector2(x, height));
+                painter.ClosePath();
+                painter.Fill();
             }
         }
 
