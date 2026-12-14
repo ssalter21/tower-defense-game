@@ -34,7 +34,6 @@ namespace View
     {
         private const int PanelSortingOrder = 3;
 
-        /// <summary>How far down the screen the header reaches, its inset included.</summary>
         public const float BarHeight = ChromeTheme.Size.Inset * 2f + ChromeTheme.Size.Hud;
 
         private const float ActionWidth = 220f;
@@ -179,10 +178,7 @@ namespace View
         {
             ChromeMotion.Pulse(_goldGroup);
 
-            if (!_goldCount.Running)
-            {
-                ChromeMotion.Flash(Gold, ChromeTheme.Palette.Danger, ChromeTheme.Palette.Gold);
-            }
+            _goldCount.Flash(ChromeTheme.Palette.Danger, ChromeTheme.Palette.Gold);
 
             _goldIcon.Tint = ChromeTheme.Palette.Danger;
             _goldIcon.schedule.Execute(() => _goldIcon.Tint = ChromeTheme.Palette.Gold)
@@ -402,7 +398,6 @@ namespace View
         private VisualElement EndingSheet(RunLoop loop)
         {
             VisualElement sheet = ChromeTheme.Panel("EndingSheet");
-            sheet.pickingMode = PickingMode.Ignore;
             sheet.style.width = ChromeTheme.Size.Sheet;
             sheet.style.alignItems = Align.Center;
             ChromeTheme.Pad(sheet, ChromeTheme.Space.XXL, ChromeTheme.Space.XXXL);

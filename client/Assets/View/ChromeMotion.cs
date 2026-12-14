@@ -45,6 +45,12 @@ namespace View
                 record.Pending?.Pause();
                 record.Pending = null;
 
+                if (record.Picking.HasValue)
+                {
+                    element.pickingMode = record.Picking.Value;
+                    record.Picking = null;
+                }
+
                 if (showing && record.Shown)
                 {
                     return;
@@ -86,6 +92,8 @@ namespace View
                 return;
             }
 
+            record.Picking = element.pickingMode;
+            element.pickingMode = PickingMode.Ignore;
             Transitions(element, ChromeTheme.Motion.Fast, "opacity", "translate");
             element.style.opacity = 0f;
             element.style.translate = new Translate(0f, rise * 0.5f);
@@ -105,36 +113,18 @@ namespace View
         {
             public bool Shown = true;
             public IVisualElementScheduledItem Pending;
+            public PickingMode? Picking;
         }
 
-        public static void Flash(VisualElement element, Color color, Color rest)
+        public static IDisposable Stop() => new Stopped();
+
+        private sealed class Stopped : IDisposable
         {
-            if (element == null)
-            {
-                return;
-            }
+            private readonly float _previous = ChromeTheme.Motion.Scale;
 
-            float seconds = Seconds(ChromeTheme.Motion.Flash);
+            public Stopped() => ChromeTheme.Motion.Scale = 0f;
 
-            if (seconds <= 0f || element.panel == null)
-            {
-                element.style.color = rest;
-                return;
-            }
-
-            float started = Time.unscaledTime;
-            element.style.color = color;
-            IVisualElementScheduledItem item = null;
-            item = element.schedule.Execute(() =>
-            {
-                float t = Mathf.Clamp01((Time.unscaledTime - started) / seconds);
-                element.style.color = Color.Lerp(color, rest, t * t);
-
-                if (t >= 1f)
-                {
-                    item.Pause();
-                }
-            }).Every(16);
+            public void Dispose() => ChromeTheme.Motion.Scale = _previous;
         }
 
         public static void Pulse(VisualElement element, float peak = 1.12f)
@@ -157,6 +147,9 @@ namespace View
         private readonly Label _ticker;
         private readonly Func<int, string> _format;
         private IVisualElementScheduledItem _item;
+        private IVisualElementScheduledItem _flash;
+        private Color _flashColor;
+        private float _flashStarted;
         private int _shown;
         private int _target;
         private int _from;
@@ -176,6 +169,65 @@ namespace View
         public Label Ticker => _ticker;
 
         public bool Running => _item != null && _item.isActive;
+
+        public void Flash(Color color, Color rest)
+        {
+            _flash?.Pause();
+            _flash = null;
+
+            if (ChromeMotion.Seconds(ChromeTheme.Motion.Flash) <= 0f || _label.panel == null)
+            {
+                Paint(rest);
+                return;
+            }
+
+            _flashColor = color;
+            _flashStarted = Time.unscaledTime;
+            Paint(color);
+            _flash = _label.schedule.Execute(() =>
+            {
+                Color tint = Tint(rest);
+
+                if (FlashProgress() >= 1f)
+                {
+                    _flash?.Pause();
+                    _flash = null;
+                }
+
+                Paint(tint);
+            }).Every(16);
+        }
+
+        private float FlashProgress()
+        {
+            float seconds = ChromeMotion.Seconds(ChromeTheme.Motion.Flash);
+
+            return seconds <= 0f ? 1f : Mathf.Clamp01((Time.unscaledTime - _flashStarted) / seconds);
+        }
+
+        private Color Tint(Color rest)
+        {
+            if (_flash == null)
+            {
+                return rest;
+            }
+
+            float t = FlashProgress();
+
+            return Color.Lerp(_flashColor, rest, t * t);
+        }
+
+        private void Paint(Color color)
+        {
+            if (Running)
+            {
+                _ticker.style.color = color;
+            }
+            else
+            {
+                _label.style.color = color;
+            }
+        }
 
         public void Set(int value, Color rest)
         {
@@ -222,7 +274,7 @@ namespace View
             _ticker.style.fontSize = _label.resolvedStyle.fontSize;
             _ticker.style.unityFontStyleAndWeight = _label.resolvedStyle.unityFontStyleAndWeight;
             _ticker.style.letterSpacing = _label.resolvedStyle.letterSpacing;
-            _ticker.style.color = rest;
+            _ticker.style.color = Tint(rest);
             _ticker.style.textShadow = _label.style.textShadow;
             _ticker.style.unityTextAlign = _label.resolvedStyle.unityTextAlign;
             Place();
@@ -239,10 +291,19 @@ namespace View
 
         private void Tick(Color rest)
         {
-            float t = Mathf.Clamp01((Time.unscaledTime - _started) / ChromeMotion.Seconds(ChromeTheme.Motion.Count));
+            float seconds = ChromeMotion.Seconds(ChromeTheme.Motion.Count);
+
+            if (seconds <= 0f)
+            {
+                Finish(rest);
+                return;
+            }
+
+            float t = Mathf.Clamp01((Time.unscaledTime - _started) / seconds);
             float eased = 1f - (1f - t) * (1f - t) * (1f - t);
             _shown = Mathf.RoundToInt(Mathf.Lerp(_from, _target, eased));
             _ticker.text = _format(_shown);
+            _ticker.style.color = Tint(rest);
             Place();
 
             if (t >= 1f)
@@ -258,7 +319,7 @@ namespace View
             _shown = _target;
             _ticker.style.display = DisplayStyle.None;
             _ticker.text = string.Empty;
-            _label.style.color = rest;
+            _label.style.color = Tint(rest);
         }
     }
 }
