@@ -1720,6 +1720,7 @@ namespace View.Editor
             entry.FindPropertyRelative("leftHandTilt").vector3Value = leftTilt;
             entry.FindPropertyRelative("walkClip").objectReferenceValue = MaybeClip(walk);
             entry.FindPropertyRelative("deathClip").objectReferenceValue = MaybeClip(death);
+            entry.FindPropertyRelative("portrait").objectReferenceValue = PortraitFor(unitId);
             // The index into each enum's own names rather than the value, which
             // is what a serialized enum property holds. The two agree because
             // both enums are declared in ascending order from zero with no
@@ -1799,7 +1800,7 @@ namespace View.Editor
                     MaybeClip(walk),
                     MaybeClip(death),
                     BubbleSignatureFor(binding.unitId),
-                    ShotSignatureFor(binding.unitId)));
+                    ShotSignatureFor(binding.unitId)).WithPortrait(PortraitFor(binding.unitId)));
             }
 
             return MatchArt.Of(
@@ -1816,6 +1817,9 @@ namespace View.Editor
         /// on failure. <see cref="LoadModel"/> throws for the second case.
         /// </remarks>
         private static GameObject MaybeModel(string path) => path == null ? null : LoadModel(path);
+
+        private static Texture2D PortraitFor(int unitId) =>
+            AssetDatabase.LoadAssetAtPath<Texture2D>(RosterThumbnails.AssetPath(unitId));
 
         /// <summary>The named clip, or null when the name is null — a creep.</summary>
         private static AnimationClip MaybeClip(string clip) => clip == null ? null : LoadClip(clip);

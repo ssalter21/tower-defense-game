@@ -288,6 +288,7 @@ namespace Tests.EditMode
                 // difference would name a drift nobody could act on.
                 SameTilt(made.RightHandTilt, unit.RightHandTilt, "right-hand item for unit " + unit.UnitId);
                 SameTilt(made.LeftHandTilt, unit.LeftHandTilt, "left-hand item for unit " + unit.UnitId);
+                SameOrBothEmpty(made.Portrait, unit.Portrait, "portrait for unit " + unit.UnitId);
 
                 // The anchor, which is two fields and neither is an asset
                 // reference -- so nothing above would have noticed a manifest

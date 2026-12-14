@@ -490,7 +490,7 @@ namespace View.Editor
         /// than "hard to say".
         /// </para>
         /// </remarks>
-        private static void BuildTower(GameObject stand, int id, UnitType type, UnitArt art, float phase)
+        internal static void BuildTower(GameObject stand, int id, UnitType type, UnitArt art, float phase)
         {
             var tower = stand.AddComponent<TowerView>();
 
@@ -530,7 +530,7 @@ namespace View.Editor
         /// reference and not a second animation.
         /// </para>
         /// </remarks>
-        private static void BuildCreep(
+        internal static void BuildCreep(
             GameObject stand, UnitArt art, AnimationClip walk, AnimationClip death, float phase)
         {
             CreepView creep = stand.AddComponent<CreepView>();

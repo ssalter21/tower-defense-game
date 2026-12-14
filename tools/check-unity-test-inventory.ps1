@@ -60,6 +60,7 @@ $declaration = @'
  19  client/Assets/Tests/EditMode/ImportedArtTests.cs
   5  client/Assets/Tests/EditMode/LaunchSettingsTests.cs
   4  client/Assets/Tests/EditMode/MatchContentTests.cs
+  2  client/Assets/Tests/EditMode/PortraitTests.cs
   4  client/Assets/Tests/EditMode/RoadTilingMeshTests.cs
   3  client/Assets/Tests/EditMode/RosterNamesTests.cs
  10  client/Assets/Tests/EditMode/RoutePathTests.cs

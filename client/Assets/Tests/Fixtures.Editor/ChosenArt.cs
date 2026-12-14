@@ -939,7 +939,8 @@ namespace Tests.Fixtures
                 MaybeClip(walk),
                 MaybeClip(death),
                 BubbleSignatureFor(row.unitId),
-                ShotSignatureFor(row.unitId));
+                ShotSignatureFor(row.unitId))
+                .WithPortrait(AssetDatabase.LoadAssetAtPath<Texture2D>(RosterThumbnails.AssetPath(row.unitId)));
         }
 
         private static GameObject MaybeModel(string path) => path == null ? null : Model(path);

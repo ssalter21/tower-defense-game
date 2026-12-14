@@ -93,6 +93,10 @@ namespace View
         [Tooltip("This row's own death. Null for a creep drawn with MatchArt's shared pair.")]
         private AnimationClip deathClip;
 
+        [SerializeField]
+        [Tooltip("Baked by tools/bake-portraits.ps1 into Assets/Art/Portraits. Null for a row not baked yet.")]
+        private Texture2D portrait;
+
         /// <summary>A unit that stands there and holds nothing.</summary>
         public static UnitArt Of(int unitId, GameObject model, float scale) =>
             new UnitArt { unitId = unitId, model = model, scale = scale };
@@ -235,6 +239,18 @@ namespace View
 
             return copy;
         }
+
+        /// <summary>The same art carrying its baked portrait.</summary>
+        public UnitArt WithPortrait(Texture2D baked)
+        {
+            var copy = (UnitArt)MemberwiseClone();
+            copy.portrait = baked;
+
+            return copy;
+        }
+
+        /// <summary>The row's baked portrait, or null.</summary>
+        public Texture2D Portrait => portrait;
 
         /// <summary>The row in <c>content/units.txt</c> this stands for.</summary>
         public int UnitId => unitId;
