@@ -14,6 +14,10 @@ namespace Sim
 
         public const string MusicVolumeKey = "music-volume";
 
+        public const string EffectsVolumeKey = "effects-volume";
+
+        public const int LoudestVolume = 100;
+
         public const string QualityKey = "quality";
 
         public const string FullscreenKey = "fullscreen";
@@ -32,6 +36,23 @@ namespace Sim
         public string Name => Value(NameKey) ?? string.Empty;
 
         public string Folder => Value(FolderKey) ?? string.Empty;
+
+        public int Volume(string key, int fallback)
+        {
+            string? written = Value(key);
+
+            if (written is null || !int.TryParse(written, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int volume))
+            {
+                return Clamp(fallback);
+            }
+
+            return Clamp(volume);
+        }
+
+        private static int Clamp(int volume) => volume < 0 ? 0 : volume > LoudestVolume ? LoudestVolume : volume;
+
+        public LobbySettings WithVolume(string key, int volume) =>
+            With(key, Clamp(volume).ToString(System.Globalization.CultureInfo.InvariantCulture));
 
         public string? Identity => LobbyNaming.IdentityOf(Name);
 

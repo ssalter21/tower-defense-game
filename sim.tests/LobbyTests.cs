@@ -113,6 +113,23 @@ public class LobbyTests
     }
 
     [Fact]
+    public void Settings_read_three_volumes_as_whole_percentages_and_fall_back_on_anything_else()
+    {
+        LobbySettings settings = LobbySettings.Parse("# mine\nmaster-volume 80\nmusic-volume loud\neffects-volume 250\nwindow-x 40\n");
+
+        Assert.Equal(80, settings.Volume(LobbySettings.MasterVolumeKey, 50));
+        Assert.Equal(60, settings.Volume(LobbySettings.MusicVolumeKey, 60));
+        Assert.Equal(100, settings.Volume(LobbySettings.EffectsVolumeKey, 80));
+        Assert.Equal(70, LobbySettings.Empty.Volume(LobbySettings.EffectsVolumeKey, 70));
+
+        LobbySettings changed = settings.WithVolume(LobbySettings.MusicVolumeKey, -5).WithVolume(LobbySettings.EffectsVolumeKey, 35);
+
+        Assert.Equal(0, changed.Volume(LobbySettings.MusicVolumeKey, 60));
+        Assert.Equal(35, LobbySettings.Parse(changed.ToText()).Volume(LobbySettings.EffectsVolumeKey, 80));
+        Assert.Equal("# mine\nmaster-volume 80\nmusic-volume 0\neffects-volume 35\nwindow-x 40\n", changed.ToText());
+    }
+
+    [Fact]
     public void Settings_with_no_name_or_no_folder_say_they_are_not_ready()
     {
         Assert.False(LobbySettings.Empty.IsComplete);
