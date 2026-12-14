@@ -117,6 +117,8 @@ namespace View
             host.transform.localRotation = Quaternion.identity;
 
             var camera = host.AddComponent<Camera>();
+            host.AddComponent<AudioListener>();
+            host.AddComponent<ListeningCamera>();
             camera.orthographic = false;
             camera.fieldOfView = SceneFraming.CameraFieldOfViewDegrees;
             camera.clearFlags = CameraClearFlags.SolidColor;

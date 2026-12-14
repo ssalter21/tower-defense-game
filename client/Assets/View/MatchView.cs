@@ -130,6 +130,8 @@ namespace View
         /// <summary>The effects the event stream drives, and the only thing it drives.</summary>
         public MatchDecorations Decorations { get; private set; }
 
+        public MatchSounds Sounds { get; } = new MatchSounds();
+
         /// <summary>The creep views, live and idle.</summary>
         public EntityViewPool<CreepView> Creeps => _creepPool;
 
@@ -235,6 +237,8 @@ namespace View
                 _art.Glow,
                 TowerScoreOf,
                 TowerFlashOf);
+            Decorations.Sounds = Sounds;
+            SoundDirector.Attend(Sounds);
 
             // Instant-resolve, and it is the same call as everything else:
             // construct, run, and never pull a snapshot.
@@ -267,6 +271,7 @@ namespace View
 
             // Events go to the decorations and nowhere else. Nothing the
             // simulation says here changes where anything is drawn.
+            Sounds.Hear(Current.Tick + 1);
             Match.Advance(1, Decorations);
             Current = Match.PullSnapshot();
             Settle();
@@ -446,6 +451,8 @@ namespace View
         /// </remarks>
         private void OnDestroy()
         {
+            SoundDirector.Leave(Sounds);
+
             if (_projectileMaterial != null)
             {
                 Destroy(_projectileMaterial);
@@ -533,13 +540,17 @@ namespace View
             Settle();
 
             Decorations.Clear();
+            Sounds.Clear();
             _lastAims.Clear();
             _shotOrigins.Clear();
+            Sounds.Hushed = true;
 
             for (int replayed = unheard; replayed < tick; replayed++)
             {
                 StepOneTick();
             }
+
+            Sounds.Hushed = false;
 
             // No previous snapshot, because the tick before this one was not
             // watched. Interpolating across a discontinuity would draw a frame

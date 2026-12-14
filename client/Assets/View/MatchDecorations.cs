@@ -144,6 +144,8 @@ namespace View
 
         private ShotSignature _pendingShot;
 
+        public MatchSounds Sounds { get; set; }
+
         /// <summary>
         /// Builds the decorations under <paramref name="parent"/>.
         /// </summary>
@@ -449,6 +451,7 @@ namespace View
 
             ShotSignature shot = _towerSignature(towerId)?.Shot ?? ShotSignature.None;
             Vector3 flash = _towerFlash?.Invoke(towerId, targetId) ?? muzzle.Value;
+            Sounds?.Cue(MatchSoundPalette.Shot(shot), towerId, muzzle.Value);
 
             Spawn(new Effect
             {
@@ -502,6 +505,7 @@ namespace View
             ShotSignature kind = shot ? _pendingShot : ShotSignature.None;
 
             _struck[creepId] = _now + delay;
+            Sounds?.Cue(shot ? MatchSoundPalette.Impact(kind) : Sound.HitLight, creepId, at.Value, delay);
 
             Spawn(new Effect
             {
@@ -551,6 +555,7 @@ namespace View
         public void CreepDied(int creepId)
         {
             EventsHeard++;
+            CueAt(Sound.BoneDeath, creepId);
         }
 
         /// <summary>
@@ -561,6 +566,7 @@ namespace View
         public void CreepLeaked(int creepId)
         {
             EventsHeard++;
+            Sounds?.Cue(Sound.LeakSting, creepId);
         }
 
         /// <summary>
@@ -599,6 +605,7 @@ namespace View
         public void CreepRaised(int creepId, int raisedCreepId)
         {
             EventsHeard++;
+            CueAt(Sound.Raise, raisedCreepId);
         }
 
         /// <summary>
@@ -689,11 +696,13 @@ namespace View
 
             if (emitter.HasValue)
             {
+                CueAt(MatchSoundPalette.Bubble(emitter.Value.Bubble), centreId);
                 Signature(emitter.Value.Bubble, centreId, radiusMilliHex);
 
                 return;
             }
 
+            CueAt(payload == BubblePayload.Armour ? Sound.ArcaneHit : Sound.Explosion, centreId);
             Arrived(centreId, radiusMilliHex, payload);
         }
 
@@ -725,10 +734,30 @@ namespace View
             EventsHeard++;
 
             RowSignature? emitter = _towerSignature(emitterId) ?? _creepSignature(emitterId);
+            CueAt(MatchSoundPalette.Bubble(emitter?.Bubble ?? BubbleSignature.None), emitterId);
 
             Signature(emitter?.Bubble ?? BubbleSignature.None, emitterId, radiusMilliHex);
         }
 
+
+        private void CueAt(Sound sound, int entityId)
+        {
+            if (Sounds == null)
+            {
+                return;
+            }
+
+            Vector3? at = _entityGround(entityId);
+
+            if (at.HasValue)
+            {
+                Sounds.Cue(sound, entityId, at.Value);
+            }
+            else
+            {
+                Sounds.Cue(sound, entityId);
+            }
+        }
 
         public void AgeOneTick()
         {

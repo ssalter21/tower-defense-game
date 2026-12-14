@@ -190,6 +190,8 @@ namespace View
                     "OpenMenu was called before Build, so there is no playfield to start a run on.");
             }
 
+            SoundDirector.Ensure().ApplyVolumes(launch);
+            SoundDirector.Score(MusicPhase.Build);
             Menu = MainMenu.Build(this, seed, art, launch);
 
             return Menu;
@@ -430,6 +432,8 @@ namespace View
             // there is a new view every round, so they come and go with it.
             Playback = new PlaybackController(view);
             Controls = PlaybackControls.Build(transform, Playback);
+            SoundDirector.Score(MusicPhase.Watch);
+            SoundDirector.Play(Sound.WaveHorn);
 
             return view;
         }
@@ -572,6 +576,7 @@ namespace View
         /// </remarks>
         public void EndMatch()
         {
+            SoundDirector.Score(MusicPhase.Build);
             Retire(Controls);
             Retire(MatchView);
 

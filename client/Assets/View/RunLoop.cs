@@ -431,6 +431,7 @@ namespace View
             }
 
             RoundReport report = Run.Advance(phase);
+            SoundDirector.Play(Sound.Commit);
 
             _decisions.Add(phase);
             _rounds.Add(report);
@@ -478,6 +479,7 @@ namespace View
             _composedTokens = _root.Composing.CapstoneTokens;
 
             Lobby.Commit(phase);
+            SoundDirector.Play(Sound.Commit);
 
             _root.EndBuilding();
             _nextPoll = 0f;
@@ -696,6 +698,7 @@ namespace View
                 Run.MatchAt(Run.Round - 1, InLobby ? Opponent : WatchedOpponent, attacking),
                 Run.Types,
                 _art);
+            _root.MatchView.Sounds.Attacking = attacking;
 
             // Last, for the reason the mode is written last: a refusal above
             // this has to leave the loop naming the direction that is actually

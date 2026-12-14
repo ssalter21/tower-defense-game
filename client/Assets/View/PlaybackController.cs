@@ -146,6 +146,8 @@ namespace View
 
             float tickSeconds = 1f / Sim.Match.TicksPerSecond;
 
+            _view.Sounds.Speed = IsPaused ? 0f : _speed;
+
             if (!IsPaused && !_view.IsFinished)
             {
                 _tickClock += deltaSeconds * _speed;
@@ -158,6 +160,11 @@ namespace View
                     _view.StepOneTick();
                     _tickClock -= tickSeconds;
                     stepped++;
+                }
+
+                if (stepped > 0 && _view.IsFinished)
+                {
+                    _view.Sounds.Finish(_view.Match.Leaked);
                 }
             }
 

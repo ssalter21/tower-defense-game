@@ -77,7 +77,7 @@ namespace View
 
         private Camera _camera;
 
-        private float _nextCameraSearch;
+        private AudioListener _ownEar;
 
         private float _masterGain;
 
@@ -145,6 +145,14 @@ namespace View
             if (Instance != null)
             {
                 Instance.PlayInterface(sound);
+            }
+        }
+
+        public static void Heard()
+        {
+            if (Instance != null)
+            {
+                Instance.FollowListener();
             }
         }
 
@@ -222,6 +230,8 @@ namespace View
             _build = Loop("Build");
             _watch = Loop("Watch");
             _sea = Loop("Sea");
+            _ownEar = gameObject.AddComponent<AudioListener>();
+            FollowListener();
             ApplyVolumes(Master, Music, Effects);
             SoundLibrary.Begin();
         }
@@ -344,7 +354,7 @@ namespace View
 
                 if (data == null)
                 {
-                    return false;
+                    return Skip();
                 }
 
                 _clips[sound][variant] = Clip(((Sound)sound) + "-" + variant, data);
@@ -359,6 +369,10 @@ namespace View
             if (bed >= order.Length)
             {
                 _nextClip = int.MaxValue;
+                UnityEngine.Debug.Log(
+                    "[audio] synthesised " + ClipsReady + " clips in " + SoundLibrary.RenderMilliseconds
+                    + " ms on a worker thread and uploaded them in " + MainThreadMilliseconds + " ms of frames"
+                    + (SoundLibrary.Fault == null ? string.Empty : "; synthesis failed: " + SoundLibrary.Fault));
 
                 return false;
             }
@@ -367,13 +381,25 @@ namespace View
 
             if (loop == null)
             {
-                return false;
+                return Skip();
             }
 
             _beds[(int)order[bed]] = Clip("Music-" + order[bed], loop);
             _nextClip++;
 
             return false;
+        }
+
+        private bool Skip()
+        {
+            if (!SoundLibrary.IsComplete)
+            {
+                return false;
+            }
+
+            _nextClip++;
+
+            return true;
         }
 
         private AudioClip Clip(string name, float[] data)
@@ -472,7 +498,6 @@ namespace View
 
             if (!_match.Halted)
             {
-                FindCamera(now);
 
                 for (int priority = 0; priority <= 2; priority++)
                 {
@@ -643,16 +668,15 @@ namespace View
             _matchPaused = false;
         }
 
-        private void FindCamera(float now)
+        private void FollowListener()
         {
-            if (_camera != null || now < _nextCameraSearch)
-            {
-                return;
-            }
+            ListeningCamera ear = ListeningCamera.Current;
+            _camera = ear == null ? null : ear.Camera;
 
-            _nextCameraSearch = now + 1f;
-            AudioListener listener = FindAnyObjectByType<AudioListener>();
-            _camera = listener == null ? null : listener.GetComponent<Camera>();
+            if (_ownEar != null)
+            {
+                _ownEar.enabled = ear == null;
+            }
         }
 
         private void Place(SoundCue cue, out float pan, out float gain)
