@@ -170,12 +170,7 @@ namespace View
             _ticker = new Label { name = label.name + "Ticker", pickingMode = PickingMode.Ignore };
             ChromeTheme.NoChrome(_ticker);
             _ticker.style.position = Position.Absolute;
-            _ticker.style.left = 0f;
-            _ticker.style.top = 0f;
-            _ticker.style.bottom = 0f;
-            _ticker.style.unityTextAlign = TextAnchor.MiddleLeft;
             _ticker.style.display = DisplayStyle.None;
-            _label.Add(_ticker);
         }
 
         public Label Ticker => _ticker;
@@ -203,7 +198,12 @@ namespace View
             _target = value;
             _started = Time.unscaledTime;
 
-            if (ChromeMotion.Seconds(ChromeTheme.Motion.Count) <= 0f || _label.panel == null)
+            if (_label.parent != null && _ticker.parent != _label.parent)
+            {
+                _label.parent.Add(_ticker);
+            }
+
+            if (ChromeMotion.Seconds(ChromeTheme.Motion.Count) <= 0f || _label.panel == null || _ticker.parent == null)
             {
                 Finish(rest);
                 return;
@@ -224,6 +224,17 @@ namespace View
             _ticker.style.letterSpacing = _label.resolvedStyle.letterSpacing;
             _ticker.style.color = rest;
             _ticker.style.textShadow = _label.style.textShadow;
+            _ticker.style.unityTextAlign = _label.resolvedStyle.unityTextAlign;
+            Place();
+        }
+
+        private void Place()
+        {
+            Rect layout = _label.layout;
+            _ticker.style.left = layout.x;
+            _ticker.style.top = layout.y;
+            _ticker.style.width = layout.width;
+            _ticker.style.height = layout.height;
         }
 
         private void Tick(Color rest)
@@ -232,6 +243,7 @@ namespace View
             float eased = 1f - (1f - t) * (1f - t) * (1f - t);
             _shown = Mathf.RoundToInt(Mathf.Lerp(_from, _target, eased));
             _ticker.text = _format(_shown);
+            Place();
 
             if (t >= 1f)
             {
@@ -245,6 +257,7 @@ namespace View
             _item = null;
             _shown = _target;
             _ticker.style.display = DisplayStyle.None;
+            _ticker.text = string.Empty;
             _label.style.color = rest;
         }
     }

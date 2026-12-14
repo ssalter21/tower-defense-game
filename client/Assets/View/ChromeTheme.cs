@@ -127,6 +127,15 @@ namespace View
             public const float Icon = 22f;
             public const float IconLarge = 30f;
             public const float Portrait = 56f;
+            public const float Hud = 64f;
+            public const float Inset = Space.L;
+            public const float Card = 144f;
+            public const float Tile = 64f;
+            public const float Badge = 22f;
+            public const float Track = 12f;
+            public const float Handle = 20f;
+            public const float Underline = 3f;
+            public const float Divider = 36f;
         }
 
         public static Color Hex(int rgb, float alpha = 1f) =>
@@ -192,6 +201,34 @@ namespace View
         }
 
         public static string Caps(string words) => words.ToUpperInvariant();
+
+        public static VisualElement Divider(string name = "Divider")
+        {
+            var divider = new VisualElement { name = name, pickingMode = PickingMode.Ignore };
+            divider.style.width = Border.Hairline;
+            divider.style.height = Size.Divider;
+            divider.style.flexShrink = 0f;
+            divider.style.marginLeft = Space.L;
+            divider.style.marginRight = Space.L;
+            divider.style.backgroundColor = Palette.TrimQuiet;
+            return divider;
+        }
+
+        public static Label Badge(string text, Color fill, Color ink, string name)
+        {
+            Label badge = Label(text, TextRole.Caption, name);
+            badge.style.letterSpacing = 0f;
+            badge.style.color = ink;
+            badge.style.backgroundColor = fill;
+            badge.style.minWidth = Size.Badge;
+            badge.style.height = Size.Badge;
+            badge.style.paddingLeft = Space.XS + Border.Strong;
+            badge.style.paddingRight = Space.XS + Border.Strong;
+            badge.style.unityTextAlign = TextAnchor.MiddleCenter;
+            badge.style.flexShrink = 0f;
+            Rounded(badge, Radius.Pill);
+            return badge;
+        }
 
         public static T OverScene<T>(T element) where T : VisualElement
         {
