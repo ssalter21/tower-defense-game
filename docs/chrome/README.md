@@ -77,8 +77,17 @@ it as *invalid escape character* rather than as a bad path.
   [the build order](../build-order.md#7--the-interface).
 
 **What ships is the wheel.** Click a hex and its options open in a wheel around it: every root on open ground,
-every upgrade edge above a standing tower, each wedge a name, a price and a key digit, greyed where the rules
-refuse it. The wave is composed on the wave bar along the bottom edge. There is no tower palette:
+every upgrade edge above a standing tower, each wedge a portrait, a name, a price and a key digit, dimmed with
+its price in red where the rules refuse it, a capstone in violet. A hovered wedge shows its unit's damage,
+cooldown, range and attack type on a card beside the wheel, and its reach on the board. The wave is composed on
+a tray docked at the bottom centre, one portrait card per creep.
+
+**The chrome is styled from one theme**, `ChromeTheme`
+([0071](../adr/0071-the-chrome-is-styled-from-one-csharp-theme.md)): ink panels trimmed in gold, parchment text on
+eight type roles, gold for gold and the one primary action, teal for mine, violet for capstones, red for
+refusal. Portraits are `RosterThumbnails`' baked renders on a tile. The header is floating groups inset from the
+top edge; watching has a floating transport and named results tabs; the lobby wait, the score sheet, the menu,
+settings and the end of a run are sheets on the same panel. There is no tower palette:
 `TowerPalette` is deleted and nothing of it remains, and the wheel shows everything it showed. The overflow
 answers sitting [#285](https://github.com/ssalter21/tower-defense-game/issues/285) signed on 11 September 2026
 — the wave bar scrolls, a price goes beneath its name, the capstone count is a fourth header field — stand, and
@@ -108,8 +117,9 @@ They are the record the wheel was chosen from, and are not redrawn.
 - `as-built-offer.png` — the wheel open on an archer, offering a ranger for 40.
 
 **The pictures the wheel displaced** were re-captured under their own names by the tools that drew them: the
-three baselines above, and all five in [`overflows/`](overflows/README.md). `chosen-build-phase.png` and
-`hex-wheel/` are records and were not.
+three baselines above, and all five in [`overflows/`](overflows/README.md). The themed chrome redrew every
+picture of the shipped chrome the same way: the baselines, `chosen-hex-wheel.png`, `wheel/`, `overflows/`,
+`lobby/` and `wrapper/`. `chosen-build-phase.png` and `hex-wheel/` are records and were not.
 
 The rest is regenerable and not committed, and that is arranged by [`.gitignore`](.gitignore) rather than by
 whoever runs the capture next remembering to delete them: left to memory, a plain run leaves files in the tree

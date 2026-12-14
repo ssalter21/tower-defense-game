@@ -86,6 +86,7 @@ These were extracted from the source comments when the project moved to a commen
 | [0068](0068-an-animation-is-a-score-sampled-by-tick-and-the-release-frame-is-the-shot.md) | An animation is a score sampled by tick, and the release frame is the shot |
 | [0069](0069-ambient-scenery-runs-on-the-frame-clock-and-a-capture-pins-it.md) | Ambient scenery runs on the frame clock, and a capture pins it |
 | [0070](0070-a-portrait-is-a-baked-render-of-the-unit-at-215-degrees.md) | A portrait is a baked render of the unit at 215 degrees — **taken unattended, awaiting the owner** |
+| [0071](0071-the-chrome-is-styled-from-one-csharp-theme.md) | The chrome is styled from one C# theme — **taken unattended, awaiting the owner** |
 
 ## Reporting
 
