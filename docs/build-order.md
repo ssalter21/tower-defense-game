@@ -283,13 +283,23 @@ comfortably holds three towers against a roster that is meant to get deeper, so 
 has to survive seam 3**, and it wants a sheet of its own against a padded-out roster before any of this is
 built.
 
-**The wheel supersedes the menu's placement and keeps the rest.** The build phase is: select a hex, and the
-options for that hex open in a wheel around it — the nine roots on an empty cell, the ladder on an occupied
-one. That is the chosen arrangement with the menu wrapped round the cell instead of beside it; the one-line
-header and the wave rail stand. The MVP is wedges with a name and a price on them,
-not portraits, so the thumbnail seam stays load-bearing and stops blocking. What the wheel holds, and whether
-the wave moves onto a wheel of its own on the entrance hex, are decided from a sheet — see
-[open questions](open-questions.md#what-the-playtest-rebaseline-leaves-for-a-sitting).
+**The wheel replaces the menu's placement and keeps the header.** Click a hex and its options open in an
+opaque wheel around it; hover goes on lighting the cell a click would open. On open ground the wheel holds all
+nine roots: one the purse cannot cover keeps its wedge, greyed with its price in red, and refuses the click,
+and one the rules refuse there for another reason is greyed with its price in the normal colour. On a tower it
+holds every upgrade edge from that tower's rung, each refused where the rules refuse it; a capstone edge reads
+*1 capstone* and is refused while no token is banked, and a capstone further up the ladder keeps a wordless
+outlined place. A click outside the wheel or on its hub, a right-click or Escape closes it, and Escape closes
+the wheel before it opens the pause menu. Keys 1–9 take wedges 1–9, each digit drawn small by its wedge's
+inner edge. The wave is composed on the wave bar along the bottom edge, always on screen; there is no wave
+wheel, and no tower palette. The MVP is wedges with a name and a price on them, not portraits, so the
+thumbnail seam stays load-bearing and stops blocking. Chosen as candidates 1a, 2, 3a and 4b of
+[the rendered set](chrome/README.md) and drawn as
+[`chosen-hex-wheel.png`](chrome/chosen-hex-wheel.png); taken for an unattended run and awaiting Sam's
+confirmation, as are four details the build chose for itself — the wheel follows its hex as the camera moves
+and closes only when the hex goes behind it; near a screen edge it shifts to stay clear of the header and the
+wave bar, with a dot and line back to its hex; it opens with a 0.14-second scale and fade; and the wedge under
+the pointer lights.
 
 ### 8 · The presentation
 

@@ -39,16 +39,6 @@ opening pair of two slots and ten count, and the 2/4/6/8 and 10/20/30/40 steps. 
 playtest — the playtestable build — and not on a run played on a branch, which would be thrown out with
 it.
 
-**Whether the wave is always on screen, or behind a control.** Reopened by the wheel. The
-[chosen build-phase arrangement](build-order.md#7--the-interface) keeps what you are sending permanently
-visible as a rail, and the wheel keeps the rail; but once a hex opens a wheel, the natural home for the wave
-is a wheel of its own on the entrance hex, which is exactly behind a click. Sam's remark on choosing the rail
-was that the sending is not the most important part, and that it may end up behind a UI element — which is a
-real option and worth stating rather than drifting into. **What it costs is stated too, because it cuts against a finding this project keeps making:**
-[the sending survey](research/design-surveys-digest.md) and the first played run both land on the
-attacking half being the underweighted one, and a surface that is behind a click is a surface that gets used
-less. The honest test is a sheet either way and a played round, not an argument.
-
 **What a thumbnail is.** `RosterThumbnails` returns null and says so
 deliberately — no per-unit image is committed anywhere, and both ways to close it are art decisions. The
 chosen arrangement puts portraits at the centre of the build phase, so the seam is load-bearing. **The
@@ -244,13 +234,6 @@ swing on which the shot leaves the hand.
 - **Whether a player sees the other boards before committing.** §3 calls this scouting in the lobby: the
   opponent's defense as of the end of the previous round, stale, never live. The folder makes it free; whether
   it is shown is a design choice.
-- **What the wheel holds on an empty hex.** The nine roots, only the ones the purse affords, or the roots with
-  the ladder reachable from each. Nine wedges with names fit; nine with ladders do not.
-- **Where the wave is composed.** On the bar as today, in a wheel on the entrance hex, or both. One sheet
-  either way. A wave behind a click is a wave composed less carefully, and the attacking half is already the
-  underweighted one.
-- **Whether the wheel opens on hover or on click.** Hover is what lights a cell today; a wheel that opens on
-  hover covers the neighbours a player is about to look at.
 - **Which two tower lines are animated first.** The recommendation is one melee line and one ranged line.
 - **Whether the release frame sets the windup number, or the signed number picks the clip speed.** The first
   keeps the clip honest and moves sixteen content numbers again, with the golden and every dated picture. The

@@ -12,6 +12,7 @@ The entries are one file per month, so that a link to one lands on one month and
 | [`decision-log/2026-08.md`](decision-log/2026-08.md) | 27 — the finished skeleton, the six reversals, the roster signed, the gates in and out, the fold, the collection imported |
 | [`decision-log/2026-09.md`](decision-log/2026-09.md) | 33 — the vision cut to its decisions, the roster widened and signed, the transformation, the raise, the bounty, the token, the shapes, the rebaseline, the harness removed, the board smoothed |
 | [`decision-log/2026-10.md`](decision-log/2026-10.md) | 2 — the contour off, the shades of green on, the undrawable frames deleted |
+| [`decision-log/2026-12.md`](decision-log/2026-12.md) | 5 — the hex wheel's four answers, taken for an unattended run and awaiting Sam, and the palette deleted |
 
 **What is *not* here:** where the vision replaces a claim in one of the five archived deep dives. That is
 [the archive index](archive/README.md#what-the-vision-overturns).
@@ -97,3 +98,11 @@ The entries are one file per month, so that a link to one lands on one month and
 
 - [3 October 2026 — the contour comes off, and a level reads by a subtle shade of green](decision-log/2026-10.md#3-october-2026--the-contour-comes-off-and-a-level-reads-by-a-subtle-shade-of-green)
 - [3 October 2026, later — the candidate and line frames are deleted, not kept as records](decision-log/2026-10.md#3-october-2026-later--the-candidate-and-line-frames-are-deleted-not-kept-as-records)
+
+### December 2026
+
+- [14 December 2026 — an empty hex's wheel holds all nine roots, and what the purse cannot cover stays on it](decision-log/2026-12.md#14-december-2026--an-empty-hexs-wheel-holds-all-nine-roots-and-what-the-purse-cannot-cover-stays-on-it)
+- [14 December 2026, later — a tower's wheel holds every edge from its rung](decision-log/2026-12.md#14-december-2026-later--a-towers-wheel-holds-every-edge-from-its-rung)
+- [14 December 2026, later still — the wave stays on the bar, and there is no wave wheel](decision-log/2026-12.md#14-december-2026-later-still--the-wave-stays-on-the-bar-and-there-is-no-wave-wheel)
+- [14 December 2026, later again — the wheel opens on a click, and closes on a click outside it, a right-click or Escape](decision-log/2026-12.md#14-december-2026-later-again--the-wheel-opens-on-a-click-and-closes-on-a-click-outside-it-a-right-click-or-escape)
+- [14 December 2026, last — the tower palette is deleted](decision-log/2026-12.md#14-december-2026-last--the-tower-palette-is-deleted)
