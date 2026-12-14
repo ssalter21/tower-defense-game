@@ -7,10 +7,6 @@ using UnityEngine;
 
 namespace View.Editor
 {
-    /// <summary>
-    /// Bakes one portrait per live row of <c>content/units.txt</c> into
-    /// <see cref="RosterThumbnails.Folder"/>. See ADR-0070.
-    /// </summary>
     public static class PortraitBake
     {
         private const float ViewYawDegrees = 215f;

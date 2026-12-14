@@ -240,7 +240,6 @@ namespace View
             return copy;
         }
 
-        /// <summary>The same art carrying its baked portrait.</summary>
         public UnitArt WithPortrait(Texture2D baked)
         {
             var copy = (UnitArt)MemberwiseClone();
@@ -249,7 +248,6 @@ namespace View
             return copy;
         }
 
-        /// <summary>The row's baked portrait, or null.</summary>
         public Texture2D Portrait => portrait;
 
         /// <summary>The row in <c>content/units.txt</c> this stands for.</summary>
