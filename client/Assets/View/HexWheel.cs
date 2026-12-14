@@ -26,6 +26,14 @@ namespace View
 
         public const float RootRingBeyondLabel = 70f;
 
+        public const int CompactWedges = 2;
+
+        public const float CompactLabelRadius = 94f;
+
+        public const float CompactRingBeyondLabel = 54f;
+
+        private const float CompactDigitTurn = 60f;
+
         public const float LadderRingDepth = 96f;
 
         public const float EdgeMargin = 12f;
@@ -136,10 +144,15 @@ namespace View
             return wheel;
         }
 
-        public static float RootLabelRadius(int wedgeCount) =>
-            Mathf.Max(MinimumLabelRadius, wedgeCount * LabelWidth / (2f * Mathf.PI));
+        public static bool IsCompact(int wedgeCount) => wedgeCount <= CompactWedges;
 
-        public static float RootOuterRadius(int wedgeCount) => RootLabelRadius(wedgeCount) + RootRingBeyondLabel;
+        public static float RootLabelRadius(int wedgeCount) =>
+            IsCompact(wedgeCount)
+                ? CompactLabelRadius
+                : Mathf.Max(MinimumLabelRadius, wedgeCount * LabelWidth / (2f * Mathf.PI));
+
+        public static float RootOuterRadius(int wedgeCount) =>
+            RootLabelRadius(wedgeCount) + (IsCompact(wedgeCount) ? CompactRingBeyondLabel : RootRingBeyondLabel);
 
         public static int RingsOf(IReadOnlyList<HexWheelWedge> wedges)
         {
@@ -463,7 +476,8 @@ namespace View
 
                 if (index < ShortcutCount && !wedge.Undesigned)
                 {
-                    AddDigit(index, wedge.Takeable, Polar(degrees, HubRadius + DigitBeyondHub));
+                    float turn = IsCompact(count) ? CompactDigitTurn : 0f;
+                    AddDigit(index, wedge.Takeable, Polar(degrees - turn, HubRadius + DigitBeyondHub));
                 }
 
                 for (int ring = 0; ring < wedge.Outward.Count; ring++)
