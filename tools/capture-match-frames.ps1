@@ -82,6 +82,9 @@ param(
     [float]$Pitch = 0,
     [float]$Distance = 0,
     [int]$Width = 1280,
+    [string]$FocusTower,
+    [int]$Release = 1,
+    [string]$Offsets,
     [string]$LogFile = "$PSScriptRoot\..\capture-match-frames.log"
 )
 
@@ -122,6 +125,8 @@ $unityArgs = @(
 )
 
 if ($Ticks) { $unityArgs += @('-matchFrameTicks', $Ticks) }
+if ($FocusTower) { $unityArgs += @('-focusTower', $FocusTower, '-release', $Release) }
+if ($Offsets) { $unityArgs += @('-offsets', $Offsets) }
 
 # UNLIKE -Yaw AND -Distance, THIS ONE IS ONLY PASSED WHEN IT IS ASKED FOR. Both
 # of those have a meaning at zero -- yaw zero is the heading the game ships at,

@@ -225,7 +225,7 @@ namespace View
         /// flight. The distance is held inside the dolly's limits; the pivot is
         /// held nowhere, and may be off the board or under it.
         /// </summary>
-        private void PointAt(Vector3 pivot, float yawDegrees, float pitchDegrees, float distance)
+        public void PointAt(Vector3 pivot, float yawDegrees, float pitchDegrees, float distance)
         {
             _easing = false;
             _pivot = pivot;
