@@ -32,31 +32,19 @@ namespace View
 
         private const int PanelSortingOrder = 3;
 
-        private const float CardWidth = 1000f;
-
-        private const float CardPadding = 40f;
-
-        private const int TitleSize = 40;
-
-        private const int LineSize = 28;
-
-        private const int SmallSize = 20;
-
-        private const float BackWidth = 280f;
-
-        private const float BackHeight = 64f;
-
-        private static readonly Color CardColor = new Color(0.06f, 0.07f, 0.09f, 0.96f);
-
-        private static readonly Color ProblemColor = new Color(1f, 0.62f, 0.45f, 1f);
-
-        private static readonly Color QuietColor = new Color(0.62f, 0.66f, 0.72f, 1f);
-
         private RunLoop _loop;
 
         private PanelSettings _panel;
 
         private VisualElement _screen;
+
+        private VisualElement _card;
+
+        private VisualElement _players;
+
+        private string _listed;
+
+        private bool _shown;
 
         public Label Title { get; private set; }
 
@@ -74,7 +62,9 @@ namespace View
 
         public UIDocument Document { get; private set; }
 
-        public bool IsShown => _screen.style.display != DisplayStyle.None;
+        public VisualElement Players => _players;
+
+        public bool IsShown => _shown;
 
         public static string MorePlayersLine(int more) =>
             more == 1
@@ -100,7 +90,17 @@ namespace View
         {
             bool shown = _loop.Mode == RunMode.Waiting;
 
-            _screen.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+            if (shown != _shown)
+            {
+                _shown = shown;
+                ChromeMotion.Show(_screen, shown, 0f);
+
+                if (shown)
+                {
+                    _card.style.display = DisplayStyle.None;
+                    ChromeMotion.Show(_card, true);
+                }
+            }
 
             if (!shown)
             {
@@ -133,10 +133,107 @@ namespace View
             Problem.text = lobby.Problem ?? string.Empty;
             Folder.text = FolderPrefix + lobby.Folder.Path;
 
-            Show(Done);
-            Show(Waiting);
-            Show(Joining);
-            Show(Problem);
+            bool listing = lobby.Step != LobbyStep.Writing
+                && lobby.Step != LobbyStep.Settling
+                && lobby.Step != LobbyStep.Ready
+                && lobby.Done.Count > 0;
+
+            List(listing ? lobby.Done : Array.Empty<string>(), Waiting.text.Length > 0 ? barrier.WaitingFor : Array.Empty<string>(), lobby.Stage, lobby.Lobby.Me);
+
+            Show(Done, !listing);
+            Show(Waiting, false);
+            Show(Joining, true);
+            Show(Problem, true);
+        }
+
+        private void List(IReadOnlyList<string> done, IReadOnlyList<string> building, int stage, string me)
+        {
+            string listed = string.Join("\n", done) + "\t" + string.Join("\n", building) + "\t" + Number(stage) + "\t" + me;
+
+            if (listed == _listed)
+            {
+                return;
+            }
+
+            _listed = listed;
+            _players.Clear();
+
+            if (done.Count > 0)
+            {
+                _players.Add(Group(DonePrefix + Number(stage), done, me, true));
+            }
+
+            if (building.Count > 0)
+            {
+                _players.Add(Group(StillBuildingPrefix.TrimEnd(' ', ':'), building, me, false));
+            }
+
+            _players.style.display = _players.childCount == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
+        private static VisualElement Group(string caption, IReadOnlyList<string> players, string me, bool done)
+        {
+            var group = new VisualElement { name = done ? "DoneGroup" : "BuildingGroup", pickingMode = PickingMode.Ignore };
+            group.style.flexGrow = 1f;
+            group.style.flexBasis = 0f;
+            group.style.maxWidth = ChromeTheme.Size.Sheet * 0.5f - ChromeTheme.Space.XXL;
+            group.style.marginLeft = ChromeTheme.Space.S;
+            group.style.marginRight = ChromeTheme.Space.S;
+
+            Label head = ChromeTheme.Label(ChromeTheme.Caps(caption), TextRole.Caption, "Caption");
+            head.style.marginBottom = ChromeTheme.Space.S;
+            group.Add(head);
+
+            foreach (string player in players)
+            {
+                group.Add(PlayerRow(player, player == me, done));
+            }
+
+            return group;
+        }
+
+        private static VisualElement PlayerRow(string player, bool mine, bool done)
+        {
+            var row = new VisualElement { name = mine ? "Mine" : "Player", pickingMode = PickingMode.Ignore };
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            row.style.height = ChromeTheme.Size.Row;
+            row.style.marginBottom = ChromeTheme.Space.XS;
+            row.style.paddingLeft = ChromeTheme.Space.M;
+            row.style.paddingRight = ChromeTheme.Space.M;
+            row.style.backgroundColor = mine ? ChromeTheme.Fade(ChromeTheme.Palette.MineDeep, 0.55f) : ChromeTheme.Palette.Raised;
+            ChromeTheme.Rounded(row, ChromeTheme.Radius.M);
+            ChromeTheme.Outline(row, mine ? ChromeTheme.Palette.Mine : ChromeTheme.Palette.Highlight);
+
+            var dot = new VisualElement { name = "Dot", pickingMode = PickingMode.Ignore };
+            dot.style.width = ChromeTheme.Space.S;
+            dot.style.height = ChromeTheme.Space.S;
+            dot.style.marginRight = ChromeTheme.Space.M;
+            dot.style.flexShrink = 0f;
+            dot.style.backgroundColor = done ? ChromeTheme.Palette.Gold : ChromeTheme.Palette.TextDim;
+            ChromeTheme.Rounded(dot, ChromeTheme.Radius.Pill);
+            row.Add(dot);
+
+            Label name = ChromeTheme.Label(player, TextRole.Body, "Name");
+            name.style.flexGrow = 1f;
+            name.style.flexShrink = 1f;
+            name.style.overflow = Overflow.Hidden;
+            name.style.textOverflow = TextOverflow.Ellipsis;
+            name.style.whiteSpace = WhiteSpace.NoWrap;
+            name.style.color = mine ? ChromeTheme.Palette.Mine : ChromeTheme.Palette.Text;
+            name.style.unityFontStyleAndWeight = mine ? FontStyle.Bold : FontStyle.Normal;
+            row.Add(name);
+
+            if (mine)
+            {
+                Label you = ChromeTheme.Label(ScoreSheet.YouMark, TextRole.Small, "You");
+                you.style.color = ChromeTheme.Palette.Mine;
+                you.style.flexShrink = 0f;
+                you.style.marginLeft = ChromeTheme.Space.S;
+                row.Add(you);
+            }
+
+            return row;
         }
 
         private void Update() => Follow();
@@ -146,8 +243,8 @@ namespace View
             if (_panel != null) Destroy(_panel);
         }
 
-        private static void Show(Label line) =>
-            line.style.display = line.text.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+        private static void Show(Label line, bool allowed) =>
+            line.style.display = !allowed || line.text.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
 
         private static string Names(IReadOnlyList<string> players, string me)
         {
@@ -176,38 +273,46 @@ namespace View
             _screen.style.display = DisplayStyle.None;
             document.rootVisualElement.Add(_screen);
 
-            var card = new VisualElement { name = "WaitCard" };
-            card.style.width = CardWidth;
-            card.style.paddingLeft = CardPadding;
-            card.style.paddingRight = CardPadding;
-            card.style.paddingTop = CardPadding;
-            card.style.paddingBottom = CardPadding;
-            card.style.backgroundColor = CardColor;
-            card.style.alignItems = Align.Center;
-            _screen.Add(card);
+            _card = ChromeTheme.Panel("WaitCard");
+            _card.pickingMode = PickingMode.Ignore;
+            _card.style.width = ChromeTheme.Size.Sheet;
+            _card.style.maxHeight = Length.Percent(100f);
+            _card.style.alignItems = Align.Center;
+            _screen.Add(_card);
 
-            Title = AddLine(card, "Title", TitleSize, RuntimePanel.LabelColor);
-            Done = AddLine(card, "Done", LineSize, RuntimePanel.LabelColor);
-            Waiting = AddLine(card, "WaitingFor", LineSize, RuntimePanel.LabelColor);
-            Joining = AddLine(card, "Joining", LineSize, RuntimePanel.LabelColor);
-            Problem = AddLine(card, "Problem", LineSize, ProblemColor);
-            Folder = AddLine(card, "Folder", SmallSize, QuietColor);
+            Title = AddLine(_card, "Title", TextRole.Title);
+            Done = AddLine(_card, "Done", TextRole.Body);
+            Done.style.color = ChromeTheme.Palette.TextMuted;
 
-            Back = RuntimePanel.ControlButton("Back", BackLabel, () => _loop.LeaveTheLobby(), BackWidth, BackHeight, LineSize);
-            Back.style.marginTop = CardPadding;
-            card.Add(Back);
+            _players = new VisualElement { name = "Players", pickingMode = PickingMode.Ignore };
+            _players.style.flexDirection = FlexDirection.Row;
+            _players.style.alignSelf = Align.Stretch;
+            _players.style.justifyContent = Justify.Center;
+            _players.style.marginTop = ChromeTheme.Space.XL;
+            _players.style.display = DisplayStyle.None;
+            _card.Add(_players);
 
-            card.Add(Unsigned.Mark(string.Join(", ", WaitingTitle, PlayingTitle, StoppedTitle, BackLabel)));
+            Waiting = AddLine(_card, "WaitingFor", TextRole.Body);
+            Joining = AddLine(_card, "Joining", TextRole.Body);
+            Joining.style.color = ChromeTheme.Palette.Gold;
+            Joining.style.marginTop = ChromeTheme.Space.L;
+            Problem = AddLine(_card, "Problem", TextRole.Body);
+            Problem.style.color = ChromeTheme.Palette.Danger;
+            Folder = AddLine(_card, "Folder", TextRole.Small);
+            Folder.style.color = ChromeTheme.Palette.TextDim;
+            Folder.style.marginTop = ChromeTheme.Space.XL;
+
+            Back = ChromeTheme.Button("Back", BackLabel, () => _loop.LeaveTheLobby(), ButtonRole.Secondary, ChromeTheme.Size.Menu * 0.7f);
+            Back.style.marginTop = ChromeTheme.Space.L;
+            _card.Add(Back);
+
+            _card.Add(Unsigned.Quiet(string.Join(", ", WaitingTitle, PlayingTitle, StoppedTitle, BackLabel)));
         }
 
-        private static Label AddLine(VisualElement card, string name, int size, Color color)
+        private static Label AddLine(VisualElement card, string name, TextRole role)
         {
-            var line = new Label { name = name, pickingMode = PickingMode.Ignore };
-
-            line.style.color = color;
-            line.style.fontSize = size;
-            line.style.marginTop = RuntimePanel.ControlGap;
-            line.style.maxWidth = CardWidth - 2f * CardPadding;
+            Label line = ChromeTheme.Label(string.Empty, role, name);
+            line.style.marginTop = ChromeTheme.Space.S;
             line.style.whiteSpace = WhiteSpace.Normal;
             line.style.unityTextAlign = TextAnchor.MiddleCenter;
             card.Add(line);
