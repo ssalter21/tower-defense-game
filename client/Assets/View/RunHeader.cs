@@ -176,6 +176,7 @@ namespace View
 
         private void Refused()
         {
+            SoundDirector.Play(Sound.Refusal);
             ChromeMotion.Pulse(_goldGroup);
 
             _goldCount.Flash(ChromeTheme.Palette.Danger, ChromeTheme.Palette.Gold);
@@ -344,7 +345,7 @@ namespace View
 
             Gold = ChromeTheme.Label(string.Empty, TextRole.Figure, "Gold");
             Gold.style.color = ChromeTheme.Palette.Gold;
-            _goldCount = new CountUp(Gold, RosterNames.Gold);
+            _goldCount = new CountUp(Gold, RosterNames.Gold) { Ticks = Sound.GoldTick };
             _goldGroup.Add(Gold);
 
             return _goldGroup;

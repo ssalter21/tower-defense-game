@@ -191,6 +191,12 @@ namespace View
 
             Column = column;
             Row = row;
+
+            if (!IsOpen)
+            {
+                SoundDirector.Play(Sound.WheelOpen);
+            }
+
             IsOpen = true;
             Hovered = Outside;
             _showsCovered = showsCovered;
@@ -208,6 +214,11 @@ namespace View
 
         public void Close()
         {
+            if (IsOpen)
+            {
+                SoundDirector.Play(Sound.WheelClose);
+            }
+
             IsOpen = false;
             Hovered = Outside;
             _wedges.Clear();
@@ -240,6 +251,11 @@ namespace View
             Lift(Hovered, false);
             Hovered = hovered;
             Lift(Hovered, true);
+
+            if (hovered != Outside)
+            {
+                SoundDirector.Play(Sound.Hover);
+            }
 
             HexWheelWedge wedge = hovered == Outside ? null : _wedges[hovered];
 

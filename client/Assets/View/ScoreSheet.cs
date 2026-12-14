@@ -116,6 +116,7 @@ namespace View
                 {
                     Sheet.style.display = DisplayStyle.None;
                     ChromeMotion.Show(Sheet, true);
+                    SoundDirector.Play(Sound.BarLand);
                 }
             }
 

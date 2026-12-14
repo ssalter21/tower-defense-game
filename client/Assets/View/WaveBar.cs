@@ -272,6 +272,7 @@ namespace View
 
             Close();
             _round.Send(box, sent);
+            SoundDirector.Play(Sound.AddCreep);
             Redraw();
         }
 
@@ -287,6 +288,7 @@ namespace View
 
             Close();
             _round.SendMore(box);
+            SoundDirector.Play(Sound.AddCreep);
             Redraw();
         }
 
@@ -306,6 +308,7 @@ namespace View
 
             Close();
             _round.SendFewer(box);
+            SoundDirector.Play(Sound.Drop);
             Redraw();
         }
 
@@ -328,6 +331,7 @@ namespace View
             }
 
             _from = index;
+            SoundDirector.Play(Sound.Grab);
             _to = index;
             _grabbedAt = panelX;
             _offset = 0f;
@@ -396,6 +400,7 @@ namespace View
 
             Close();
             _round.Rearrange(from, to);
+            SoundDirector.Play(Sound.Drop);
             Redraw();
         }
 

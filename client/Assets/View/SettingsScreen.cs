@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using Sim;
 using UnityEngine.UIElements;
 
 namespace View
@@ -24,6 +25,20 @@ namespace View
         public const string ResolutionLabel = "Resolution";
 
         public const string BackLabel = "Back";
+
+        public const string SoundLabel = "Sound";
+
+        public const string MasterLabel = "Master";
+
+        public const string MusicLabel = "Music";
+
+        public const string EffectsLabel = "Effects";
+
+        public const string SoundCost = "Honoured the moment a slider moves, and saved in the settings file.";
+
+        private const float VolumeLabelWidth = 96f;
+
+        private const float VolumeValueWidth = 48f;
 
         public const string FullScreenChoice = "Full screen";
 
@@ -82,6 +97,12 @@ namespace View
 
         public Button Back { get; private set; }
 
+        public SliderInt MasterVolume { get; private set; }
+
+        public SliderInt MusicVolume { get; private set; }
+
+        public SliderInt EffectsVolume { get; private set; }
+
         public IReadOnlyList<VisualElement> Rows => _rows;
 
         public UIDocument Document { get; private set; }
@@ -108,6 +129,9 @@ namespace View
             PlayerName.SetValueWithoutNotify(_launch.PlayerName);
             LobbyFolder.SetValueWithoutNotify(_launch.LobbyFolderAsWritten);
             Players.SetValueWithoutNotify(PlayersText(_launch.Players));
+            MasterVolume.value = _launch.MasterVolume;
+            MusicVolume.value = _launch.MusicVolume;
+            EffectsVolume.value = _launch.EffectsVolume;
             FollowName();
             _shown = true;
             ChromeMotion.Show(_screen, true, 0f);
@@ -156,7 +180,7 @@ namespace View
             });
             AddRow(card, "PlayerName", PlayerNameLabel, PlayerName, PlayerNameCost);
 
-            NameReading = ChromeTheme.Label(string.Empty, TextRole.Small, ReadingName);
+            NameReading = ChromeTheme.Label(string.Empty, TextRole.Body, ReadingName);
             NameReading.style.marginTop = ChromeTheme.Space.XS;
             NameReading.style.whiteSpace = WhiteSpace.Normal;
             NameReading.style.unityFontStyleAndWeight = FontStyle.Bold;
@@ -189,13 +213,19 @@ namespace View
             ScreenSize.RegisterValueChangedCallback(_ => ApplySize(_resolutions[ScreenSize.index]));
             AddRow(card, "Resolution", ResolutionLabel, ScreenSize, ResolutionCost);
 
+            var volumes = new VisualElement { name = "Volumes", pickingMode = PickingMode.Ignore };
+            MasterVolume = AddVolume(volumes, "MasterVolume", MasterLabel, _launch.MasterVolume, volume => _launch.MasterVolume = volume);
+            MusicVolume = AddVolume(volumes, "MusicVolume", MusicLabel, _launch.MusicVolume, volume => _launch.MusicVolume = volume);
+            EffectsVolume = AddVolume(volumes, "EffectsVolume", EffectsLabel, _launch.EffectsVolume, volume => _launch.EffectsVolume = volume);
+            AddRow(card, "Sound", SoundLabel, volumes, SoundCost);
+
             Back = ChromeTheme.Button("Back", BackLabel, Close, ButtonRole.Primary, ChromeTheme.Size.Menu * 0.6f);
             Back.style.alignSelf = Align.FlexEnd;
             Back.style.marginTop = ChromeTheme.Space.XL;
             card.Add(Back);
 
             Label mark = Unsigned.Quiet(string.Join(", ", MainMenu.SettingsLabel, PlayerNameLabel, LobbyFolderLabel, PlayersLabel, DisplayLabel,
-                FullScreenChoice, WindowedChoice, ResolutionLabel, BackLabel));
+                FullScreenChoice, WindowedChoice, ResolutionLabel, SoundLabel, MasterLabel, MusicLabel, EffectsLabel, BackLabel));
             card.Add(mark);
         }
 
@@ -231,6 +261,85 @@ namespace View
 
         private static string Text(Resolution size) => size.width + " x " + size.height;
 
+        private SliderInt AddVolume(VisualElement volumes, string name, string text, int volume, Action<int> keep)
+        {
+            var line = new VisualElement { name = name + "Line", pickingMode = PickingMode.Ignore };
+            line.style.flexDirection = FlexDirection.Row;
+            line.style.alignItems = Align.Center;
+            line.style.height = ChromeTheme.Size.Field;
+
+            Label label = ChromeTheme.Label(text, TextRole.Body, "Name");
+            label.style.width = VolumeLabelWidth;
+            label.style.flexShrink = 0f;
+
+            var slider = new SliderInt(0, LobbySettings.LoudestVolume) { name = name };
+            slider.style.flexGrow = 1f;
+            slider.style.flexShrink = 1f;
+            slider.style.minWidth = 0f;
+            slider.style.marginLeft = 0f;
+            slider.style.marginRight = ChromeTheme.Space.M;
+            VisualElement fill = StyleSlider(slider);
+
+            Label value = ChromeTheme.Label(string.Empty, TextRole.Body, "Value");
+            value.style.width = VolumeValueWidth;
+            value.style.flexShrink = 0f;
+            value.style.unityTextAlign = TextAnchor.MiddleRight;
+            value.style.color = ChromeTheme.Palette.Gold;
+
+            void Show(int shown)
+            {
+                value.text = shown.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                fill.style.width = Length.Percent(shown);
+            }
+
+            slider.SetValueWithoutNotify(volume);
+            Show(volume);
+            slider.RegisterValueChangedCallback(changed =>
+            {
+                keep(changed.newValue);
+                Show(changed.newValue);
+                SoundDirector.Instance?.ApplyVolumes(_launch);
+            });
+
+            line.Add(label);
+            line.Add(slider);
+            line.Add(value);
+            volumes.Add(line);
+
+            return slider;
+        }
+
+        private static VisualElement StyleSlider(SliderInt slider)
+        {
+            VisualElement track = slider.Q(className: BaseSlider<int>.trackerUssClassName);
+            track.style.backgroundColor = ChromeTheme.Palette.Well;
+            ChromeTheme.Outline(track, ChromeTheme.Palette.TrimQuiet);
+            ChromeTheme.Rounded(track, ChromeTheme.Size.Track * 0.5f);
+            track.style.height = ChromeTheme.Size.Track;
+            track.style.top = Length.Percent(50f);
+            track.style.marginTop = -ChromeTheme.Size.Track * 0.5f;
+            track.style.overflow = Overflow.Hidden;
+
+            var fill = new VisualElement { name = "Fill", pickingMode = PickingMode.Ignore };
+            fill.style.position = Position.Absolute;
+            fill.style.left = 0f;
+            fill.style.top = 0f;
+            fill.style.bottom = 0f;
+            fill.style.backgroundColor = ChromeTheme.Palette.Gold;
+            track.Add(fill);
+
+            VisualElement handle = slider.Q(className: BaseSlider<int>.draggerUssClassName);
+            handle.style.backgroundColor = ChromeTheme.Palette.Text;
+            ChromeTheme.Outline(handle, ChromeTheme.Palette.Gold, ChromeTheme.Border.Strong);
+            ChromeTheme.Rounded(handle, ChromeTheme.Size.Handle * 0.5f);
+            handle.style.width = ChromeTheme.Size.Handle;
+            handle.style.height = ChromeTheme.Size.Handle;
+            handle.style.top = Length.Percent(50f);
+            handle.style.marginTop = -ChromeTheme.Size.Handle * 0.5f;
+
+            return fill;
+        }
+
         private void AddRow(VisualElement card, string name, string text, VisualElement control, string cost)
         {
             var row = new VisualElement { name = name, pickingMode = PickingMode.Ignore };
@@ -254,7 +363,7 @@ namespace View
 
             StyleControl(control);
 
-            Label costLabel = ChromeTheme.Label(cost, TextRole.Small, CostName);
+            Label costLabel = ChromeTheme.Label(cost, TextRole.Body, CostName);
             costLabel.style.marginTop = ChromeTheme.Space.S;
             costLabel.style.whiteSpace = WhiteSpace.Normal;
 
@@ -269,6 +378,11 @@ namespace View
 
         private static void StyleControl(VisualElement control)
         {
+            if (control.name == "Volumes")
+            {
+                return;
+            }
+
             ChromeTheme.NoChrome(control);
             control.style.height = ChromeTheme.Size.Field;
             control.style.flexShrink = 0f;
@@ -300,6 +414,11 @@ namespace View
             if (arrow != null)
             {
                 arrow.style.unityBackgroundImageTintColor = ChromeTheme.Palette.Gold;
+            }
+
+            if (dropdown)
+            {
+                ChromeTheme.DropdownMenus(control);
             }
 
             control.RegisterCallback<FocusInEvent>(_ => ChromeTheme.BorderColor(input, ChromeTheme.Palette.Trim));

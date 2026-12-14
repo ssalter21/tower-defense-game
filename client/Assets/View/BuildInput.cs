@@ -172,6 +172,7 @@ namespace View
             ActionKind kind = _round.StandingOn(_wheel.Column, _wheel.Row) is null ? ActionKind.Place : ActionKind.Upgrade;
 
             _round.Do(BuildAction.Of(kind, wedge.Type.Id, _wheel.Column, _wheel.Row));
+            SoundDirector.Play(wedge.Capstone ? Sound.Capstone : kind == ActionKind.Upgrade ? Sound.Upgrade : Sound.PlaceTower);
             _wheel.Close();
             Redraw();
 

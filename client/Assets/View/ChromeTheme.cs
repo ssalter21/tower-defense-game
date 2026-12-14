@@ -511,13 +511,83 @@ namespace View
             }
         }
 
+        public const string DropdownMenuClass = "unity-base-dropdown";
+
+        public static void DropdownMenus(VisualElement field)
+        {
+            void Theme()
+            {
+                if (field.panel == null)
+                {
+                    return;
+                }
+
+                foreach (VisualElement menu in field.panel.visualTree.Query(className: DropdownMenuClass).ToList())
+                {
+                    ThemeDropdownMenu(menu);
+                }
+            }
+
+            field.RegisterCallback<PointerDownEvent>(_ => field.schedule.Execute(Theme), TrickleDown.TrickleDown);
+            field.RegisterCallback<PointerUpEvent>(_ => field.schedule.Execute(Theme), TrickleDown.TrickleDown);
+            field.RegisterCallback<NavigationSubmitEvent>(_ => field.schedule.Execute(Theme), TrickleDown.TrickleDown);
+        }
+
+        public static void ThemeDropdownMenu(VisualElement menu)
+        {
+            if (menu.ClassListContains("td-themed"))
+            {
+                return;
+            }
+
+            menu.AddToClassList("td-themed");
+            VisualElement outer = menu.Q(className: DropdownMenuClass + "__container-outer");
+
+            if (outer != null)
+            {
+                outer.style.backgroundColor = Palette.InkSolid;
+                Outline(outer, Palette.Trim);
+                Rounded(outer, Radius.M);
+            }
+
+            foreach (VisualElement item in menu.Query(className: DropdownMenuClass + "__item").ToList())
+            {
+                Interactive(item, Palette.Clear, Palette.ControlHover, Palette.ControlPress, Palette.Clear, scales: false);
+            }
+
+            foreach (VisualElement label in menu.Query(className: DropdownMenuClass + "__label").ToList())
+            {
+                Text(label, TextRole.Body);
+                label.style.color = Palette.Text;
+            }
+
+            foreach (VisualElement mark in menu.Query(className: DropdownMenuClass + "__checkmark").ToList())
+            {
+                mark.style.unityBackgroundImageTintColor = Palette.Gold;
+            }
+        }
+
         public static void Interactive(VisualElement element, Color fill, Color hover, Color press, Color disabled, bool scales = true)
         {
             var state = new InteractiveState(element, fill, hover, press, disabled, scales);
             ChromeMotion.Transitions(element, Motion.Fast, "background-color", "scale", "border-color", "color", "opacity");
-            element.RegisterCallback<PointerEnterEvent>(_ => state.Set(hovered: true));
+            element.RegisterCallback<PointerEnterEvent>(_ =>
+            {
+                state.Set(hovered: true);
+
+                if (element.enabledInHierarchy)
+                {
+                    SoundDirector.Play(Sound.Hover);
+                }
+            });
             element.RegisterCallback<PointerLeaveEvent>(_ => state.Set(hovered: false, pressed: false));
-            element.RegisterCallback<PointerDownEvent>(_ => state.Set(pressed: true), TrickleDown.TrickleDown);
+            element.RegisterCallback<PointerDownEvent>(
+                _ =>
+                {
+                    state.Set(pressed: true);
+                    SoundDirector.Play(element.enabledInHierarchy ? Sound.Click : Sound.Refusal);
+                },
+                TrickleDown.TrickleDown);
             element.RegisterCallback<PointerUpEvent>(_ => state.Set(pressed: false), TrickleDown.TrickleDown);
             element.RegisterCallback<AttachToPanelEvent>(_ => state.Paint());
             element.schedule.Execute(state.Watch).Every(100);

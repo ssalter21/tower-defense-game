@@ -156,6 +156,8 @@ namespace View
         private float _started;
         private bool _known;
 
+        public Sound Ticks { get; set; }
+
         public CountUp(Label label, Func<int, string> format)
         {
             _label = label;
@@ -301,7 +303,13 @@ namespace View
 
             float t = Mathf.Clamp01((Time.unscaledTime - _started) / seconds);
             float eased = 1f - (1f - t) * (1f - t) * (1f - t);
+            int was = _shown;
             _shown = Mathf.RoundToInt(Mathf.Lerp(_from, _target, eased));
+
+            if (_shown != was && Ticks != Sound.None)
+            {
+                SoundDirector.Play(Ticks);
+            }
             _ticker.text = _format(_shown);
             _ticker.style.color = Tint(rest);
             Place();

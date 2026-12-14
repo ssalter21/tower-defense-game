@@ -46,6 +46,8 @@ namespace View
 
         private bool _shown;
 
+        private bool _everyoneIn;
+
         public Label Title { get; private set; }
 
         public Label Done { get; private set; }
@@ -109,6 +111,14 @@ namespace View
 
             LobbySession lobby = _loop.Lobby;
             LobbyBarrier barrier = lobby.Barrier;
+            bool everyoneIn = lobby.Step == LobbyStep.Settling || lobby.Step == LobbyStep.Ready;
+
+            if (everyoneIn && !_everyoneIn)
+            {
+                SoundDirector.Play(Sound.EveryoneIn);
+            }
+
+            _everyoneIn = everyoneIn;
 
             Title.text = lobby.Step == LobbyStep.Stopped ? StoppedTitle
                 : lobby.Step == LobbyStep.Settling || lobby.Step == LobbyStep.Ready ? PlayingTitle
@@ -298,7 +308,7 @@ namespace View
             Joining.style.marginTop = ChromeTheme.Space.L;
             Problem = AddLine(_card, "Problem", TextRole.Body);
             Problem.style.color = ChromeTheme.Palette.Danger;
-            Folder = AddLine(_card, "Folder", TextRole.Small);
+            Folder = AddLine(_card, "Folder", TextRole.Body);
             Folder.style.color = ChromeTheme.Palette.TextDim;
             Folder.style.marginTop = ChromeTheme.Space.XL;
 

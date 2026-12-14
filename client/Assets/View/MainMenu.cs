@@ -8,6 +8,8 @@ namespace View
     [DisallowMultipleComponent]
     public sealed class MainMenu : MonoBehaviour
     {
+        public const string Title = "Tower Defense";
+
         public const string StartLabel = "Play solo";
 
         public const string LobbyLabel = "Play in a lobby";
@@ -234,7 +236,7 @@ namespace View
             QuitButton = AddButton(sheet, "Quit", QuitLabel, Quit, ButtonRole.Secondary);
             QuitButton.style.marginBottom = 0f;
 
-            Label mark = Unsigned.Quiet(Application.productName + ", " + StartLabel + ", " + LobbyLabel + ", " + ResumeLabel + ", " + SettingsLabel + ", " + QuitLabel);
+            Label mark = Unsigned.Quiet(Title + ", " + StartLabel + ", " + LobbyLabel + ", " + ResumeLabel + ", " + SettingsLabel + ", " + QuitLabel);
             mark.style.width = ChromeTheme.Size.Sheet;
             ChromeTheme.OverScene(mark);
             _column.Add(mark);
@@ -251,7 +253,7 @@ namespace View
             heading.style.alignItems = Align.Center;
             heading.style.marginBottom = ChromeTheme.Space.XXL;
 
-            TitleText = ChromeTheme.Label(ChromeTheme.Caps(Application.productName), TextRole.Display, "Title");
+            TitleText = ChromeTheme.Label(ChromeTheme.Caps(Title), TextRole.Display, "Title");
             TitleText.style.paddingLeft = ChromeTheme.Type.DisplayTracking;
             ChromeTheme.OverScene(TitleText);
             heading.Add(TitleText);
