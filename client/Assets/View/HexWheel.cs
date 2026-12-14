@@ -18,57 +18,43 @@ namespace View
 
         private const float PanelSortingOrder = 3.5f;
 
-        public const float HubRadius = 44f;
+        public const float HubRadius = 46f;
 
-        public const float LabelWidth = 124f;
+        public const float LabelWidth = 112f;
 
-        public const float MinimumLabelRadius = 104f;
+        public const float MinimumLabelRadius = 132f;
 
-        public const float RootRingBeyondLabel = 52f;
+        public const float RootRingBeyondLabel = 70f;
 
         public const float LadderRingDepth = 96f;
 
         public const float EdgeMargin = 12f;
 
+        public const float HoverLift = 6f;
+
         public const float OpenSeconds = 0.14f;
 
         private const float ClosedScale = 0.86f;
 
-        private const float GapDegrees = 1.2f;
-
-        private const float GapRadius = 3f;
-
         private const float TopDegrees = -90f;
 
-        private const float DigitBeyondHub = 16f;
+        private const float DigitBeyondHub = 20f;
+
+        private const float HubRing = 6f;
 
         private const float AnchorDotRadius = 7f;
 
-        private const int NameSize = 18;
-
-        private const int PriceSize = 15;
-
-        private const int DigitSize = 13;
-
-        private const float OpaqueFill = 0.92f;
-
         private const float SeeThroughFill = 0.4f;
 
-        private static readonly Color QuietColor = new Color(0.68f, 0.72f, 0.78f, 1f);
+        private const float ReachFill = 0.14f;
 
-        private static readonly Color UnaffordableColor = new Color(0.93f, 0.42f, 0.38f, 1f);
+        private const float RouteReachFill = 0.42f;
 
-        private static readonly Color SentColor = new Color(0.45f, 0.68f, 0.85f, 1f);
+        private const float ReachOverWheel = 0.4f;
 
-        private static readonly Color EdgeColor = new Color(0.06f, 0.07f, 0.09f, 1f);
+        private const float GlowWidth = 7f;
 
-        private static readonly Color CoveredColor = new Color(1f, 0.86f, 0.35f, 1f);
-
-        private static readonly Color HoverColor = new Color(0.34f, 0.41f, 0.52f, 1f);
-
-        private static readonly Color DisabledFillColor = new Color(0.12f, 0.13f, 0.16f, 1f);
-
-        private static readonly Color DisabledWordColor = new Color(0.52f, 0.55f, 0.6f, 1f);
+        private const float StarSize = 30f;
 
         private readonly List<HexWheelWedge> _wedges = new List<HexWheelWedge>();
 
@@ -76,7 +62,19 @@ namespace View
 
         private readonly List<Vector2> _labelAt = new List<Vector2>();
 
+        private readonly Dictionary<int, VisualElement> _rootLabels = new Dictionary<int, VisualElement>();
+
         private readonly List<Vector2[]> _covered = new List<Vector2[]>();
+
+        private readonly List<Hex> _reach = new List<Hex>();
+
+        private readonly HashSet<Hex> _reached = new HashSet<Hex>();
+
+        private readonly HashSet<Hex> _route = new HashSet<Hex>();
+
+        private readonly List<Vector2[]> _reachCorners = new List<Vector2[]>();
+
+        private static int[] _edgeOfDirection;
 
         private Camera _camera;
 
@@ -85,6 +83,8 @@ namespace View
         private PanelSettings _panel;
 
         private VisualElement _face;
+
+        private HexWheelReadout _readout;
 
         private bool _showsCovered;
 
@@ -113,6 +113,10 @@ namespace View
         public IReadOnlyList<VisualElement> Labels => _labels;
 
         public int CoveredCount => _covered.Count;
+
+        public IReadOnlyList<Hex> Reach => _reach;
+
+        public VisualElement Readout => _readout.Card;
 
         public float OuterRadius => OuterRadiusOf(_wedges);
 
@@ -176,6 +180,8 @@ namespace View
             _wedges.Clear();
             _wedges.AddRange(wedges);
 
+            ClearReach();
+            _readout.Hide();
             DrawLabels();
             Follow();
             Animate();
@@ -188,7 +194,10 @@ namespace View
             _wedges.Clear();
             _labels.Clear();
             _labelAt.Clear();
+            _rootLabels.Clear();
             _covered.Clear();
+            ClearReach();
+            _readout.Hide();
             _face.Clear();
             _face.style.display = DisplayStyle.None;
         }
@@ -209,7 +218,24 @@ namespace View
                 return;
             }
 
+            Lift(Hovered, false);
             Hovered = hovered;
+            Lift(Hovered, true);
+
+            HexWheelWedge wedge = hovered == Outside ? null : _wedges[hovered];
+
+            FindReach(wedge);
+
+            if (wedge == null)
+            {
+                _readout.Hide();
+            }
+            else
+            {
+                _readout.Show(wedge);
+            }
+
+            Follow();
             _face.MarkDirtyRepaint();
         }
 
@@ -297,6 +323,8 @@ namespace View
             }
 
             FindCovered();
+            CornersOfReach();
+            PlaceReadout();
             _face.MarkDirtyRepaint();
         }
 
@@ -324,13 +352,23 @@ namespace View
             _face.style.opacity = eased;
             _face.style.transformOrigin = new TransformOrigin(Centre.x, Centre.y, 0f);
             _face.style.scale = new Scale(new Vector3(scale, scale, 1f));
+            _readout.Card.style.opacity = eased;
+        }
+
+        private Rect Area()
+        {
+            Rect area = Document.rootVisualElement.panel.visualTree.layout;
+
+            return float.IsNaN(area.width) || float.IsNaN(area.height) || area.width <= 0f || area.height <= 0f
+                ? Rect.zero
+                : area;
         }
 
         private Vector2 Clamped(Vector2 point)
         {
-            Rect area = Document.rootVisualElement.panel.visualTree.layout;
+            Rect area = Area();
 
-            if (float.IsNaN(area.width) || float.IsNaN(area.height) || area.width <= 0f || area.height <= 0f)
+            if (area.width <= 0f)
             {
                 return point;
             }
@@ -340,6 +378,18 @@ namespace View
             return new Vector2(
                 Fit(point.x, reach, area.width - reach),
                 Fit(point.y, _top + reach, area.height - _bottom - reach));
+        }
+
+        private void PlaceReadout()
+        {
+            Rect area = Area();
+
+            if (area.width <= 0f)
+            {
+                return;
+            }
+
+            _readout.Place(Centre, OuterRadius + HoverLift, area, _top, _bottom, EdgeMargin);
         }
 
         private static float Fit(float value, float lowest, float highest) =>
@@ -366,6 +416,14 @@ namespace View
             _face.generateVisualContent += Draw;
 
             document.rootVisualElement.Add(_face);
+
+            _readout = new HexWheelReadout();
+            document.rootVisualElement.Add(_readout.Card);
+
+            foreach (Hex step in map.Route)
+            {
+                _route.Add(step);
+            }
         }
 
         private Vector2 ToPanel(Vector3 world) =>
@@ -376,6 +434,7 @@ namespace View
             _face.Clear();
             _labels.Clear();
             _labelAt.Clear();
+            _rootLabels.Clear();
 
             int count = _wedges.Count;
 
@@ -393,7 +452,14 @@ namespace View
                 float degrees = TopDegrees + (index * span);
                 HexWheelWedge wedge = _wedges[index];
 
-                AddLabel(wedge, Polar(degrees, rootLabel));
+                if (wedge.Undesigned)
+                {
+                    AddStar(Polar(degrees, rootLabel));
+                }
+                else
+                {
+                    _rootLabels[index] = AddLabel(wedge, Polar(degrees, rootLabel));
+                }
 
                 if (index < ShortcutCount && !wedge.Undesigned)
                 {
@@ -408,42 +474,103 @@ namespace View
             }
         }
 
-        private void AddLabel(HexWheelWedge wedge, Vector2 offset)
+        private VisualElement AddLabel(HexWheelWedge wedge, Vector2 offset)
         {
             if (string.IsNullOrEmpty(wedge.Word))
             {
-                return;
+                return null;
             }
 
             VisualElement label = Placed("Wedge " + wedge.Word, LabelWidth);
+            label.style.transformOrigin = new TransformOrigin(Length.Percent(50f), Length.Percent(50f), 0f);
+            ChromeMotion.Transitions(label, ChromeTheme.Motion.Fast, "scale");
 
-            Label name = Line("Name", wedge.Word, NameSize);
-            name.style.color = wedge.Undesigned ? QuietColor : wedge.Takeable ? RuntimePanel.LabelColor : DisabledWordColor;
+            Color trim = wedge.Capstone ? ChromeTheme.Palette.Capstone : ChromeTheme.Palette.TrimQuiet;
+            VisualElement tile = HexWheelReadout.Tile(wedge.Type, ChromeTheme.Size.TileSmall, trim);
+
+            if (!wedge.Takeable)
+            {
+                tile.style.backgroundColor = ChromeTheme.Palette.Well;
+                VisualElement picture = tile.Q("Portrait");
+
+                if (picture != null)
+                {
+                    picture.style.unityBackgroundImageTintColor = ChromeTheme.Fade(ChromeTheme.Palette.TextDim, 0.7f);
+                }
+            }
+
+            label.Add(tile);
+
+            Label name = ChromeTheme.Label(wedge.Word, TextRole.Small, "Name");
+            name.style.color = wedge.Takeable ? ChromeTheme.Palette.Text : ChromeTheme.Palette.TextDim;
+            name.style.unityFontStyleAndWeight = FontStyle.Bold;
+            name.style.marginTop = ChromeTheme.Space.XS;
+            Centred(name);
+            ChromeTheme.OverScene(name);
             label.Add(name);
 
             if (!string.IsNullOrEmpty(wedge.Price))
             {
-                Label price = Line("Price", wedge.Price, PriceSize);
-                price.style.color = wedge.Refused ? UnaffordableColor : QuietColor;
+                Label price = ChromeTheme.Label(wedge.Price, TextRole.Small, "Price");
+                price.style.color = PriceColour(wedge);
+                Centred(price);
+                ChromeTheme.OverScene(price);
                 label.Add(price);
             }
 
             _face.Add(label);
             _labels.Add(label);
             _labelAt.Add(offset);
+
+            return label;
+        }
+
+        private static Color PriceColour(HexWheelWedge wedge) =>
+            wedge.Refused ? ChromeTheme.Palette.Danger
+            : !wedge.Takeable ? ChromeTheme.Palette.TextDim
+            : wedge.Capstone ? ChromeTheme.Palette.Capstone
+            : wedge.Sent ? ChromeTheme.Palette.Mine
+            : ChromeTheme.Palette.Gold;
+
+        private void AddStar(Vector2 offset)
+        {
+            VisualElement star = Placed("Capstone place", StarSize);
+            star.Add(ChromeIcons.Of(IconKind.Capstone, StarSize, ChromeTheme.Fade(ChromeTheme.Palette.Capstone, 0.6f)));
+
+            _face.Add(star);
+            _labels.Add(star);
+            _labelAt.Add(offset);
         }
 
         private void AddDigit(int index, bool takeable, Vector2 offset)
         {
-            VisualElement digit = Placed("Key " + (index + 1).ToString(CultureInfo.InvariantCulture), DigitSize * 2f);
+            string digit = (index + 1).ToString(CultureInfo.InvariantCulture);
+            VisualElement placed = Placed("Key " + digit, ChromeTheme.Size.Badge);
 
-            Label key = Line("Key", (index + 1).ToString(CultureInfo.InvariantCulture), DigitSize);
-            key.style.color = takeable ? QuietColor : DisabledWordColor;
-            digit.Add(key);
+            Label key = ChromeTheme.Badge(digit, ChromeTheme.Palette.Well, takeable ? ChromeTheme.Palette.TextMuted : ChromeTheme.Palette.TextDim, "Key");
+            ChromeTheme.Outline(key, ChromeTheme.Palette.TrimQuiet);
+            placed.Add(key);
 
-            _face.Add(digit);
-            _labels.Add(digit);
+            _face.Add(placed);
+            _labels.Add(placed);
             _labelAt.Add(offset);
+        }
+
+        private void Lift(int index, bool lifted)
+        {
+            if (index < 0 || !_rootLabels.TryGetValue(index, out VisualElement label) || label == null)
+            {
+                return;
+            }
+
+            float scale = lifted ? ChromeTheme.Motion.HoverScale : 1f;
+            label.style.scale = new Scale(new Vector3(scale, scale, 1f));
+        }
+
+        private static void Centred(Label line)
+        {
+            line.style.unityTextAlign = TextAnchor.MiddleCenter;
+            line.style.whiteSpace = WhiteSpace.Normal;
         }
 
         private static VisualElement Placed(string name, float width)
@@ -459,28 +586,97 @@ namespace View
             return placed;
         }
 
-        private static Label Line(string name, string text, int size)
-        {
-            var line = new Label { name = name, text = text, pickingMode = PickingMode.Ignore };
-
-            line.style.fontSize = size;
-            line.style.unityTextAlign = TextAnchor.MiddleCenter;
-            line.style.whiteSpace = WhiteSpace.Normal;
-            line.style.marginLeft = 0f;
-            line.style.marginRight = 0f;
-            line.style.marginTop = 0f;
-            line.style.marginBottom = 0f;
-            line.style.paddingTop = 0f;
-            line.style.paddingBottom = 0f;
-
-            return line;
-        }
-
         private static Vector2 Polar(float degrees, float radius)
         {
             float radians = degrees * Mathf.Deg2Rad;
 
             return new Vector2(Mathf.Cos(radians) * radius, Mathf.Sin(radians) * radius);
+        }
+
+        private void ClearReach()
+        {
+            _reach.Clear();
+            _reached.Clear();
+            _reachCorners.Clear();
+        }
+
+        private void FindReach(HexWheelWedge wedge)
+        {
+            ClearReach();
+
+            if (wedge == null || wedge.Undesigned || wedge.Type.RangeMilliHex <= 0)
+            {
+                return;
+            }
+
+            Hex from = Hex.FromOddRowOffset(Column, Row);
+            int fromLevel = _map.LevelAt(Column, Row);
+
+            for (int row = 0; row < _map.Height; row++)
+            {
+                for (int column = 0; column < _map.Width; column++)
+                {
+                    Hex cell = Hex.FromOddRowOffset(column, row);
+
+                    if (Sim.Reach.Shoots(from, fromLevel, wedge.Type.RangeMilliHex, cell, _map.LevelAt(column, row)))
+                    {
+                        _reach.Add(cell);
+                        _reached.Add(cell);
+                    }
+                }
+            }
+        }
+
+        private void CornersOfReach()
+        {
+            _reachCorners.Clear();
+
+            foreach (Hex cell in _reach)
+            {
+                Vector3 middle = HexGeometry.ToWorld(cell, _map.LevelAt(cell));
+                var corners = new Vector2[6];
+
+                for (int corner = 0; corner < corners.Length; corner++)
+                {
+                    corners[corner] = ToPanel(middle + HexGeometry.Corner(corner));
+                }
+
+                _reachCorners.Add(corners);
+            }
+        }
+
+        private static int[] EdgeOfDirection()
+        {
+            if (_edgeOfDirection != null)
+            {
+                return _edgeOfDirection;
+            }
+
+            var edges = new int[Hex.DirectionCount];
+            var origin = new Hex(0, 0);
+            Vector3 middle = HexGeometry.ToWorld(origin);
+
+            for (int direction = 0; direction < Hex.DirectionCount; direction++)
+            {
+                Vector3 toward = HexGeometry.ToWorld(origin.Neighbour(direction)) - middle;
+                float best = float.MinValue;
+
+                for (int corner = 0; corner < 6; corner++)
+                {
+                    Vector3 edge = HexGeometry.Corner(corner) + HexGeometry.Corner((corner + 1) % 6);
+                    float along = (toward.x * edge.x) + (toward.z * edge.z);
+
+                    if (along > best)
+                    {
+                        best = along;
+                        edges[direction] = corner;
+                    }
+                }
+            }
+
+            _edgeOfDirection = edges;
+
+            return edges;
         }
 
         private void FindCovered()
@@ -532,44 +728,183 @@ namespace View
             }
 
             Painter2D painter = context.painter2D;
-            float fill = _showsCovered ? SeeThroughFill : OpaqueFill;
             float span = 360f / count;
             float rootOuter = RootOuterRadius(count);
+            float outer = OuterRadius;
+
+            DrawReachFill(painter);
+            DrawReachEdge(painter, 1f);
+            DrawShadow(painter, outer);
 
             for (int index = 0; index < count; index++)
             {
-                float from = TopDegrees + (index * span) - (span * 0.5f) + GapDegrees;
-                float to = from + span - (2f * GapDegrees);
-                HexWheelWedge wedge = _wedges[index];
-                bool hovered = index == Hovered && wedge.Takeable;
-
-                Wedge(painter, HubRadius, rootOuter, from, to, wedge, fill, hovered);
-
-                for (int ring = 0; ring < wedge.Outward.Count; ring++)
+                if (index != Hovered)
                 {
-                    float inner = rootOuter + (ring * LadderRingDepth) + GapRadius;
-                    Wedge(painter, inner, inner + LadderRingDepth - GapRadius, from, to, wedge.Outward[ring], fill, false);
+                    DrawSpoke(painter, index, span, rootOuter, false);
                 }
             }
 
+            DrawRims(painter, span, rootOuter, outer);
+
+            if (Hovered >= 0)
+            {
+                DrawSpoke(painter, Hovered, span, rootOuter, true);
+            }
+
+            DrawReachEdge(painter, ReachOverWheel);
             DrawAnchor(painter);
 
-            painter.strokeColor = CoveredColor;
+            painter.strokeColor = ChromeTheme.Palette.Gold;
             painter.lineWidth = 2.5f;
 
             foreach (Vector2[] corners in _covered)
             {
-                painter.BeginPath();
-                painter.MoveTo(corners[0]);
-
-                for (int corner = 1; corner < corners.Length; corner++)
-                {
-                    painter.LineTo(corners[corner]);
-                }
-
-                painter.ClosePath();
+                Outline(painter, corners);
                 painter.Stroke();
             }
+        }
+
+        private void DrawSpoke(Painter2D painter, int index, float span, float rootOuter, bool hovered)
+        {
+            float from = TopDegrees + (index * span) - (span * 0.5f);
+            float to = from + span;
+            HexWheelWedge wedge = _wedges[index];
+            float lift = hovered ? HoverLift : 0f;
+
+            Wedge(painter, HubRadius, rootOuter + lift, from, to, wedge, hovered);
+
+            for (int ring = 0; ring < wedge.Outward.Count; ring++)
+            {
+                float inner = rootOuter + (ring * LadderRingDepth);
+                Wedge(painter, inner, inner + LadderRingDepth, from, to, wedge.Outward[ring], false);
+            }
+        }
+
+        private void DrawShadow(Painter2D painter, float outer)
+        {
+            int steps = ChromeTheme.Shadow.Steps;
+            Vector2 drop = Centre + new Vector2(0f, ChromeTheme.Space.XS);
+
+            for (int step = steps; step >= 1; step--)
+            {
+                float grow = ChromeTheme.Shadow.Spread * step / steps;
+                painter.fillColor = ChromeTheme.Fade(ChromeTheme.Palette.Shadow, ChromeTheme.Palette.Shadow.a / (steps * 1.4f));
+                painter.BeginPath();
+                painter.MoveTo(drop + new Vector2(outer + grow, 0f));
+                painter.Arc(drop, outer + grow, Angle.Degrees(0f), Angle.Degrees(360f));
+                painter.ClosePath();
+                painter.MoveTo(drop + new Vector2(outer, 0f));
+                painter.Arc(drop, outer, Angle.Degrees(360f), Angle.Degrees(0f), ArcDirection.CounterClockwise);
+                painter.ClosePath();
+                painter.Fill(FillRule.OddEven);
+            }
+        }
+
+        private void DrawRims(Painter2D painter, float span, float rootOuter, float outer)
+        {
+            painter.strokeColor = ChromeTheme.Palette.Trim;
+            painter.lineWidth = ChromeTheme.Border.Hairline * 1.5f;
+
+            for (int index = 0; index < _wedges.Count && _wedges.Count > 1; index++)
+            {
+                float degrees = TopDegrees + (index * span) - (span * 0.5f);
+                painter.BeginPath();
+                painter.MoveTo(Centre + Polar(degrees, HubRadius));
+                painter.LineTo(Centre + Polar(degrees, outer));
+                painter.Stroke();
+            }
+
+            painter.lineWidth = ChromeTheme.Border.Strong;
+            Circle(painter, Centre, outer);
+            painter.Stroke();
+
+            if (outer > rootOuter)
+            {
+                painter.strokeColor = ChromeTheme.Palette.TrimQuiet;
+                painter.lineWidth = ChromeTheme.Border.Hairline;
+                Circle(painter, Centre, rootOuter);
+                painter.Stroke();
+            }
+
+            painter.strokeColor = ChromeTheme.Palette.InkSolid;
+            painter.lineWidth = HubRing;
+            Circle(painter, Centre, HubRadius - (HubRing * 0.5f));
+            painter.Stroke();
+
+            painter.strokeColor = ChromeTheme.Palette.Trim;
+            painter.lineWidth = ChromeTheme.Border.Strong;
+            Circle(painter, Centre, HubRadius - HubRing);
+            painter.Stroke();
+            Circle(painter, Centre, HubRadius);
+            painter.Stroke();
+        }
+
+        private void DrawReachFill(Painter2D painter)
+        {
+            for (int index = 0; index < _reach.Count; index++)
+            {
+                painter.fillColor = ChromeTheme.Fade(ChromeTheme.Palette.Mine, _route.Contains(_reach[index]) ? RouteReachFill : ReachFill);
+                Outline(painter, _reachCorners[index]);
+                painter.Fill();
+            }
+        }
+
+        private void DrawReachEdge(Painter2D painter, float strength)
+        {
+            if (_reach.Count == 0)
+            {
+                return;
+            }
+
+            int[] edges = EdgeOfDirection();
+
+            for (int pass = 0; pass < 2; pass++)
+            {
+                Color line = pass == 0 ? ChromeTheme.Palette.InkSolid : ChromeTheme.Palette.Mine;
+                painter.strokeColor = ChromeTheme.Fade(line, strength);
+                painter.lineWidth = pass == 0 ? 5f : 2.5f;
+                painter.lineCap = LineCap.Round;
+                painter.BeginPath();
+
+                for (int index = 0; index < _reach.Count; index++)
+                {
+                    Vector2[] corners = _reachCorners[index];
+
+                    for (int direction = 0; direction < Hex.DirectionCount; direction++)
+                    {
+                        if (_reached.Contains(_reach[index].Neighbour(direction)))
+                        {
+                            continue;
+                        }
+
+                        int corner = edges[direction];
+                        painter.MoveTo(corners[corner]);
+                        painter.LineTo(corners[(corner + 1) % 6]);
+                    }
+                }
+
+                painter.Stroke();
+            }
+        }
+
+        private static void Outline(Painter2D painter, Vector2[] corners)
+        {
+            painter.BeginPath();
+            painter.MoveTo(corners[0]);
+
+            for (int corner = 1; corner < corners.Length; corner++)
+            {
+                painter.LineTo(corners[corner]);
+            }
+
+            painter.ClosePath();
+        }
+
+        private static void Circle(Painter2D painter, Vector2 centre, float radius)
+        {
+            painter.BeginPath();
+            painter.Arc(centre, radius, Angle.Degrees(0f), Angle.Degrees(360f));
+            painter.ClosePath();
         }
 
         private void DrawAnchor(Painter2D painter)
@@ -581,44 +916,115 @@ namespace View
                 return;
             }
 
-            painter.strokeColor = CoveredColor;
+            painter.strokeColor = ChromeTheme.Palette.InkSolid;
+            painter.lineWidth = 5f;
+            painter.BeginPath();
+            painter.MoveTo(Centre + (away.normalized * HubRadius));
+            painter.LineTo(Anchor);
+            painter.Stroke();
+
+            painter.strokeColor = ChromeTheme.Palette.Gold;
             painter.lineWidth = 2f;
             painter.BeginPath();
             painter.MoveTo(Centre + (away.normalized * HubRadius));
             painter.LineTo(Anchor);
             painter.Stroke();
 
-            painter.fillColor = CoveredColor;
-            painter.strokeColor = EdgeColor;
+            painter.fillColor = ChromeTheme.Palette.Gold;
+            painter.strokeColor = ChromeTheme.Palette.InkSolid;
             painter.lineWidth = 2f;
-            painter.BeginPath();
-            painter.Arc(Anchor, AnchorDotRadius, Angle.Degrees(0f), Angle.Degrees(360f));
-            painter.ClosePath();
+            Circle(painter, Anchor, AnchorDotRadius);
             painter.Fill();
             painter.Stroke();
         }
 
-        private void Wedge(
-            Painter2D painter, float inner, float outer, float from, float to, HexWheelWedge wedge, float fill, bool hovered)
+        private static Color FillOf(HexWheelWedge wedge, bool hovered)
         {
+            if (wedge.Undesigned)
+            {
+                return ChromeTheme.Palette.InkSolid;
+            }
+
+            if (!wedge.Takeable)
+            {
+                return hovered ? ChromeTheme.Palette.Control : ChromeTheme.Palette.InkSolid;
+            }
+
+            if (hovered)
+            {
+                return ChromeTheme.Palette.ControlHover;
+            }
+
+            return wedge.Capstone ? ChromeTheme.Palette.CapstoneDeep
+                : wedge.Sent ? ChromeTheme.Palette.MineDeep
+                : ChromeTheme.Palette.Raised;
+        }
+
+        private void Wedge(Painter2D painter, float inner, float outer, float from, float to, HexWheelWedge wedge, bool hovered)
+        {
+            Color fill = FillOf(wedge, hovered);
+
+            if (_showsCovered)
+            {
+                fill.a *= SeeThroughFill;
+            }
+
+            Sector(painter, inner, outer, from, to);
+            painter.fillColor = fill;
+            painter.Fill(FillRule.OddEven);
+
+            if (wedge.Capstone)
+            {
+                Color violet = wedge.Takeable || wedge.Undesigned
+                    ? ChromeTheme.Palette.Capstone
+                    : ChromeTheme.Fade(ChromeTheme.Palette.Capstone, 0.55f);
+                float inset = GlowWidth * 0.5f;
+
+                painter.strokeColor = ChromeTheme.Fade(violet, 0.3f);
+                painter.lineWidth = GlowWidth;
+                float turn = Whole(from, to) ? 0f : Degrees(inset, outer);
+                Sector(painter, inner + inset, outer - inset, from + turn, to - turn);
+                painter.Stroke();
+
+                painter.strokeColor = violet;
+                painter.lineWidth = ChromeTheme.Border.Strong;
+                painter.BeginPath();
+                painter.Arc(Centre, outer - 1f, Angle.Degrees(from), Angle.Degrees(to), ArcDirection.Clockwise);
+                painter.Stroke();
+            }
+
+            if (hovered)
+            {
+                painter.strokeColor = ChromeTheme.Palette.Gold;
+                painter.lineWidth = ChromeTheme.Border.Strong;
+                Sector(painter, inner, outer, from, to);
+                painter.Stroke();
+            }
+        }
+
+        private static float Degrees(float length, float radius) => radius <= 0f ? 0f : length / radius * Mathf.Rad2Deg;
+
+        private static bool Whole(float from, float to) => to - from >= 359.9f;
+
+        private void Sector(Painter2D painter, float inner, float outer, float from, float to)
+        {
+            if (Whole(from, to))
+            {
+                painter.BeginPath();
+                painter.MoveTo(Centre + new Vector2(outer, 0f));
+                painter.Arc(Centre, outer, Angle.Degrees(0f), Angle.Degrees(360f));
+                painter.ClosePath();
+                painter.MoveTo(Centre + new Vector2(inner, 0f));
+                painter.Arc(Centre, inner, Angle.Degrees(360f), Angle.Degrees(0f), ArcDirection.CounterClockwise);
+                painter.ClosePath();
+
+                return;
+            }
+
             painter.BeginPath();
             painter.Arc(Centre, outer, Angle.Degrees(from), Angle.Degrees(to), ArcDirection.Clockwise);
             painter.Arc(Centre, inner, Angle.Degrees(to), Angle.Degrees(from), ArcDirection.CounterClockwise);
             painter.ClosePath();
-
-            if (!wedge.Undesigned)
-            {
-                Color colour = !wedge.Takeable
-                    ? DisabledFillColor
-                    : hovered ? HoverColor : wedge.Sent ? SentColor : RuntimePanel.ControlColor;
-                colour.a = fill;
-                painter.fillColor = colour;
-                painter.Fill();
-            }
-
-            painter.strokeColor = wedge.Undesigned || hovered ? RuntimePanel.LabelColor : EdgeColor;
-            painter.lineWidth = wedge.Undesigned ? 3f : hovered ? 2f : 1.5f;
-            painter.Stroke();
         }
     }
 }

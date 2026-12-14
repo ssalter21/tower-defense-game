@@ -136,6 +136,9 @@ namespace View
             public const float Handle = 20f;
             public const float Underline = 3f;
             public const float Divider = 36f;
+            public const float TileSmall = 40f;
+            public const float PortraitLarge = 80f;
+            public const float Readout = 320f;
         }
 
         public static Color Hex(int rgb, float alpha = 1f) =>
