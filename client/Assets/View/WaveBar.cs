@@ -77,7 +77,6 @@ namespace View
 
         private const float StripHeight = CardHeight + ScrollerAllowance;
 
-        /// <summary>How far up the screen the wave tray reaches, its inset included.</summary>
         public const float BarHeight = ChromeTheme.Size.Inset + ChromeTheme.Space.S + StripHeight + ChromeTheme.Space.XS;
 
         private const float EmptyBoxWidth = ChromeTheme.Size.Portrait + ChromeTheme.Space.L;
@@ -110,6 +109,10 @@ namespace View
         private VisualElement _row;
 
         private ScrollView _scroller;
+
+        private VisualElement _fadeStart;
+
+        private VisualElement _fadeEnd;
 
         private VisualElement _list;
 
@@ -474,6 +477,7 @@ namespace View
 
             _scroller = Strip();
             tray.Add(_scroller);
+            AddFades();
             tray.Add(Summary());
             tray.Add(Marked());
 
@@ -537,6 +541,61 @@ namespace View
             Slim(scroller.horizontalScroller);
 
             return scroller;
+        }
+
+        private void AddFades()
+        {
+            var fades = new VisualElement { name = "Fades", pickingMode = PickingMode.Ignore };
+            fades.style.position = Position.Absolute;
+            fades.style.left = 0f;
+            fades.style.right = 0f;
+            fades.style.top = 0f;
+            fades.style.height = CardHeight;
+            _scroller.hierarchy.Add(fades);
+
+            _fadeStart = ChromeTheme.EdgeFade("FadeStart", true, ChromeTheme.Palette.InkSolid);
+            _fadeEnd = ChromeTheme.EdgeFade("FadeEnd", false, ChromeTheme.Palette.InkSolid);
+            fades.Add(_fadeStart);
+            fades.Add(_fadeEnd);
+            _fadeStart.Add(Cue(true));
+            _fadeEnd.Add(Cue(false));
+
+            _scroller.horizontalScroller.valueChanged += _ => FollowFades();
+            _scroller.horizontalScroller.slider.RegisterCallback<ChangeEvent<float>>(_ => FollowFades());
+            _scroller.RegisterCallback<GeometryChangedEvent>(_ => FollowFades());
+            _scroller.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => FollowFades());
+            FollowFades();
+        }
+
+        private static VisualElement Cue(bool start)
+        {
+            ChromeIcon arrow = ChromeIcons.Of(IconKind.Arrow, ChromeTheme.Size.IconLarge, ChromeTheme.Palette.Gold);
+            arrow.pickingMode = PickingMode.Ignore;
+            arrow.style.position = Position.Absolute;
+            arrow.style.top = Length.Percent(50f);
+            arrow.style.marginTop = -ChromeTheme.Size.IconLarge * 0.5f;
+
+            if (start)
+            {
+                arrow.style.left = 0f;
+                arrow.style.rotate = new Rotate(180f);
+            }
+            else
+            {
+                arrow.style.right = 0f;
+            }
+
+            return arrow;
+        }
+
+        private void FollowFades()
+        {
+            float overflow = _scroller.contentContainer.layout.width - _scroller.contentViewport.layout.width;
+            float offset = _scroller.scrollOffset.x;
+            bool scrolls = overflow > 1f;
+
+            _fadeStart.style.display = scrolls && offset > 1f ? DisplayStyle.Flex : DisplayStyle.None;
+            _fadeEnd.style.display = scrolls && offset < overflow - 1f ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private static void Slim(Scroller scroller)
