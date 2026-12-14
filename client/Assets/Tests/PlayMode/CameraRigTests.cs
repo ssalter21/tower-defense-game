@@ -461,7 +461,8 @@ namespace Tests.PlayMode
 
             float relief = (Levels(root.Map) * HexGeometry.LevelStep)
                 + DressingSettings.Default.RimDrop
-                + HexGeometry.TileBody;
+                + WaterLook.BelowRim
+                + WaterLook.CliffBelowWater;
 
             foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(includeInactive: true))
             {

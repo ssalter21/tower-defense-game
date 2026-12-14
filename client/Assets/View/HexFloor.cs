@@ -286,6 +286,10 @@ namespace View
                 shades.Add(shade);
             }
 
+            Material cliff = ViewMaterials.Textured("Cliff", HexSkin.CliffPalette());
+            materials[HexSkin.CliffSubmesh] = cliff;
+            shades.Add(cliff);
+
             _shades = shades.ToArray();
 
             return materials;

@@ -1,6 +1,8 @@
+using System.Collections;
 using NUnit.Framework;
 using Sim;
 using UnityEngine;
+using UnityEngine.TestTools;
 using View;
 
 namespace Tests.PlayMode
@@ -28,7 +30,7 @@ namespace Tests.PlayMode
     public class HorizonTests : ViewTest
     {
         [Test]
-        public void TheLandSitsUnderTheLowestTileRatherThanThroughIt()
+        public void TheWaterSitsUnderTheLowestRimRatherThanThroughIt()
         {
             MatchRoot root = Built(out HexMap map);
             Horizon horizon = root.Horizon;
@@ -46,20 +48,21 @@ namespace Tests.PlayMode
             }
 
             Assert.That(
-                horizon.LandHeight,
+                horizon.WaterHeight,
                 Is.LessThan(lowest),
-                "The plain is at or above the lowest tile's face, so it cuts through the board.");
+                "The water is at or above the lowest tile's face, so it floods the board.");
 
-            // And not so far under that the board is a plate hanging over a
-            // gap. The rim drop is what decides this, and it is the number the
-            // cliff columns are stacked to as well -- the two have to agree or
-            // there is daylight under the edge of the world.
             DressingSettings dressing = DressingSettings.Default;
 
             Assert.That(
-                horizon.LandHeight,
-                Is.EqualTo(lowest - dressing.RimDrop).Within(0.001f),
-                "The plain is not at the depth the board's own rim falls to.");
+                horizon.WaterHeight,
+                Is.EqualTo(lowest - dressing.RimDrop - WaterLook.BelowRim).Within(0.001f),
+                "The water is not where the board's cliff meets it.");
+
+            Assert.That(
+                root.Floor.Skin.bounds.min.y,
+                Is.LessThan(horizon.WaterHeight - 1f),
+                "The cliff stops short of the water, so there is daylight under the edge of the world.");
         }
 
         [Test]
@@ -165,6 +168,40 @@ namespace Tests.PlayMode
 
             Assert.That(RenderSettings.fog, Is.False, "The haze outlived the horizon that raised it.");
             Assert.That(RenderSettings.skybox, Is.Null, "The sky outlived the horizon that raised it.");
+        }
+
+        [Test]
+        public void TheBoardStandsInWaterDrawnByTheWaterShader()
+        {
+            MatchRoot root = Built(out _);
+
+            Assert.That(root.Horizon.Water, Is.Not.Null, "The board stands in nothing.");
+            Assert.That(root.Horizon.Water.sharedMaterial.shader.name, Is.EqualTo(WaterLook.ShaderName));
+        }
+
+        [UnityTest]
+        public IEnumerator APinnedAmbientClockHoldsTheWaterStillAcrossFrames()
+        {
+            Built(out _);
+
+            try
+            {
+                AmbientClock.Pin(2.5f);
+                yield return null;
+                yield return null;
+
+                Assert.That(AmbientClock.Seconds, Is.EqualTo(2.5f), "A pinned capture's water moved.");
+
+                AmbientClock.Release();
+                yield return null;
+                yield return null;
+
+                Assert.That(AmbientClock.Seconds, Is.Not.EqualTo(2.5f), "The released water stands still.");
+            }
+            finally
+            {
+                AmbientClock.Release();
+            }
         }
 
         private MatchRoot Built(out HexMap map)

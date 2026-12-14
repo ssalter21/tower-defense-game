@@ -32,6 +32,8 @@ namespace View.Editor
 
         public static void Run()
         {
+            AmbientClock.Pin(0f);
+
             string root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
             string outDir = BatchArguments.Value(OutDirArgument) ?? Path.Combine(root, "docs", "frames", "board");
             int width = ParseInt(BatchArguments.Value(WidthArgument), 1600);

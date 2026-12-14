@@ -239,6 +239,8 @@ namespace View.Editor
 
         public static void Run()
         {
+            AmbientClock.Pin(0f);
+
             string outDir = BatchArguments.Value(DefaultOutDirArgument)
                 ?? Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "docs", "frames"));
 

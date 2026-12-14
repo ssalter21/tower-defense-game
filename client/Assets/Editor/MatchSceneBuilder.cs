@@ -39,8 +39,9 @@ namespace View.Editor
         /// <summary>Where the skybox material is written.</summary>
         public const string SkyMaterialPath = "Assets/Materials/Sky.mat";
 
-        /// <summary>Where the material for the plain around the board is written.</summary>
-        public const string LandMaterialPath = "Assets/Materials/Land.mat";
+        public const string WaterShaderPath = "Assets/Art/Environment/Water.shader";
+
+        public const string WaterMaterialPath = "Assets/Art/Environment/Water.mat";
 
         public const string LookProfilePath = "Assets/Settings/MatchLook.asset";
 
@@ -1558,12 +1559,16 @@ namespace View.Editor
         {
             Material road = WriteMaterial(RoadMaterialPath, "Road", SceneFraming.RoadColor);
             Material grass = WriteMaterial(GrassMaterialPath, "Grass", SceneFraming.GrassColor);
-            Material land = WriteMatte(LandMaterialPath, "Land", SceneFraming.LandColor);
+            Material water = WriteWater();
             Material sky = WriteSky();
             UnityEngine.Rendering.VolumeProfile look = WriteLook();
 
             UnityEngine.SceneManagement.Scene scene =
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = SceneFraming.SkyHazeColor;
 
             var root = new GameObject(SceneFraming.RootObjectName);
             var matchRoot = root.AddComponent<MatchRoot>();
@@ -1572,7 +1577,7 @@ namespace View.Editor
             serialized.FindProperty("roadMaterial").objectReferenceValue = road;
             serialized.FindProperty("grassMaterial").objectReferenceValue = grass;
             serialized.FindProperty("skyMaterial").objectReferenceValue = sky;
-            serialized.FindProperty("landMaterial").objectReferenceValue = land;
+            serialized.FindProperty("waterMaterial").objectReferenceValue = water;
             serialized.FindProperty("look").objectReferenceValue = look;
             WireArt(serialized);
             WireTiles(serialized);
@@ -1866,14 +1871,16 @@ namespace View.Editor
                 "No clip called '" + ClipBanks.NameIn(name) + "' in " + whereItLooked);
         }
 
-        /// <summary>
-        /// Writes one plain material, taking its colour from
-        /// <see cref="SceneFraming"/> rather than from an argument at the call
-        /// site, so the committed asset and the committed constant cannot
-        /// drift. An edit-mode test asserts they have not.
-        /// </summary>
-        private static Material WriteMatte(string path, string name, Color color) =>
-            Write(path, ViewMaterials.Matte(name, color));
+        public static Material WriteWater()
+        {
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>(WaterShaderPath)
+                ?? throw new IOException("No water shader at " + WaterShaderPath + ".");
+
+            var material = new Material(shader) { name = "Water" };
+            WaterLook.Paint(material, SkySettings.Default);
+
+            return Write(WaterMaterialPath, material);
+        }
 
         private static Material WriteMaterial(string path, string name, Color color) =>
             Write(path, ViewMaterials.Create(name, color));

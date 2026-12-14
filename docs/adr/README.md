@@ -84,6 +84,7 @@ These were extracted from the source comments when the project moved to a commen
 | [0065](0065-the-ground-is-one-skin-regenerated-from-the-map.md) | The ground is one skin regenerated from the map, and a level reads by a contour — **amended by #348: a level reads by its shade of green, and no line runs between two hexes** |
 | [0066](0066-the-match-is-graded-through-one-volume-written-from-code.md) | The match is graded through one volume, written from code and committed as an asset so the build keeps its shaders |
 | [0068](0068-an-animation-is-a-score-sampled-by-tick-and-the-release-frame-is-the-shot.md) | An animation is a score sampled by tick, and the release frame is the shot |
+| [0069](0069-ambient-scenery-runs-on-the-frame-clock-and-a-capture-pins-it.md) | Ambient scenery runs on the frame clock, and a capture pins it |
 
 ## Reporting
 

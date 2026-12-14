@@ -74,7 +74,19 @@ namespace Tests.EditMode
         {
             AssertColour(MatchSceneBuilder.RoadMaterialPath, SceneFraming.RoadColor);
             AssertColour(MatchSceneBuilder.GrassMaterialPath, SceneFraming.GrassColor);
-            AssertColour(MatchSceneBuilder.LandMaterialPath, SceneFraming.LandColor);
+        }
+
+        [Test]
+        public void TheCommittedWaterIsTheWaterShaderSoTheBuildKeepsIt()
+        {
+            var water = AssetDatabase.LoadAssetAtPath<Material>(MatchSceneBuilder.WaterMaterialPath);
+
+            Assert.That(water, Is.Not.Null, "Run tools/build-match-scene.ps1.");
+            Assert.That(water.shader.name, Is.EqualTo(WaterLook.ShaderName));
+            Assert.That(
+                Vector4.Distance(water.GetColor("_Deep"), WaterLook.Deep),
+                Is.LessThan(1e-4f),
+                "The committed water has drifted from WaterLook. Run tools/build-match-scene.ps1.");
         }
 
         /// <summary>
