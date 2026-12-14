@@ -36,7 +36,7 @@ These were extracted from the source comments when the project moved to a commen
 |---|---|
 | [0006](0006-snapshot-pulled-not-pushed.md) | The snapshot is pulled, not pushed |
 | [0007](0007-snapshot-is-the-only-view-input.md) | The snapshot is the only thing a view may draw game state from |
-| [0008](0008-match-events-are-decorative.md) | Match events are purely decorative |
+| [0008](0008-match-events-are-decorative.md) | Match events are purely decorative — **amended by #328: a seek replays the last 48 ticks with the decorations listening, so an effect alive after a seek is the one alive playing forward** |
 | [0016](0016-target-references-carry-no-position.md) | A target reference carries no position |
 | [0020](0020-hex-orientation-is-a-view-concern.md) | Hex orientation is a view concern |
 | [0023](0023-view-constants-are-never-simulation-inputs.md) | No constant in the view is a simulation input |
@@ -76,13 +76,14 @@ These were extracted from the source comments when the project moved to a commen
 | [0021](0021-two-snapshots-matched-by-id.md) | The view holds two snapshots and matches entities by id |
 | [0022](0022-draw-order-by-construction.md) | Draw order is by construction, not by sorting |
 | [0024](0024-art-is-serialized-references.md) | Art arrives as serialized references, not a runtime lookup |
-| [0026](0026-seeking-re-simulates-rather-than-caching.md) | Seeking re-simulates; there is no snapshot cache |
+| [0026](0026-seeking-re-simulates-rather-than-caching.md) | Seeking re-simulates; there is no snapshot cache — **amended by #328: the last 48 ticks of the re-run are heard** |
 | [0028](0028-generated-placeholder-art-marks-the-seam.md) | Placeholder geometry is generated in code, marking the art seam |
 | [0029](0029-exactly-one-match-root.md) | Exactly one match root in the scene |
 | [0053](0053-the-chrome-loads-one-settings-asset-for-its-text-data.md) | The chrome loads one settings asset, for its text data and nothing else |
 | [0064](0064-a-committed-frame-is-documentation-not-an-oracle.md) | A committed frame is documentation, not an oracle |
 | [0065](0065-the-ground-is-one-skin-regenerated-from-the-map.md) | The ground is one skin regenerated from the map, and a level reads by a contour — **amended by #348: a level reads by its shade of green, and no line runs between two hexes** |
 | [0066](0066-the-match-is-graded-through-one-volume-written-from-code.md) | The match is graded through one volume, written from code and committed as an asset so the build keeps its shaders |
+| [0068](0068-an-animation-is-a-score-sampled-by-tick-and-the-release-frame-is-the-shot.md) | An animation is a score sampled by tick, and the release frame is the shot |
 
 ## Reporting
 

@@ -260,12 +260,16 @@ custom character geometry. Showing two battles, an economy and a build menu at o
 problem here, and it is UI work. **The models are not a risk item; how they animate and what a shot looks
 like is the work in front of the playtest.**
 
-*(designed, not built)* — **an animation is a score per tower, sampled by tick.** A score says which clip plays
-in which state, at what speed, and on which frame of the swing the shot is released; the windup and backswing
-are derived from the score, never a clip stretched to fit the numbers. The view still has no clock, so a seek
-stays exact. A shot is a model on a path from the release frame's hand, with a trail and an arrival drawn as
-mesh-mode particles, which the no-billboards rule permits. One tower line at a time, and every line's clips,
-speed and release frame are a look.
+**An animation is a score per tower, sampled by tick.** A score says which clip plays in which state, at what
+speed, and on which frame of the swing the shot is released, and that frame is drawn on the tick the
+simulation fires; no clip is stretched to fit the numbers, and its speed stays within 0.8 to 1.25 of its own.
+The view still has no clock, so a seek stays exact: it replays the last ticks an effect can live through, and
+draws what playing forward would have drawn. A shot is a model on a path from the release frame's hand, with a
+trail and an arrival drawn as glowing generated geometry whose every shard is placed by the effect's age, so
+nothing faces the camera ([ADR-0068](adr/0068-an-animation-is-a-score-sampled-by-tick-and-the-release-frame-is-the-shot.md)).
+Every line's clips, speed, release frame and shot are a look, and none is signed yet. *(designed, not built)* —
+the windup and backswing are derived from the score; today the simulation's own tick counts stand and the
+score is fitted to them.
 
 ---
 

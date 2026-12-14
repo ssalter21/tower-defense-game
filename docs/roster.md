@@ -163,8 +163,8 @@ still needs is its art.
 
 > **Windup and backswing are signed on every tower row, and on four of them the signed number is zero.**
 > Both add to the cooldown — a tower spends the windup before its shot lands and the backswing after it, and
-> the view stretches the swing clip across the windup and the rest clip across the backswing, so at zero a
-> tower fires inside the tick it acquires and its swing is never drawn. The Paladin, Cleric, Druid and Engineer
+> at zero a tower fires inside the tick it acquires; the view draws its swing in the cooldown before, so the
+> throw still lands on the tick it fires. The Paladin, Cleric, Druid and Engineer
 > lines sit at the proportion the Knight, Barbarian, Mage and Archer lines do — windup about 0.45 of the
 > cooldown, backswing about two thirds of the windup. **The Rogue line and Overwatch carry zero as a choice**:
 > a knife fires the tick it sees you and a 7-tick cooldown has no room for a windup that reads, and the
@@ -173,7 +173,11 @@ still needs is its art.
 > own cooldown never moves it. **The sixteen are holding answers**: the rework is
 > [the animation score](vision.md#6-what-it-looks-like) — once a line's score is signed, its windup and
 > backswing are derived from the release frame rather than authored, and these numbers move with it, line by
-> line.
+> line. **Every line has a score now, and no score is signed**
+> ([ADR-0068](adr/0068-an-animation-is-a-score-sampled-by-tick-and-the-release-frame-is-the-shot.md)): the
+> release frame is drawn on the tick the simulation fires, at a speed held within 0.8 to 1.25 of the clip's
+> own, and these sixteen numbers are unchanged. Each rung's clip, speed, release frame and shot are in its
+> **Looks** below.
 
 ## The Knight line — impact, melee
 
@@ -181,7 +185,9 @@ still needs is its art.
 
 - **Does** — one hex of range, striking every creep touching him, fast. The adjacency floor means height never
   takes his neighbours away from him.
-- **Looks** — knight, full helm down, short sword.
+- **Looks** — knight, full helm down, short sword. He swings **`Melee_1H_Attack_Chop`** at 1.25, the blow
+  landing on frame 18 on the tick the simulation strikes, and every strike draws a steel crescent across the
+  body it hit; all three rungs share the swing and the crescent.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing. `bubbleRadius` and `bubbleOrigin` landed with layout 3, so the sweep is a bubble on
   himself with no period: radius 1000, origin `self`, affects `enemy`, payload `damage`. **It is not authored
@@ -216,7 +222,9 @@ still needs is its art.
 ### 17 · Barbarian · tier 1 · status live
 
 - **Does** — one hex, slow, heavy, one target.
-- **Looks** — `Barbarian`, `axe_2handed`, `Melee_2H_Attack_Chop`.
+- **Looks** — `Barbarian`, `axe_2handed`, `Melee_2H_Attack_Chop` at 1.25, the axe landing on frame 25. Every
+  blow draws a gold cleave across the body, a ring along the ground and a scatter of debris; the Berserker
+  swings the same.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing.
 - **Open** — none.
@@ -233,8 +241,8 @@ still needs is its art.
 
 - **Does** — every swing hits everything touching him. The same roll, every body.
 - **Looks** — the **`Barbarian_Large`** model, `Melee_2H_Slam`. This is the line's second model, and it is on
-  the **Large rig**, so it needs that rig's clip bank. Every swing cracks the ground out from under him to the
-  edge of what it reached.
+  the **Large rig**, so it needs that rig's clip bank. The slam lands on frame 29 at 1.25 and draws the line's
+  cleave. Every swing cracks the ground out from under him to the edge of what it reached.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing.
 - **Open** — none.
@@ -247,7 +255,9 @@ still needs is its art.
 ### 20 · Paladin · tier 1 · status live
 
 - **Does** — one hex, holy damage, one target.
-- **Looks** — `Paladin`, bare head, `paladin_hammer`, swinging **`Melee_1H_Attack_Chop`**.
+- **Looks** — `Paladin`, bare head, `paladin_hammer`, swinging **`Melee_1H_Attack_Chop`** at 1.25, the hammer
+  landing on frame 18. Every blow is a smite: light descending on the body and a ring on the ground under it,
+  the same at all three rungs.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing.
 - **Open** — none.
@@ -270,7 +280,8 @@ still needs is its art.
   and stands level with the Paladin himself. Every pulse puts a ring over the head of each tower it reached,
   which is the glow the section above reserves and the one row it is reserved for. It casts with
   **`Ranged_Magic_Raise`** — arms raised rather than a hand thrown forward, which is the
-  one of the five magic clips that reads as a blessing rather than a bolt.
+  one of the five magic clips that reads as a blessing rather than a bolt — at 1.25, the smite falling on
+  frame 20.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing. The beside slot is built.
 - **Open** — none.
@@ -284,8 +295,9 @@ still needs is its art.
 ### 23 · Cleric · tier 1 · status live
 
 - **Does** — three hexes, holy bolt, one target.
-- **Looks** — `Cleric`, `Cleric_Tome`, `Ranged_Magic_Shoot`. Every shot puts a short bolt in the air out of
-  the tome, crossing to the body it found.
+- **Looks** — `Cleric`, `Cleric_Tome`, `Ranged_Magic_Shoot` at 0.8, released on frame 4. Every shot puts a
+  short glowing magic bolt in the air out of the tome, crossing to the body it found; all three rungs cast the
+  same.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing.
 - **Open** — none.
@@ -327,7 +339,9 @@ still needs is its art.
 ### 3 · Archer · tier 1 · status live
 
 - **Does** — three hexes of range, modest damage, fast.
-- **Looks** — the ranger model.
+- **Looks** — the ranger model. He draws with `Ranged_Bow_Draw` and looses through `Ranged_Bow_Release`, at
+  1.25, the arrow leaving on frame 24 of the draw; the shot is the pack's own `arrow_bow` with a streak behind
+  it. The Ranger shoots the same.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing.
 - **Open** — none.
@@ -352,7 +366,8 @@ the six committed defense slots are Archers, so retuning this row moves most of 
   line's slow-and-heavy tuning lives.**
 - **Looks** — the **`Marksman`** model, prone-ish `Ranged_2H_Aiming`, holding **`crossbow_2handed`** from the
   Adventurers pack. Every shot draws one heavy bar from the crossbow to the body, the whole length of the leg
-  it crossed — which is the line's own read, since eight hexes against the Archer's three is what this row is.
+  it crossed — which is the line's own read, since eight hexes against the Archer's three is what this row is
+  — and an `arrow_crossbow` bolt along it, loosed on frame 10 of the aim at its own speed.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing.
 - **Open** — none.
@@ -373,7 +388,9 @@ the six committed defense slots are Archers, so retuning this row moves most of 
   to the body; the splash it lands with draws the Mortar's burst, which is the open question below and not
   this rung's choice. The hat's point is the one origin the hat cannot cover — from the open spellbook, the
   Mage nearest the camera at the built player's framing shows no flash at all — and the cost, a tracer
-  leaving from a hat, is one a sheet shows and a played frame does not. The Sorcerer keeps its staff tip.
+  leaving from a hat, is one a sheet shows and a played frame does not. The Sorcerer keeps its staff tip. All
+  three rungs cast **`Ranged_Magic_Spellcasting`** at 0.8, released on frame 17; the shell is a violet orb
+  that glows, with a streak and puffs behind it, and it arrives as a flare, a shockwave and debris.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing. The splash is on the row: origin `target`, radius 1000, payload `damage`.
 - **Open** — the price, and only the price. **The cost stays 92 and is not re-derived.** The rule's bodies
@@ -417,8 +434,8 @@ the six committed defense slots are Archers, so retuning this row moves most of 
 ### 28 · Druid · tier 1 · status live
 
 - **Does** — three and a half hexes, nature bolt, one target.
-- **Looks** — `Druid`, `druid_staff`, `Ranged_Magic_Shoot`. Every shot puts a short bolt in the air out of the
-  staff tip, the same shape the Cleric line fires.
+- **Looks** — `Druid`, `druid_staff`, `Ranged_Magic_Shoot` at 0.8, released on frame 7. Every shot puts a
+  thorn in the air out of the staff tip, crossing to the body it found; all three rungs cast the same.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing.
 - **Open** — none.
@@ -462,7 +479,8 @@ the six committed defense slots are Archers, so retuning this row moves most of 
 ### 32 · Rogue · tier 1 · status live
 
 - **Does** — two hexes, three throws a second, light.
-- **Looks** — `Rogue`, `dagger`, the `Throw` clip.
+- **Looks** — `Rogue`, `dagger`, the `Throw` clip at its own speed, the knife leaving on frame 19 as a
+  tumbling `dagger` crossing to the body. The Cutthroat throws the same.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing.
 - **Open** — none.
@@ -480,8 +498,8 @@ the six committed defense slots are Archers, so retuning this row moves most of 
 
 - **Does** — three knives a throw, at the three bodies nearest the exit.
 - **Looks** — `Rogue_Hooded`, `rogue_texture_alt_A`, dual `dagger`, `Melee_Dualwield_Attack_Slice` as the
-  throw. Each shot draws a knife leaving the hand and crossing to the body it found, so a throw that finds
-  three bodies puts three knives in the air at once.
+  throw, at its own speed, released on frame 17. Each shot draws a tumbling knife leaving the hand and
+  crossing to the body it found, so a throw that finds three bodies puts three knives in the air at once.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing. Target selection answers an ordered *n* under the same total order it answers one
   under.
@@ -504,8 +522,9 @@ the six committed defense slots are Archers, so retuning this row moves most of 
 - **Looks** — `Engineer`, `engineer_Wrench` in hand, a `turret_base` on the tile beside him doing the firing —
   **drawn at 1**, which is 1.13 m tall and 1.00 across, and the shell leaves the top of it at 0.77 m rather
   than leaving the man. He rests in `Idle_A` and works the turret with **`Use_Item`** — the same
-  `Rig_Medium_General` bank, so a clip looks the same on him as on the Paladin — and all three rungs share
-  both.
+  `Rig_Medium_General` bank, so a clip looks the same on him as on the Paladin — at 0.8, the shell leaving on
+  frame 20 — and all three rungs share both. The shell is the pack's `projectile_cannonball`, drawn at 1.6,
+  with a fuse streak and smoke behind it.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing. The beside slot is built.
 - **Open** — none.
@@ -526,7 +545,7 @@ the six committed defense slots are Archers, so retuning this row moves most of 
 - **Looks** — `Engineer`, `engineer_texture_alt_B`, the turret **drawn at 1.5** and the lobbing arc drawn.
   The Engineer has **no second model anywhere in the collection**, so this line is colour and a turret that
   grows at every rung — the one rung signal that reads at 1600x900. The shell bursts in shards on the body it arrived at, out to the
-  radius it landed in.
+  radius it landed in: a flare, a shockwave ring that dissolves as it spreads, debris and smoke.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing. The beside slot is built.
 - **Open** — **the burst is one of two shapes no row selects**, so the Mage's and the Sorcerer's splash wear
