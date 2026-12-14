@@ -34,4 +34,4 @@ be signed from a picture rather than from a description; the sitting that signs 
 - **Display** (full screen or windowed) and **resolution** are honoured the moment they change.
 - **Volume is not shown.** The game makes no sound, so a slider would honour nothing.
 
-Escape during a run brings the menu back with Resume in place of Play solo and without the lobby button, so Settings and Quit are reachable mid-run; the board takes no clicks while the menu or settings is up, and closing settings returns to the menu.
+Escape during a run brings the menu back with Resume in place of Play solo and without the lobby button, so Settings and Quit are reachable mid-run; the board takes no clicks while the menu or settings is up, and closing settings returns to the menu. A shot with `"state": "pause"` draws that menu: a solo run started from the menu and paused at its first build phase.

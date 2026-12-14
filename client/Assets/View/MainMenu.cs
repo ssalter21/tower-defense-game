@@ -20,14 +20,6 @@ namespace View
 
         private const int PanelSortingOrder = 4;
 
-        private const float ButtonWidth = 420f;
-
-        private const float ButtonHeight = 72f;
-
-        private const int ButtonFontSize = 32;
-
-        private const int ReasonFontSize = 22;
-
         private MatchRoot _root;
 
         private ulong _seed;
@@ -39,6 +31,12 @@ namespace View
         private PanelSettings _panel;
 
         private VisualElement _screen;
+
+        private VisualElement _column;
+
+        private VisualElement _heading;
+
+        private bool _shown = true;
 
         public Button StartButton { get; private set; }
 
@@ -54,7 +52,9 @@ namespace View
 
         public UIDocument Document { get; private set; }
 
-        public bool IsShown => _screen.style.display != DisplayStyle.None;
+        public Label TitleText { get; private set; }
+
+        public bool IsShown => _shown;
 
         private bool RunIsGoing => _root.Loop != null;
 
@@ -101,6 +101,7 @@ namespace View
         public void Pause()
         {
             StartButton.text = ResumeLabel;
+            _heading.style.display = DisplayStyle.None;
             Show(true);
         }
 
@@ -176,12 +177,22 @@ namespace View
 
         private void Show(bool shown)
         {
-            _screen.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+            bool rising = shown && !_shown;
+            _shown = shown;
+            ChromeMotion.Show(_screen, shown, 0f);
 
-            if (shown)
+            if (!shown)
             {
-                FollowLobby();
+                return;
             }
+
+            if (rising)
+            {
+                _column.style.display = DisplayStyle.None;
+                ChromeMotion.Show(_column, true);
+            }
+
+            FollowLobby();
         }
 
         private void Assemble(UIDocument document)
@@ -195,20 +206,35 @@ namespace View
             _screen = RuntimePanel.Backdrop("Menu");
             document.rootVisualElement.Add(_screen);
 
-            StartButton = AddButton(_screen, "Start", StartLabel, StartOrResume);
-            LobbyButton = AddButton(_screen, "Lobby", LobbyLabel, StartLobbyRun);
-            LobbyReason = new Label { name = "LobbyReason", pickingMode = PickingMode.Ignore };
-            LobbyReason.style.color = RuntimePanel.LabelColor;
-            LobbyReason.style.fontSize = ReasonFontSize;
-            LobbyReason.style.maxWidth = ButtonWidth * 2f;
+            _column = new VisualElement { name = "MenuColumn", pickingMode = PickingMode.Ignore };
+            _column.style.alignItems = Align.Center;
+            _screen.Add(_column);
+
+            _heading = Heading();
+            _column.Add(_heading);
+
+            VisualElement sheet = ChromeTheme.Panel("MenuSheet");
+            sheet.pickingMode = PickingMode.Ignore;
+            sheet.style.width = ChromeTheme.Size.Menu + 2f * ChromeTheme.Space.XXL;
+            sheet.style.alignItems = Align.Stretch;
+            _column.Add(sheet);
+
+            StartButton = AddButton(sheet, "Start", StartLabel, StartOrResume, ButtonRole.Primary);
+            LobbyButton = AddButton(sheet, "Lobby", LobbyLabel, StartLobbyRun, ButtonRole.Secondary);
+            LobbyReason = ChromeTheme.Label(string.Empty, TextRole.Small, "LobbyReason");
             LobbyReason.style.whiteSpace = WhiteSpace.Normal;
             LobbyReason.style.unityTextAlign = TextAnchor.MiddleCenter;
-            LobbyReason.style.marginTop = -RuntimePanel.ControlGap / 2f;
-            LobbyReason.style.marginBottom = RuntimePanel.ControlGap;
-            _screen.Add(LobbyReason);
-            SettingsButton = AddButton(_screen, "Settings", SettingsLabel, OpenSettings);
-            QuitButton = AddButton(_screen, "Quit", QuitLabel, Quit);
-            _screen.Add(Unsigned.Mark(StartLabel + ", " + LobbyLabel + ", " + ResumeLabel + ", " + SettingsLabel + ", " + QuitLabel));
+            LobbyReason.style.marginTop = -ChromeTheme.Space.S;
+            LobbyReason.style.marginBottom = ChromeTheme.Space.M;
+            sheet.Add(LobbyReason);
+            SettingsButton = AddButton(sheet, "Settings", SettingsLabel, OpenSettings, ButtonRole.Secondary);
+            QuitButton = AddButton(sheet, "Quit", QuitLabel, Quit, ButtonRole.Secondary);
+            QuitButton.style.marginBottom = 0f;
+
+            Label mark = Unsigned.Quiet(Application.productName + ", " + StartLabel + ", " + LobbyLabel + ", " + ResumeLabel + ", " + SettingsLabel + ", " + QuitLabel);
+            mark.style.width = ChromeTheme.Size.Sheet;
+            ChromeTheme.OverScene(mark);
+            _column.Add(mark);
 
             Settings = SettingsScreen.Build(_root.transform, _launch);
             Settings.Closed += () => Show(true);
@@ -216,11 +242,33 @@ namespace View
             FollowLobby();
         }
 
-        private static Button AddButton(VisualElement screen, string name, string text, Action pressed)
+        private VisualElement Heading()
         {
-            Button button = RuntimePanel.ControlButton(name, text, pressed, ButtonWidth, ButtonHeight, ButtonFontSize);
-            button.style.marginBottom = RuntimePanel.ControlGap;
-            screen.Add(button);
+            var heading = new VisualElement { name = "Heading", pickingMode = PickingMode.Ignore };
+            heading.style.alignItems = Align.Center;
+            heading.style.marginBottom = ChromeTheme.Space.XXL;
+
+            TitleText = ChromeTheme.Label(ChromeTheme.Caps(Application.productName), TextRole.Display, "Title");
+            TitleText.style.paddingLeft = ChromeTheme.Type.DisplayTracking;
+            ChromeTheme.OverScene(TitleText);
+            heading.Add(TitleText);
+
+            var rule = new VisualElement { name = "Rule", pickingMode = PickingMode.Ignore };
+            rule.style.width = ChromeTheme.Size.RuleWidth;
+            rule.style.height = ChromeTheme.Size.Rule;
+            rule.style.marginTop = ChromeTheme.Space.S;
+            rule.style.backgroundColor = ChromeTheme.Palette.Trim;
+            ChromeTheme.Rounded(rule, ChromeTheme.Radius.Pill);
+            heading.Add(rule);
+
+            return heading;
+        }
+
+        private static Button AddButton(VisualElement sheet, string name, string text, Action pressed, ButtonRole role)
+        {
+            Button button = ChromeTheme.Button(name, text, pressed, role, -1f, ChromeTheme.Size.ButtonHeight);
+            button.style.marginBottom = ChromeTheme.Space.M;
+            sheet.Add(button);
 
             return button;
         }

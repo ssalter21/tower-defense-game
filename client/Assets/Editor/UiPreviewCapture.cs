@@ -544,7 +544,7 @@ namespace View.Editor
         }
 
         private static bool OpensOnTheWrapper(ShotSpec shot) =>
-            shot.state == "menu" || shot.state == "settings";
+            shot.state == "menu" || shot.state == "settings" || shot.state == "pause";
 
         private static string RunFolder(ShotSpec shot) =>
             shot.state == "over" ? EmptiedOverFolder() : Path.GetTempPath();
@@ -563,11 +563,20 @@ namespace View.Editor
 
         private static void OpenWrapper(ShotSpec shot, MatchRoot root, ulong seed)
         {
-            MainMenu menu = root.OpenMenu(seed, MatchSceneBuilder.Art(), new LaunchSettings());
+            MainMenu menu = root.OpenMenu(
+                seed,
+                MatchSceneBuilder.Art(),
+                shot.state == "pause" ? new LaunchSettings { LobbyFolder = Path.GetTempPath() } : new LaunchSettings());
 
             if (shot.state == "settings")
             {
                 menu.OpenSettings();
+            }
+
+            if (shot.state == "pause")
+            {
+                menu.StartRun();
+                menu.Pause();
             }
         }
 
