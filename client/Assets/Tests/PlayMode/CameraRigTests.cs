@@ -503,6 +503,44 @@ namespace Tests.PlayMode
             Assert.That(root.Sun.transform.IsChildOf(root.CameraRig.transform), Is.False);
         }
 
+        [Test]
+        public void TheMatchIsGradedThroughOneGlobalVolumeThatBlursNothing()
+        {
+            MatchRoot root = BuildPlayfield();
+
+            UnityEngine.Rendering.Volume[] volumes =
+                root.GetComponentsInChildren<UnityEngine.Rendering.Volume>(includeInactive: true);
+
+            Assert.That(volumes, Has.Length.EqualTo(1));
+            Assert.That(volumes[0], Is.SameAs(root.Look));
+            Assert.That(root.Look.isGlobal, Is.True);
+
+            UnityEngine.Rendering.VolumeProfile profile = root.Look.sharedProfile;
+
+            Assert.That(profile, Is.Not.Null);
+            Assert.That(profile.TryGet(out UnityEngine.Rendering.Universal.Tonemapping tonemapping), Is.True);
+            Assert.That(tonemapping.mode.value, Is.Not.EqualTo(UnityEngine.Rendering.Universal.TonemappingMode.None));
+
+            if (profile.TryGet(out UnityEngine.Rendering.Universal.DepthOfField depth) && depth.active)
+            {
+                Assert.That(
+                    depth.mode.value,
+                    Is.EqualTo(UnityEngine.Rendering.Universal.DepthOfFieldMode.Off),
+                    "a free orbit camera must be able to read any cell");
+            }
+
+            if (profile.TryGet(out UnityEngine.Rendering.Universal.MotionBlur motion) && motion.active)
+            {
+                Assert.That(motion.intensity.value, Is.EqualTo(0f));
+            }
+
+            Assert.That(
+                root.CameraRig.Camera.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>()
+                    .renderPostProcessing,
+                Is.True,
+                "a camera that skips post-processing draws the match ungraded");
+        }
+
         // -----------------------------------------------------------------
         // The camera is never a simulation input
         // -----------------------------------------------------------------

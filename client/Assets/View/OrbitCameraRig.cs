@@ -123,6 +123,17 @@ namespace View
             camera.backgroundColor = SceneFraming.BackgroundColor;
             camera.nearClipPlane = SceneFraming.CameraNearClip;
             camera.farClipPlane = SceneFraming.CameraFarClip;
+            camera.allowHDR = true;
+            camera.allowMSAA = true;
+
+            if (!host.TryGetComponent(out UnityEngine.Rendering.Universal.UniversalAdditionalCameraData pipeline))
+            {
+                pipeline = host.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            }
+
+            pipeline.renderPostProcessing = true;
+            pipeline.renderShadows = true;
+            pipeline.antialiasing = UnityEngine.Rendering.Universal.AntialiasingMode.None;
 
             rig.Camera = camera;
             rig.Reframe(floor);

@@ -42,6 +42,8 @@ namespace View.Editor
         /// <summary>Where the material for the plain around the board is written.</summary>
         public const string LandMaterialPath = "Assets/Materials/Land.mat";
 
+        public const string LookProfilePath = "Assets/Settings/MatchLook.asset";
+
         private const string BowPath = "Assets/Art/Weapons/bow_withString.fbx";
 
         private const string StaffPath = "Assets/Art/Weapons/staff.fbx";
@@ -1539,6 +1541,7 @@ namespace View.Editor
             Material grass = WriteMaterial(GrassMaterialPath, "Grass", SceneFraming.GrassColor);
             Material land = WriteMatte(LandMaterialPath, "Land", SceneFraming.LandColor);
             Material sky = WriteSky();
+            UnityEngine.Rendering.VolumeProfile look = WriteLook();
 
             UnityEngine.SceneManagement.Scene scene =
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -1551,6 +1554,7 @@ namespace View.Editor
             serialized.FindProperty("grassMaterial").objectReferenceValue = grass;
             serialized.FindProperty("skyMaterial").objectReferenceValue = sky;
             serialized.FindProperty("landMaterial").objectReferenceValue = land;
+            serialized.FindProperty("look").objectReferenceValue = look;
             WireArt(serialized);
             WireTiles(serialized);
             WireScenery(serialized);
@@ -1899,6 +1903,43 @@ namespace View.Editor
             Object.DestroyImmediate(material);
 
             return existing;
+        }
+
+        public static UnityEngine.Rendering.VolumeProfile WriteLook()
+        {
+            EnsureFolder(Path.GetDirectoryName(LookProfilePath));
+
+            var profile = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.VolumeProfile>(LookProfilePath);
+
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, LookProfilePath);
+            }
+
+            foreach (Object stale in AssetDatabase.LoadAllAssetsAtPath(LookProfilePath))
+            {
+                if (stale != profile)
+                {
+                    Object.DestroyImmediate(stale, allowDestroyingAssets: true);
+                }
+            }
+
+            profile.components.Clear();
+            profile.name = MatchLook.ProfileName;
+            MatchLook.Fill(profile);
+
+            foreach (UnityEngine.Rendering.VolumeComponent component in profile.components)
+            {
+                component.name = component.GetType().Name;
+                component.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+                AssetDatabase.AddObjectToAsset(component, profile);
+            }
+
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
+
+            return AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.VolumeProfile>(LookProfilePath);
         }
 
         /// <summary>Creates a project folder and everything above it.</summary>

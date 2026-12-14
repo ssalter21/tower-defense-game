@@ -6,7 +6,9 @@
         "UnityEditor.TestRunner",
         "View",
         "View.Editor",
-        "Tests.Fixtures.Editor"
+        "Tests.Fixtures.Editor",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [
         "Editor"
