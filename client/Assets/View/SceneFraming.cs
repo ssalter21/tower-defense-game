@@ -130,17 +130,23 @@ namespace View
         /// make every angle look identically lit, and orbiting to see how a
         /// thing is shaped would show nothing.
         /// </summary>
-        public const float SunPitchDegrees = 50f;
+        public const float SunPitchDegrees = 40f;
 
         public const float SunYawDegrees = -30f;
 
-        public const float SunIntensity = 1.1f;
+        public const float SunIntensity = 1.3f;
 
         /// <summary>
         /// Shadow strength. Non-zero on purpose: the shadows on this floor are
         /// cast by this light, and there are no painted-on ones anywhere.
         /// </summary>
-        public const float SunShadowStrength = 0.7f;
+        public const float SunShadowStrength = 0.85f;
+
+        public const float AmbientSkyShare = 0.75f;
+
+        public const float AmbientHazeShare = 0.5f;
+
+        public const float AmbientLandShare = 0.4f;
 
         // ---------------------------------------------------------------
         // The two plain materials
@@ -268,7 +274,7 @@ namespace View
         public static float HazeShareOfRadius => 0.85f;
 
         /// <summary>The sun's colour — very slightly warm, and otherwise white.</summary>
-        public static Color SunColor => new Color(1f, 0.97f, 0.91f, 1f);
+        public static Color SunColor => new Color(1f, 0.95f, 0.87f, 1f);
 
         /// <summary>The world rotation the sun is built with.</summary>
         public static Quaternion SunRotation => Quaternion.Euler(SunPitchDegrees, SunYawDegrees, 0f);

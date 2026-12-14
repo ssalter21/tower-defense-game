@@ -179,6 +179,16 @@ namespace View
             Land = Plain(land, look);
 
             Haze(map, look);
+            Ambient(look);
+        }
+
+        private static void Ambient(SkySettings look)
+        {
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = look.Zenith * SceneFraming.AmbientSkyShare;
+            RenderSettings.ambientEquatorColor = look.Haze * SceneFraming.AmbientHazeShare;
+            RenderSettings.ambientGroundColor = look.Land * SceneFraming.AmbientLandShare;
+            RenderSettings.ambientIntensity = 1f;
         }
 
         /// <summary>
