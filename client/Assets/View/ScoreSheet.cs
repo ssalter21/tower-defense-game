@@ -40,13 +40,13 @@ namespace View
 
         private const int PanelSortingOrder = 3;
 
-        private const float MetricWidth = 540f;
+        private const float MetricWidth = 420f;
 
-        private const float NameWidth = 196f;
+        private const float NameWidth = 156f;
 
-        private const float YouWidth = 48f;
+        private const float YouWidth = 44f;
 
-        private const float ValueWidth = 84f;
+        private const float ValueWidth = 76f;
 
         public const float RowHeight = ChromeTheme.Size.Row - ChromeTheme.Space.XS;
 
