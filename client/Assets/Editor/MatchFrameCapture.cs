@@ -570,7 +570,7 @@ namespace View.Editor
 
         private static Texture2D Grab(Camera camera, int width, int height)
         {
-            var target = new RenderTexture(width, height, 24);
+            var target = new RenderTexture(width, height, 24) { antiAliasing = 4 };
             camera.targetTexture = target;
             camera.Render();
 
