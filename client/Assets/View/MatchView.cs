@@ -233,7 +233,8 @@ namespace View
                 _look,
                 TowerReleaseOf,
                 _art.Glow,
-                TowerScoreOf);
+                TowerScoreOf,
+                TowerFlashOf);
 
             // Instant-resolve, and it is the same call as everything else:
             // construct, run, and never pull a snapshot.
@@ -323,6 +324,32 @@ namespace View
         private TowerScore TowerScoreOf(int towerId) =>
             _towers.TryGetValue(towerId, out TowerView view) ? view.Score : null;
 
+        private readonly Dictionary<int, (int Tick, Vector3 Origin)> _shotOrigins = new Dictionary<int, (int, Vector3)>();
+
+        public Vector3? ShotOriginOf(int towerId) =>
+            Current != null && _shotOrigins.TryGetValue(towerId, out (int Tick, Vector3 Origin) shot) && shot.Tick == Current.Tick - 1
+                ? shot.Origin
+                : (Vector3?)null;
+
+        private Vector3 AimOf(TowerView view, int targetId) =>
+            _settledCreepPositions.TryGetValue(targetId, out Vector3 target)
+                ? target
+                : view.transform.position + (view.transform.forward * 4f);
+
+        private readonly Dictionary<int, (int Tick, int Target)> _lastAims = new Dictionary<int, (int, int)>();
+
+        private int LastAimOf(int towerId)
+        {
+            if (!_lastAims.TryGetValue(towerId, out (int Tick, int Target) aim))
+            {
+                return 0;
+            }
+
+            int since = Current.Tick - 1 - aim.Tick;
+
+            return since >= 0 && since < VfxTuning.DecorationMemory ? aim.Target : 0;
+        }
+
         private Vector3? TowerReleaseOf(int towerId, int targetId)
         {
             if (!_towers.TryGetValue(towerId, out TowerView view))
@@ -330,10 +357,27 @@ namespace View
                 return null;
             }
 
-            return _settledCreepPositions.TryGetValue(targetId, out Vector3 target)
-                ? view.ReleasePoint(target)
-                : view.ReleasePoint(view.transform.position + (view.transform.forward * 4f));
+            if (_shotOrigins.TryGetValue(towerId, out (int Tick, Vector3 Origin) released) && released.Tick == Match.Tick)
+            {
+                return released.Origin;
+            }
+
+            _lastAims[towerId] = (Match.Tick, targetId);
+
+            Vector3 origin = view.ReleasePoint(AimOf(view, targetId));
+
+            if (_settledCreepPositions.ContainsKey(targetId))
+            {
+                _shotOrigins[towerId] = (Match.Tick, origin);
+            }
+
+            return origin;
         }
+
+        private Vector3? TowerFlashOf(int towerId, int targetId) =>
+            _towers.TryGetValue(towerId, out TowerView view)
+                ? view.FlashPoint(AimOf(view, targetId))
+                : (Vector3?)null;
 
         private TowerView EmitterOf(ProjectileSnapshot shell, Vector3 target)
         {
@@ -478,6 +522,8 @@ namespace View
             Settle();
 
             Decorations.Clear();
+            _lastAims.Clear();
+            _shotOrigins.Clear();
 
             for (int replayed = unheard; replayed < tick; replayed++)
             {
@@ -584,7 +630,9 @@ namespace View
                     ? Mathf.Lerp(before.TicksInState, tower.TicksInState, alpha)
                     : tower.TicksInState;
 
-                Vector3? target = tower.TargetId > 0 && _drawnCreepPositions.TryGetValue(tower.TargetId, out Vector3 at)
+                int aimedAt = tower.TargetId > 0 ? tower.TargetId : LastAimOf(tower.Id);
+
+                Vector3? target = aimedAt > 0 && _drawnCreepPositions.TryGetValue(aimedAt, out Vector3 at)
                     ? at
                     : (Vector3?)null;
 
@@ -629,7 +677,16 @@ namespace View
 
                 if (emitter != null && emitter.Score != null)
                 {
-                    view.Pose(emitter.ReleasePoint(target), aim, fraction, emitter.Score.Arc);
+                    Vector3 origin = emitter.ReleasePoint(target);
+
+                    if (shell.TicksInFlight <= 1
+                        && _shotOrigins.TryGetValue(emitter.Id, out (int Tick, Vector3 Origin) fired)
+                        && fired.Tick == Current.Tick - 1)
+                    {
+                        _shotOrigins[emitter.Id] = (fired.Tick, origin);
+                    }
+
+                    view.Pose(origin, aim, fraction, emitter.Score.Arc);
                     continue;
                 }
 

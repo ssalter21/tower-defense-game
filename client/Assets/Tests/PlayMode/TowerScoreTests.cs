@@ -77,6 +77,103 @@ namespace Tests.PlayMode
         [Test]
         public void EveryScoredRowShowsItsReleaseFrameOnTheTickTheSimulationFires()
         {
+            HashSet<int> fired = WatchEveryRowFire((view, tower) =>
+            {
+                TowerScore score = tower.Score;
+                float release = score.ReleasesIntoBackswingClip ? score.BackswingRelease : score.WindupRelease;
+
+                Assert.That(tower.LastTicksSinceRelease, Is.EqualTo(0f),
+                    $"row {tower.Type.Id} fired on tick {view.Current.Tick} and was drawn "
+                    + $"{tower.LastTicksSinceRelease} ticks from its release");
+                Assert.That(tower.LastClipTime, Is.EqualTo(release).Within(1e-4f),
+                    $"row {tower.Type.Id} fired on tick {view.Current.Tick} showing clip time "
+                    + $"{tower.LastClipTime}s, not its release frame at {release}s");
+                Assert.That(tower.LastWeight, Is.EqualTo(1f),
+                    $"row {tower.Type.Id}'s release frame is blended with idle");
+
+                return true;
+            });
+
+            Assert.That(fired.Count, Is.EqualTo(27), "rows seen firing: " + string.Join(", ", fired.OrderBy(id => id)));
+        }
+
+        private const float ShotLeavesTheSocketWithin = 0.35f;
+
+        [Test]
+        public void EveryRowsShotLeavesFromTheHandOrWeaponItHoldsOnTheReleaseTick()
+        {
+            float furthest = 0f;
+
+            HashSet<int> fired = WatchEveryRowFire((view, tower) =>
+            {
+                Transform socket = tower.ShotSocket;
+
+                Assert.That(socket, Is.Not.Null, $"row {tower.Type.Id} has no shot socket");
+                Assert.That(HeldOrStandingBeside(tower, socket), Is.True,
+                    $"row {tower.Type.Id}'s shot leaves from {socket.name}, which is neither a hand, "
+                    + "something held in one nor the weapon standing beside it");
+
+                Vector3? origin = view.ShotOriginOf(tower.Id);
+
+                if (!origin.HasValue)
+                {
+                    return false;
+                }
+
+                float distance = Vector3.Distance(origin.Value, tower.ShotSocketPosition);
+                furthest = Mathf.Max(furthest, distance);
+
+                Assert.That(distance, Is.LessThanOrEqualTo(ShotLeavesTheSocketWithin),
+                    $"row {tower.Type.Id}'s shot was first drawn {distance:0.00} m from {socket.name} "
+                    + $"on tick {view.Current.Tick}: origin {origin.Value}, socket {tower.ShotSocketPosition}, "
+                    + $"tower facing {tower.transform.eulerAngles.y:0} degrees");
+
+                return true;
+            });
+
+            TestContext.WriteLine($"furthest shot origin from its socket: {furthest:0.000} m");
+            Assert.That(fired.Count, Is.EqualTo(27), "rows seen firing: " + string.Join(", ", fired.OrderBy(id => id)));
+        }
+
+        [Test]
+        public void ATowerThatHasNotYetFiredIsDrawnIdle()
+        {
+            HashSet<int> fired = WatchEveryRowFire(
+                (view, tower) => true,
+                (view, firedTowers) =>
+                {
+                    foreach (TowerSnapshot snapshot in view.Current.Towers)
+                    {
+                        TowerView tower = view.Towers[snapshot.Id];
+
+                        if (firedTowers.Contains(snapshot.Id) || snapshot.State != TowerState.Idle)
+                        {
+                            continue;
+                        }
+
+                        Assert.That(tower.LastSlot, Is.EqualTo(TowerView.IdleSlot),
+                            $"row {tower.Type.Id} has not fired by tick {view.Current.Tick} and is drawn "
+                            + $"{tower.LastTicksSinceRelease} ticks after a release");
+                    }
+                });
+
+            Assert.That(fired.Count, Is.EqualTo(27), "rows seen firing: " + string.Join(", ", fired.OrderBy(id => id)));
+        }
+
+        private static bool HeldOrStandingBeside(TowerView tower, Transform socket)
+        {
+            Transform left = WeaponSocket.FindBone(tower.Model, WeaponSocket.BowHand);
+            Transform right = WeaponSocket.FindBone(tower.Model, WeaponSocket.MeleeHand);
+
+            return (left != null && socket.IsChildOf(left))
+                || (right != null && socket.IsChildOf(right))
+                || (tower.Beside != null && socket.IsChildOf(tower.Beside.transform));
+        }
+
+        private HashSet<int> WatchEveryRowFire(
+            System.Func<MatchView, TowerView, bool> onFired,
+            System.Action<MatchView, HashSet<int>> eachTick = null)
+        {
             var fired = new HashSet<int>();
             var defenses = new List<string> { MeleeLines, PierceLines, MagicLines };
 
@@ -114,6 +211,7 @@ namespace Tests.PlayMode
                 var shadow = new Match(
                     StreamingContent.ReadMap(), StreamingContent.ReadRuleset(), layout, wave, TheMatchOnScreen.Seed);
                 var heard = new FireRecorder();
+                var firedTowers = new HashSet<int>();
 
                 for (int tick = 0; tick < 6000 && !view.IsFinished && !rows.IsSubsetOf(fired); tick++)
                 {
@@ -124,27 +222,26 @@ namespace Tests.PlayMode
 
                     foreach (int towerId in heard.Fired)
                     {
+                        firedTowers.Add(towerId);
+                    }
+
+                    eachTick?.Invoke(view, firedTowers);
+
+                    foreach (int towerId in heard.Fired)
+                    {
                         TowerView tower = view.Towers[towerId];
-                        TowerScore score = tower.Score;
-                        float release = score.ReleasesIntoBackswingClip ? score.BackswingRelease : score.WindupRelease;
 
-                        Assert.That(tower.LastTicksSinceRelease, Is.EqualTo(0f),
-                            $"row {tower.Type.Id} fired on tick {view.Current.Tick} and was drawn "
-                            + $"{tower.LastTicksSinceRelease} ticks from its release");
-                        Assert.That(tower.LastClipTime, Is.EqualTo(release).Within(1e-4f),
-                            $"row {tower.Type.Id} fired on tick {view.Current.Tick} showing clip time "
-                            + $"{tower.LastClipTime}s, not its release frame at {release}s");
-                        Assert.That(tower.LastWeight, Is.EqualTo(1f),
-                            $"row {tower.Type.Id}'s release frame is blended with idle");
-
-                        fired.Add(tower.Type.Id);
+                        if (onFired(view, tower))
+                        {
+                            fired.Add(tower.Type.Id);
+                        }
                     }
                 }
 
                 view.gameObject.SetActive(false);
             }
 
-            Assert.That(fired.Count, Is.EqualTo(27), "rows seen firing: " + string.Join(", ", fired.OrderBy(id => id)));
+            return fired;
         }
 
         [Test]

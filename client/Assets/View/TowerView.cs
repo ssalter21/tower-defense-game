@@ -141,10 +141,37 @@ namespace View
 
         private Vector3 _releaseOffset;
 
-        public Vector3 ReleasePoint(Vector3 target) =>
-            Score == null
-                ? Muzzle
+        private Vector3 _flashOffset;
+
+        private AnchoredPoint _shotSocket;
+
+        private bool _socketStandsBeside;
+
+        public Transform ShotSocket => _shotSocket.IsSet ? _shotSocket.At : null;
+
+        public Vector3 ShotSocketPosition => _shotSocket.IsSet ? _shotSocket.Position : Muzzle;
+
+        public Vector3 ReleasePoint(Vector3 target)
+        {
+            if (Score == null)
+            {
+                return ShotSocketPosition;
+            }
+
+            return _socketStandsBeside
+                ? _shotSocket.Position
                 : transform.position + (FacingToward(target) * _releaseOffset);
+        }
+
+        public Vector3 FlashPoint(Vector3 target)
+        {
+            if (Score == null || (_effectAnchor.IsSet && Beside != null && _effectAnchor.At.IsChildOf(Beside.transform)))
+            {
+                return Muzzle;
+            }
+
+            return transform.position + (FacingToward(target) * _flashOffset);
+        }
 
         /// <summary>What the last <see cref="Pose"/> call drew. For tests.</summary>
         public TowerState LastState { get; private set; }
@@ -178,10 +205,66 @@ namespace View
             Place(art.Beside);
 
             _effectAnchor = art.EffectAnchor.ResolveOn(gameObject);
+            ResolveShotSocket();
 
             transform.rotation = resting;
 
             Stand();
+        }
+
+        private void PoseReleaseFrame(TowerScore score)
+        {
+            if (score.ReleasesIntoBackswingClip)
+            {
+                _animator.Pose(BackswingSlot, score.BackswingRelease / Mathf.Max(1e-4f, _animator.Length(BackswingSlot)));
+                return;
+            }
+
+            _animator.Pose(WindupSlot, score.WindupRelease / Mathf.Max(1e-4f, _animator.Length(WindupSlot)));
+        }
+
+        private void ResolveShotSocket()
+        {
+            _socketStandsBeside = false;
+
+            if (_effectAnchor.IsSet && Beside != null && _effectAnchor.At.IsChildOf(Beside.transform))
+            {
+                _shotSocket = _effectAnchor;
+                _socketStandsBeside = true;
+                return;
+            }
+
+            Transform left = Model != null ? WeaponSocket.FindBone(Model, WeaponSocket.BowHand) : null;
+            Transform right = Model != null ? WeaponSocket.FindBone(Model, WeaponSocket.MeleeHand) : null;
+
+            if (_effectAnchor.IsSet
+                && ((left != null && _effectAnchor.At.IsChildOf(left)) || (right != null && _effectAnchor.At.IsChildOf(right))))
+            {
+                _shotSocket = _effectAnchor;
+                return;
+            }
+
+            Transform hand = CastingHand(left, right);
+
+            _shotSocket = hand != null ? new AnchoredPoint(hand, Vector3.zero) : _effectAnchor;
+        }
+
+        private Transform CastingHand(Transform left, Transform right)
+        {
+            if (left == null || right == null)
+            {
+                return left != null ? left : right;
+            }
+
+            bool leftEmpty = LeftHand == null;
+            bool rightEmpty = RightHand == null;
+
+            if (leftEmpty != rightEmpty)
+            {
+                return leftEmpty ? left : right;
+            }
+
+            return left.position.y >= right.position.y ? left : right;
         }
 
         /// <summary>
@@ -236,9 +319,15 @@ namespace View
 
             if (score != null)
             {
-                _animator.Pose(WindupSlot, score.WindupRelease / Mathf.Max(1e-4f, _animator.Length(WindupSlot)));
-                _releaseOffset = transform.InverseTransformPoint(Muzzle);
+                PoseReleaseFrame(score);
+                ResolveShotSocket();
+                _releaseOffset = transform.InverseTransformPoint(ShotSocketPosition);
+                _flashOffset = transform.InverseTransformPoint(Muzzle);
                 _animator.PoseLooping(IdleSlot, 0f);
+            }
+            else
+            {
+                ResolveShotSocket();
             }
 
             transform.rotation = resting;

@@ -122,6 +122,8 @@ namespace View
 
         private readonly Func<int, int, Vector3?> _towerRelease;
 
+        private readonly Func<int, int, Vector3?> _towerFlash;
+
         private readonly Func<int, TowerScore> _towerScore;
 
         private readonly Material _glow;
@@ -202,9 +204,11 @@ namespace View
             EffectLook look = null,
             Func<int, int, Vector3?> towerRelease = null,
             Material glow = null,
-            Func<int, TowerScore> towerScore = null)
+            Func<int, TowerScore> towerScore = null,
+            Func<int, int, Vector3?> towerFlash = null)
         {
             _look = look ?? EffectLook.Shipped;
+            _towerFlash = towerFlash;
             _board = board;
             _towerRelease = towerRelease;
             _towerScore = towerScore;
@@ -444,6 +448,7 @@ namespace View
             }
 
             ShotSignature shot = _towerSignature(towerId)?.Shot ?? ShotSignature.None;
+            Vector3 flash = _towerFlash?.Invoke(towerId, targetId) ?? muzzle.Value;
 
             Spawn(new Effect
             {
@@ -452,7 +457,7 @@ namespace View
                 FullScale = Vector3.one * (_look.MuzzleFlashRadius * (shot == ShotSignature.Lobbed ? 4.5f : 2.4f)),
                 Lifetime = _look.MuzzleFlashTicks + 2,
                 Colour = GlowPaint.Hdr(FlashColour(shot), VfxTuning.Glow),
-                From = muzzle.Value,
+                From = flash,
                 Spin = towerId * 37f,
             });
 
@@ -465,7 +470,7 @@ namespace View
                     FullScale = Vector3.one * 1.4f,
                     Lifetime = VfxTuning.SmokeTicks,
                     Colour = VfxTuning.SmokeColour,
-                    From = muzzle.Value,
+                    From = flash,
                 });
             }
 
