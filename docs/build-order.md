@@ -293,8 +293,8 @@ holds every upgrade edge from that tower's rung, each refused where the rules re
 outlined place. A click outside the wheel or on its hub, a right-click or Escape closes it, and Escape closes
 the wheel before it opens the pause menu. Keys 1–9 take wedges 1–9, each digit drawn small by its wedge's
 inner edge. The wave is composed on the wave bar along the bottom edge, always on screen; there is no wave
-wheel, and no tower palette. The MVP is wedges with a name and a price on them, not portraits, so the
-thumbnail seam stays load-bearing and stops blocking. Chosen as candidates 1a, 2, 3a and 4b of
+wheel, and no tower palette. Each wedge carries its unit's portrait over its name and price, and a hovered
+wedge shows the unit's numbers on a card beside the wheel. Chosen as candidates 1a, 2, 3a and 4b of
 [the rendered set](chrome/README.md) and drawn as
 [`chosen-hex-wheel.png`](chrome/chosen-hex-wheel.png); taken for an unattended run and awaiting Sam's
 confirmation, as are four details the build chose for itself — the wheel follows its hex as the camera moves

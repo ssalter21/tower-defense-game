@@ -260,6 +260,12 @@ custom character geometry. Showing two battles, an economy and a build menu at o
 problem here, and it is UI work. **The models are not a risk item; how they animate and what a shot looks
 like is the work in front of the playtest.**
 
+**A unit's thumbnail is a portrait baked from its own model**, at the armed roster's 215° three-quarter front,
+framed from the knees up by one rule for every unit and cut out on a transparent ground; the chrome puts it on a
+themed tile wherever a unit is named — the wheel's wedges, the wave tray, the readout card
+([ADR-0070](adr/0070-a-portrait-is-a-baked-render-of-the-unit-at-215-degrees.md)). Decided unattended on
+14 December 2026, awaiting Sam; the pose, the crop and the light are not signed.
+
 **An animation is a score per tower, sampled by tick.** A score says which clip plays in which state, at what
 speed, and on which frame of the swing the shot is released, and that frame is drawn on the tick the
 simulation fires; no clip is stretched to fit the numbers, and its speed stays within 0.8 to 1.25 of its own.

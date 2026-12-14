@@ -39,13 +39,6 @@ opening pair of two slots and ten count, and the 2/4/6/8 and 10/20/30/40 steps. 
 playtest — the playtestable build — and not on a run played on a branch, which would be thrown out with
 it.
 
-**What a thumbnail is.** Answered unattended and awaiting Sam: a portrait baked from the unit's own model at
-the armed roster's 215° three-quarter front, framed from about the knees up by one rule for every unit, by
-`tools/bake-portraits.ps1` into `client/Assets/Art/Portraits/<type id>.png` and carried on `UnitArt.Portrait`
-([0070](adr/0070-a-portrait-is-a-baked-render-of-the-unit-at-215-degrees.md)). Still open: whether the pose,
-the crop and the light are the look, against each unit's **Looks** line in [the roster](roster.md), or whether
-a thumbnail should be a drawn image per row instead.
-
 **Co-operative play.** Wanted, and deliberately unstructured. Every other mode fits the submit-wait-resolve
 loop; co-op may or may not, and it needs authored escalating content rather than player-composed waves, which
 is a different content problem from anything else here. Revisit once seams 1 and 2 have resolved.
