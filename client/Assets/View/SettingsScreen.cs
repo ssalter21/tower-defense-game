@@ -50,28 +50,6 @@ namespace View
 
         private const int PanelSortingOrder = 5;
 
-        private const float CardWidth = 1180f;
-
-        private const float CardPadding = 40f;
-
-        private const float NameWidth = 260f;
-
-        private const float RowGap = 28f;
-
-        private const int NameFontSize = 28;
-
-        private const int CostFontSize = 20;
-
-        private const float BackWidth = 240f;
-
-        private const float BackHeight = 64f;
-
-        private static readonly Color CardColor = new Color(0.06f, 0.07f, 0.09f, 0.96f);
-
-        private static readonly Color CostColor = new Color(0.62f, 0.66f, 0.72f, 1f);
-
-        private static readonly Color ProblemColor = new Color(1f, 0.62f, 0.45f, 1f);
-
         private const int NameLength = 40;
 
         private readonly List<VisualElement> _rows = new List<VisualElement>();
@@ -81,6 +59,10 @@ namespace View
         private PanelSettings _panel;
 
         private VisualElement _screen;
+
+        private VisualElement _card;
+
+        private bool _shown;
 
         private Resolution[] _resolutions;
 
@@ -104,7 +86,7 @@ namespace View
 
         public UIDocument Document { get; private set; }
 
-        public bool IsShown => _screen.style.display != DisplayStyle.None;
+        public bool IsShown => _shown;
 
         public static SettingsScreen Build(Transform parent, LaunchSettings launch)
         {
@@ -127,12 +109,16 @@ namespace View
             LobbyFolder.SetValueWithoutNotify(_launch.LobbyFolderAsWritten);
             Players.SetValueWithoutNotify(PlayersText(_launch.Players));
             FollowName();
-            _screen.style.display = DisplayStyle.Flex;
+            _shown = true;
+            ChromeMotion.Show(_screen, true, 0f);
+            _card.style.display = DisplayStyle.None;
+            ChromeMotion.Show(_card, true);
         }
 
         public void Close()
         {
-            _screen.style.display = DisplayStyle.None;
+            _shown = false;
+            ChromeMotion.Show(_screen, false, 0f);
             _launch.Save();
             Closed?.Invoke();
         }
@@ -155,7 +141,12 @@ namespace View
             document.rootVisualElement.Add(_screen);
 
             VisualElement card = Card();
+            _card = card;
             _screen.Add(card);
+
+            Label heading = ChromeTheme.Label(MainMenu.SettingsLabel, TextRole.Title, "Heading");
+            heading.style.marginBottom = ChromeTheme.Space.L;
+            card.Add(heading);
 
             PlayerName = new TextField { value = _launch.PlayerName, maxLength = NameLength };
             PlayerName.RegisterValueChangedCallback(changed =>
@@ -165,13 +156,11 @@ namespace View
             });
             AddRow(card, "PlayerName", PlayerNameLabel, PlayerName, PlayerNameCost);
 
-            NameReading = new Label { name = ReadingName, pickingMode = PickingMode.Ignore };
-            NameReading.style.marginLeft = NameWidth;
-            NameReading.style.marginTop = RuntimePanel.ControlGap / 2f;
-            NameReading.style.marginBottom = RowGap / 2f;
-            NameReading.style.fontSize = CostFontSize;
+            NameReading = ChromeTheme.Label(string.Empty, TextRole.Small, ReadingName);
+            NameReading.style.marginTop = ChromeTheme.Space.XS;
             NameReading.style.whiteSpace = WhiteSpace.Normal;
-            _rows[_rows.Count - 1].Insert(1, NameReading);
+            NameReading.style.unityFontStyleAndWeight = FontStyle.Bold;
+            _rows[_rows.Count - 1].Q("Field").Insert(1, NameReading);
             FollowName();
 
             LobbyFolder = new TextField { value = _launch.LobbyFolderAsWritten };
@@ -200,19 +189,20 @@ namespace View
             ScreenSize.RegisterValueChangedCallback(_ => ApplySize(_resolutions[ScreenSize.index]));
             AddRow(card, "Resolution", ResolutionLabel, ScreenSize, ResolutionCost);
 
-            Back = RuntimePanel.ControlButton("Back", BackLabel, Close, BackWidth, BackHeight, NameFontSize);
-            Back.style.alignSelf = Align.Center;
-            Back.style.marginTop = RowGap;
+            Back = ChromeTheme.Button("Back", BackLabel, Close, ButtonRole.Primary, ChromeTheme.Size.Menu * 0.6f);
+            Back.style.alignSelf = Align.FlexEnd;
+            Back.style.marginTop = ChromeTheme.Space.XL;
             card.Add(Back);
 
-            card.Add(Unsigned.Mark(string.Join(", ", PlayerNameLabel, LobbyFolderLabel, PlayersLabel, DisplayLabel,
-                FullScreenChoice, WindowedChoice, ResolutionLabel, BackLabel)));
+            Label mark = Unsigned.Quiet(string.Join(", ", MainMenu.SettingsLabel, PlayerNameLabel, LobbyFolderLabel, PlayersLabel, DisplayLabel,
+                FullScreenChoice, WindowedChoice, ResolutionLabel, BackLabel));
+            card.Add(mark);
         }
 
         private void FollowName()
         {
             NameReading.text = _launch.NameReading;
-            NameReading.style.color = _launch.NameProblem == null ? CostColor : ProblemColor;
+            NameReading.style.color = _launch.NameProblem == null ? ChromeTheme.Palette.Mine : ChromeTheme.Palette.Danger;
         }
 
         private static string PlayersText(int players) => players.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -243,47 +233,89 @@ namespace View
 
         private void AddRow(VisualElement card, string name, string text, VisualElement control, string cost)
         {
-            var row = new VisualElement { name = name };
-            row.style.marginBottom = RowGap;
+            var row = new VisualElement { name = name, pickingMode = PickingMode.Ignore };
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.FlexStart;
+            row.style.paddingTop = ChromeTheme.Space.L;
+            row.style.paddingBottom = ChromeTheme.Space.L;
+            row.style.borderTopWidth = _rows.Count == 0 ? 0f : ChromeTheme.Border.Hairline;
+            row.style.borderTopColor = ChromeTheme.Palette.TrimQuiet;
 
-            var line = new VisualElement { pickingMode = PickingMode.Ignore };
-            line.style.flexDirection = FlexDirection.Row;
-            line.style.alignItems = Align.Center;
+            Label label = ChromeTheme.Label(ChromeTheme.Caps(text), TextRole.Caption, "Caption");
+            label.style.width = ChromeTheme.Size.FormLabel;
+            label.style.flexShrink = 0f;
+            label.style.height = ChromeTheme.Size.Field;
+            label.style.unityTextAlign = TextAnchor.MiddleLeft;
+            label.style.color = ChromeTheme.Palette.Text;
 
-            var label = new Label(text) { pickingMode = PickingMode.Ignore };
-            label.style.width = NameWidth;
-            label.style.color = RuntimePanel.LabelColor;
-            label.style.fontSize = NameFontSize;
+            var field = new VisualElement { name = "Field", pickingMode = PickingMode.Ignore };
+            field.style.flexGrow = 1f;
+            field.style.flexShrink = 1f;
 
-            control.style.flexGrow = 1f;
-            control.style.fontSize = NameFontSize;
+            StyleControl(control);
 
-            var costLabel = new Label(cost) { name = CostName, pickingMode = PickingMode.Ignore };
-            costLabel.style.marginLeft = NameWidth;
-            costLabel.style.color = CostColor;
-            costLabel.style.fontSize = CostFontSize;
+            Label costLabel = ChromeTheme.Label(cost, TextRole.Small, CostName);
+            costLabel.style.marginTop = ChromeTheme.Space.S;
             costLabel.style.whiteSpace = WhiteSpace.Normal;
 
-            line.Add(label);
-            line.Add(control);
-            row.Add(line);
-            row.Add(costLabel);
+            field.Add(control);
+            field.Add(costLabel);
+            row.Add(label);
+            row.Add(field);
             card.Add(row);
 
             _rows.Add(row);
         }
 
+        private static void StyleControl(VisualElement control)
+        {
+            ChromeTheme.NoChrome(control);
+            control.style.height = ChromeTheme.Size.Field;
+            control.style.flexShrink = 0f;
+
+            VisualElement input = control.Q(className: BaseField<string>.inputUssClassName) ?? control;
+
+            ChromeTheme.NoChrome(input);
+            ChromeTheme.Text(input, TextRole.Body);
+            input.style.flexGrow = 1f;
+            input.style.height = ChromeTheme.Size.Field;
+            input.style.paddingLeft = ChromeTheme.Space.M;
+            input.style.paddingRight = ChromeTheme.Space.M;
+            ChromeTheme.Rounded(input, ChromeTheme.Radius.M);
+            ChromeTheme.Outline(input, ChromeTheme.Palette.TrimQuiet);
+            input.style.borderBottomColor = ChromeTheme.Palette.Highlight;
+
+            bool dropdown = control is DropdownField;
+            Color fill = dropdown ? ChromeTheme.Palette.Control : ChromeTheme.Palette.Well;
+            ChromeTheme.Interactive(input, fill, ChromeTheme.Palette.ControlHover, ChromeTheme.Palette.ControlPress, ChromeTheme.Palette.Well, scales: false);
+
+            foreach (TextElement text in input.Query<TextElement>().ToList())
+            {
+                ChromeTheme.Text(text, TextRole.Body);
+                text.style.unityTextAlign = TextAnchor.MiddleLeft;
+            }
+
+            VisualElement arrow = control.Q(className: BasePopupField<string, string>.arrowUssClassName);
+
+            if (arrow != null)
+            {
+                arrow.style.unityBackgroundImageTintColor = ChromeTheme.Palette.Gold;
+            }
+
+            control.RegisterCallback<FocusInEvent>(_ => ChromeTheme.BorderColor(input, ChromeTheme.Palette.Trim));
+            control.RegisterCallback<FocusOutEvent>(_ =>
+            {
+                ChromeTheme.BorderColor(input, ChromeTheme.Palette.TrimQuiet);
+                input.style.borderBottomColor = ChromeTheme.Palette.Highlight;
+            });
+        }
+
         private static VisualElement Card()
         {
-            var card = new VisualElement { name = "Settings" };
-
-            card.style.width = CardWidth;
-            card.style.paddingLeft = CardPadding;
-            card.style.paddingRight = CardPadding;
-            card.style.paddingTop = CardPadding;
-            card.style.paddingBottom = CardPadding;
-            card.style.backgroundColor = CardColor;
-
+            VisualElement card = ChromeTheme.Panel("Settings");
+            card.pickingMode = PickingMode.Ignore;
+            card.style.width = ChromeTheme.Size.Form;
+            card.style.maxHeight = Length.Percent(100f);
             return card;
         }
     }
