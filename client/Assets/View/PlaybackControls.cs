@@ -53,37 +53,13 @@ namespace View
     [DisallowMultipleComponent]
     public sealed class PlaybackControls : MonoBehaviour
     {
-        /// <summary>
-        /// The speeds the fast-forward button cycles through, in the order it
-        /// cycles them. Normal speed is first, so the button always comes back
-        /// round to where it started.
-        /// </summary>
         public static readonly float[] Speeds = { 1f, 2f, 4f, 8f };
 
-        /// <summary>
-        /// How tall the bar is. Private, and it stays private: this bar is the
-        /// whole of watch mode's chrome and nothing is stacked on it. Build
-        /// mode's bars are never on screen beside it, so anything over there
-        /// anchored to this number would be holding space for a bar that is not
-        /// there.
-        /// </summary>
-        private const float BarHeight = 88f;
+        private const float BarWidth = 1180f;
 
-        private const float ButtonWidth = 132f;
+        private const float ReadoutWidth = 230f;
 
-        private const float ButtonHeight = 48f;
-
-        private const float ReadoutWidth = 320f;
-
-        private const float ScrubberHeight = 24f;
-
-        private const int LabelSize = 22;
-
-        private static readonly Color TrackColor = new Color(0.16f, 0.18f, 0.22f, 1f);
-
-        private static readonly Color PlayedColor = new Color(0.45f, 0.68f, 0.85f, 1f);
-
-        private static readonly Color HandleColor = new Color(0.92f, 0.94f, 0.97f, 1f);
+        private const float ScrubberHeight = ChromeTheme.Size.ButtonHeight;
 
         private readonly List<Button> _buttons = new List<Button>();
 
@@ -93,29 +69,24 @@ namespace View
 
         private Button _pauseButton;
 
+        private ChromeIcon _pauseIcon;
+
         private Button _speedButton;
 
-        /// <summary>The stretch of scrub bar behind the handle.</summary>
+        private Label _speedLabel;
+
         private VisualElement _played;
 
         private int _speedIndex;
 
-        /// <summary>The scrub bar. Dragging it seeks.</summary>
         public SliderInt Scrubber { get; private set; }
 
-        /// <summary>Which tick is on screen, in words.</summary>
         public Label Readout { get; private set; }
 
-        /// <summary>The panel the bar is drawn on.</summary>
         public UIDocument Document { get; private set; }
 
-        /// <summary>Every button on the bar, in the order they are laid out.</summary>
         public IReadOnlyList<Button> Buttons => _buttons;
 
-        /// <summary>
-        /// Builds the bar under <paramref name="parent"/>, driving
-        /// <paramref name="playback"/>.
-        /// </summary>
         public static PlaybackControls Build(Transform parent, PlaybackController playback)
         {
             if (parent == null) throw new ArgumentNullException(nameof(parent));
@@ -136,9 +107,7 @@ namespace View
         /// </summary>
         /// <remarks>
         /// Written without notifying, so following the match is not mistaken
-        /// for dragging the slider. The alternative — a flag saying "ignore the
-        /// next callback" — is the same bug waiting for the frame the counts
-        /// do not match.
+        /// for dragging the slider.
         /// </remarks>
         public void Follow()
         {
@@ -161,19 +130,10 @@ namespace View
             Follow();
         }
 
-        /// <summary>
-        /// The settings object is made here rather than loaded, so it is
-        /// destroyed here too — nothing else holds it and an orphaned one
-        /// outlives the play session that made it.
-        /// </summary>
         private void OnDestroy()
         {
             if (_panel != null) Destroy(_panel);
         }
-
-        // ---------------------------------------------------------------
-        // Building
-        // ---------------------------------------------------------------
 
         private void Assemble(UIDocument document, PlaybackController playback)
         {
@@ -182,17 +142,34 @@ namespace View
 
             Document = document;
             document.panelSettings = _panel;
-
-            // The bar picks; the rest of the screen does not, so a pointer
-            // anywhere else reaches whatever is behind the panel.
             document.rootVisualElement.pickingMode = PickingMode.Ignore;
 
-            VisualElement bar = Bar();
-            document.rootVisualElement.Add(bar);
+            VisualElement dock = Dock();
+            document.rootVisualElement.Add(dock);
 
-            _pauseButton = AddButton(bar, "Pause", TogglePause);
-            _speedButton = AddButton(bar, SpeedLabel(1f), CycleSpeed);
-            AddButton(bar, "To the end", JumpToTheEnd);
+            VisualElement bar = Bar();
+            dock.Add(bar);
+
+            _pauseButton = AddIconButton(bar, "Pause", TogglePause, out _pauseIcon);
+            _pauseIcon.Kind = IconKind.Pause;
+            ChromeTooltip.Attach(_pauseButton, "Pause");
+
+            _speedButton = AddIconButton(bar, "Speed", CycleSpeed, out ChromeIcon faster);
+            faster.Kind = IconKind.Faster;
+            faster.style.marginRight = ChromeTheme.Space.S;
+            _speedButton.style.width = StyleKeyword.Auto;
+            _speedButton.style.paddingLeft = ChromeTheme.Space.M;
+            _speedButton.style.paddingRight = ChromeTheme.Space.L;
+            _speedLabel = ChromeTheme.Label(SpeedFigure(Speeds[0]), TextRole.Label, "SpeedFigure");
+            _speedButton.Add(_speedLabel);
+            ChromeTooltip.Attach(_speedButton, SpeedLabel(Speeds[0]));
+
+            Button end = ChromeTheme.Button("ToTheEnd", "To the end", JumpToTheEnd, ButtonRole.Quiet, -1f, ChromeTheme.Size.ButtonHeight);
+            end.style.paddingLeft = ChromeTheme.Space.M;
+            end.style.paddingRight = ChromeTheme.Space.M;
+            GapAfter(end);
+            bar.Add(end);
+            _buttons.Add(end);
 
             Scrubber = AddScrubber(bar);
             Readout = AddReadout(bar);
@@ -200,40 +177,53 @@ namespace View
             Follow();
         }
 
-        /// <summary>
-        /// The bar itself: a row across the bottom of the screen, opaque, so a
-        /// click on it stops at it rather than falling through onto the
-        /// playfield behind.
-        /// </summary>
+        private static VisualElement Dock()
+        {
+            var dock = new VisualElement { name = "Dock", pickingMode = PickingMode.Ignore };
+
+            dock.style.position = Position.Absolute;
+            dock.style.left = 0f;
+            dock.style.right = 0f;
+            dock.style.bottom = 0f;
+            dock.style.paddingLeft = RuntimePanel.Margin;
+            dock.style.paddingRight = RuntimePanel.Margin;
+            dock.style.paddingBottom = ChromeTheme.Size.Inset;
+            dock.style.flexDirection = FlexDirection.Row;
+            dock.style.justifyContent = Justify.Center;
+
+            return dock;
+        }
+
         private static VisualElement Bar()
         {
             var bar = new VisualElement { name = "Bar" };
 
-            bar.style.position = Position.Absolute;
-            bar.style.left = 0f;
-            bar.style.right = 0f;
-            bar.style.bottom = 0f;
-            bar.style.height = BarHeight;
-            bar.style.paddingLeft = RuntimePanel.Margin;
-            bar.style.paddingRight = RuntimePanel.Margin;
+            ChromeTheme.Surface(bar);
+            ChromeTheme.DropShadow(bar, ChromeTheme.Radius.L);
+            ChromeTheme.Pad(bar, ChromeTheme.Space.S, ChromeTheme.Space.M);
+            bar.style.width = BarWidth;
+            bar.style.maxWidth = Length.Percent(100f);
+            bar.style.height = ChromeTheme.Size.Hud;
             bar.style.flexDirection = FlexDirection.Row;
             bar.style.alignItems = Align.Center;
-            bar.style.backgroundColor = RuntimePanel.BarColor;
 
             return bar;
         }
 
-        private Button AddButton(VisualElement bar, string label, Action pressed)
+        private Button AddIconButton(VisualElement bar, string name, Action pressed, out ChromeIcon icon)
         {
-            var button = new Button(pressed) { text = label };
+            Button button = ChromeTheme.Button(name, string.Empty, pressed, ButtonRole.Secondary, ChromeTheme.Size.ButtonHeight, ChromeTheme.Size.ButtonHeight);
+            button.style.paddingLeft = 0f;
+            button.style.paddingRight = 0f;
+            button.style.flexDirection = FlexDirection.Row;
+            button.style.alignItems = Align.Center;
+            button.style.justifyContent = Justify.Center;
+            ChromeTheme.Rounded(button, ChromeTheme.Radius.Pill);
 
-            button.style.width = ButtonWidth;
-            button.style.height = ButtonHeight;
-            button.style.flexShrink = 0f;
-            button.style.backgroundColor = RuntimePanel.ControlColor;
+            icon = ChromeIcons.Of(IconKind.Play, ChromeTheme.Size.Icon, ChromeTheme.Palette.Text);
+            button.Add(icon);
+
             GapAfter(button);
-            Lettering(button);
-
             bar.Add(button);
             _buttons.Add(button);
 
@@ -246,46 +236,51 @@ namespace View
         /// </summary>
         /// <remarks>
         /// Whole numbers, because the thing being scrubbed through is ticks and
-        /// there is nothing between two of them to land on. That also bounds
-        /// how often a drag seeks: one re-simulation per tick crossed, at most
-        /// one a frame.
+        /// there is nothing between two of them to land on.
         /// </remarks>
         private SliderInt AddScrubber(VisualElement bar)
         {
             var slider = new SliderInt(0, _playback.FinalTick) { name = "Scrubber" };
 
             slider.style.flexGrow = 1f;
+            slider.style.flexShrink = 1f;
+            slider.style.minWidth = 0f;
             slider.style.height = ScrubberHeight;
+            slider.style.marginLeft = ChromeTheme.Space.S;
             GapAfter(slider);
 
             VisualElement track = PartOf(slider, BaseSlider<int>.trackerUssClassName);
-            track.style.backgroundColor = TrackColor;
+            track.style.backgroundColor = ChromeTheme.Palette.Well;
+            ChromeTheme.Outline(track, ChromeTheme.Palette.TrimQuiet);
+            ChromeTheme.Rounded(track, ChromeTheme.Size.Track * 0.5f);
+            track.style.height = ChromeTheme.Size.Track;
+            track.style.top = Length.Percent(50f);
+            track.style.marginTop = -ChromeTheme.Size.Track * 0.5f;
+            track.style.overflow = Overflow.Hidden;
 
             VisualElement handle = PartOf(slider, BaseSlider<int>.draggerUssClassName);
-            handle.style.backgroundColor = HandleColor;
-            handle.style.width = ScrubberHeight;
+            handle.style.backgroundColor = ChromeTheme.Palette.Text;
+            ChromeTheme.Outline(handle, ChromeTheme.Palette.Gold, ChromeTheme.Border.Strong);
+            ChromeTheme.Rounded(handle, ChromeTheme.Size.Handle * 0.5f);
+            handle.style.width = ChromeTheme.Size.Handle;
+            handle.style.height = ChromeTheme.Size.Handle;
+            handle.style.top = Length.Percent(50f);
+            handle.style.marginTop = -ChromeTheme.Size.Handle * 0.5f;
 
-            // What the handle's centre can actually reach: it stops half its
-            // own width short of each end of the track. Measuring the played
-            // stretch inside this rather than across the whole track is what
-            // keeps the colour's edge under the handle at every tick.
             var travel = new VisualElement { name = "Travel", pickingMode = PickingMode.Ignore };
             travel.style.position = Position.Absolute;
-            travel.style.left = ScrubberHeight * 0.5f;
-            travel.style.right = ScrubberHeight * 0.5f;
+            travel.style.left = ChromeTheme.Size.Handle * 0.5f;
+            travel.style.right = ChromeTheme.Size.Handle * 0.5f;
             travel.style.top = 0f;
             travel.style.bottom = 0f;
             track.Add(travel);
 
-            // Behind the handle rather than in front of it, and picking
-            // nothing, so the stretch already played is a colour on the track
-            // and not a second thing a pointer can land on.
             _played = new VisualElement { name = "Played", pickingMode = PickingMode.Ignore };
             _played.style.position = Position.Absolute;
-            _played.style.left = 0f;
+            _played.style.left = -ChromeTheme.Size.Handle * 0.5f;
             _played.style.top = 0f;
             _played.style.bottom = 0f;
-            _played.style.backgroundColor = PlayedColor;
+            _played.style.backgroundColor = ChromeTheme.Palette.Gold;
             travel.Add(_played);
 
             slider.SetValueWithoutNotify(_playback.Tick);
@@ -298,26 +293,18 @@ namespace View
 
         private static Label AddReadout(VisualElement bar)
         {
-            var readout = new Label { name = "Readout" };
+            Label readout = ChromeTheme.Label(string.Empty, TextRole.Small, "Readout");
 
             readout.style.width = ReadoutWidth;
             readout.style.flexShrink = 0f;
             readout.style.unityTextAlign = TextAnchor.MiddleRight;
-            Lettering(readout);
+            readout.style.paddingRight = ChromeTheme.Space.S;
 
             bar.Add(readout);
 
             return readout;
         }
 
-        /// <summary>
-        /// The gap after a control, and no margin anywhere else on it.
-        /// </summary>
-        /// <remarks>
-        /// The theme gives its controls margins of their own. Clearing them is
-        /// what makes the spacing along this row one number in this file rather
-        /// than that number plus whatever the theme thought.
-        /// </remarks>
         private static void GapAfter(VisualElement element)
         {
             element.style.marginLeft = 0f;
@@ -326,23 +313,6 @@ namespace View
             element.style.marginRight = RuntimePanel.ControlGap;
         }
 
-        /// <summary>The one text colour and size on the bar.</summary>
-        private static void Lettering(VisualElement element)
-        {
-            element.style.color = RuntimePanel.LabelColor;
-            element.style.fontSize = LabelSize;
-        }
-
-        /// <summary>
-        /// One of the slider's own parts, by the class name the theme lays it
-        /// out under.
-        /// </summary>
-        /// <remarks>
-        /// Named rather than left alone, because the parts are the theme's and
-        /// not this file's: a theme that stopped producing one would otherwise
-        /// surface as a <c>NullReferenceException</c> from a style assignment,
-        /// which says nothing about where to look.
-        /// </remarks>
         private static VisualElement PartOf(SliderInt slider, string ussClassName)
         {
             VisualElement part = slider.Q(className: ussClassName);
@@ -358,10 +328,6 @@ namespace View
             return part;
         }
 
-        // ---------------------------------------------------------------
-        // What the controls do
-        // ---------------------------------------------------------------
-
         /// <summary>
         /// The scrub bar moved. Every value change that is not
         /// <see cref="Follow"/> is a person dragging, and a person dragging is
@@ -369,12 +335,7 @@ namespace View
         /// </summary>
         /// <remarks>
         /// <b>Dragging pauses.</b> Without it the drag and the clock fight over
-        /// the same frame — the seek puts the match on the tick under the
-        /// pointer, <see cref="Update"/> immediately walks it forward again,
-        /// and which of the two the slider ends up showing depends on an update
-        /// order nobody controls. Pausing removes the fight rather than
-        /// arbitrating it, and it is what anybody who has dragged a video
-        /// scrubber already expects.
+        /// the same frame.
         /// </remarks>
         private void Scrub(int tick)
         {
@@ -387,28 +348,27 @@ namespace View
         private void Pause(bool paused)
         {
             _playback.IsPaused = paused;
-            _pauseButton.text = paused ? "Play" : "Pause";
+            _pauseIcon.Kind = paused ? IconKind.Play : IconKind.Pause;
+            ChromeTooltip.SetWords(_pauseButton, paused ? "Play" : "Pause");
         }
 
         private void CycleSpeed()
         {
             _speedIndex = (_speedIndex + 1) % Speeds.Length;
             _playback.Speed = Speeds[_speedIndex];
-            _speedButton.text = SpeedLabel(Speeds[_speedIndex]);
+            _speedLabel.text = SpeedFigure(Speeds[_speedIndex]);
+            ChromeTooltip.SetWords(_speedButton, SpeedLabel(Speeds[_speedIndex]));
         }
 
-        /// <summary>
-        /// Jumps to the end. A seek like any other, which is the point: the
-        /// match resolving instantly and the match being scrubbed are the same
-        /// call with different arguments.
-        /// </summary>
         private void JumpToTheEnd()
         {
             _playback.SeekToEnd();
             Follow();
         }
 
-        private static string SpeedLabel(float speed) =>
-            speed.ToString("0.##", CultureInfo.InvariantCulture) + "x speed";
+        private static string SpeedFigure(float speed) =>
+            speed.ToString("0.##", CultureInfo.InvariantCulture) + "x";
+
+        private static string SpeedLabel(float speed) => SpeedFigure(speed) + " speed";
     }
 }
