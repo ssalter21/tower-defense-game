@@ -168,6 +168,9 @@ namespace View
 
             // After the graph, because the wash lands on every renderer under
             // the body and what it is holding is part of the body by now.
+            _bodies = Model.GetComponentsInChildren<Renderer>(true);
+            _modelScale = Model.transform.localScale;
+            _modelPosition = Model.transform.localPosition;
             Marks = new EffectMarks(look);
             Marks.Build(transform, healthSegment, shieldSegment);
         }
@@ -234,6 +237,104 @@ namespace View
                 LastWalkTime = _animator.Pose(WalkSlot, Mathf.Repeat(cycles, 1f));
                 LastDeathTime = 0f;
             }
+        }
+
+        private Renderer[] _bodies = Array.Empty<Renderer>();
+
+        private Vector3 _modelScale = Vector3.one;
+
+        private Vector3 _modelPosition;
+
+        private float _flash;
+
+        private MeshRenderer _dust;
+
+        public float LastFlash => _flash;
+
+        public void Struck(float hitAge, Material glow)
+        {
+            float flash = hitAge < 0f ? 0f : 1f - Mathf.Clamp01(hitAge / VfxTuning.HitFlashTicks);
+
+            if (!Mathf.Approximately(flash, _flash))
+            {
+                _flash = flash;
+                Color lit = GlowPaint.Hdr(VfxTuning.HitFlashColour, 1f + (flash * VfxTuning.HitFlashIntensity));
+
+                foreach (Renderer body in _bodies)
+                {
+                    if (body == null)
+                    {
+                        continue;
+                    }
+
+                    if (flash > 0f)
+                    {
+                        GlowPaint.Tint(body, lit, Color.black);
+                    }
+                    else
+                    {
+                        GlowPaint.Untint(body);
+                    }
+                }
+            }
+
+            float squash = VfxTuning.HitSquash * flash * flash;
+
+            if (LastState != CreepState.Dying && Model != null)
+            {
+                Model.transform.localScale = Vector3.Scale(
+                    _modelScale, new Vector3(1f + (squash * 0.5f), 1f - squash, 1f + (squash * 0.5f)));
+                Model.transform.localPosition = _modelPosition;
+            }
+
+            if (_dust != null && LastState != CreepState.Dying)
+            {
+                _dust.enabled = false;
+            }
+        }
+
+        public void Dissolve(float dyingFraction, int dyingTicks, Material glow)
+        {
+            if (LastState != CreepState.Dying || Model == null)
+            {
+                return;
+            }
+
+            float fraction = Mathf.Clamp01(dyingFraction);
+            float sink = Mathf.Clamp01((fraction - 0.55f) / 0.45f);
+            Model.transform.localPosition = _modelPosition + (Vector3.down * (0.7f * sink * sink));
+            Model.transform.localScale = _modelScale * (1f - (0.25f * sink));
+
+            if (glow == null)
+            {
+                return;
+            }
+
+            if (_dust == null)
+            {
+                _dust = GlowPaint.Piece(transform, "Dust", VfxLibrary.Bones, glow);
+            }
+
+            float since = fraction - 0.5f;
+            _dust.enabled = since >= 0f;
+
+            if (since < 0f)
+            {
+                return;
+            }
+
+            float life = Mathf.Clamp01(since / 0.5f);
+            _dust.transform.localPosition = Vector3.up * 0.35f;
+            _dust.transform.localRotation = Quaternion.identity;
+            _dust.transform.localScale = Vector3.one * 2f;
+            GlowPaint.Paint(
+                _dust,
+                VfxTuning.BoneColour,
+                1f - (life * life),
+                life * 0.6f,
+                since * dyingTicks / Match.TicksPerSecond,
+                VfxTuning.ImpactGravity * 0.5f,
+                1f - (life * 0.6f));
         }
     }
 }

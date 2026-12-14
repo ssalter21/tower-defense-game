@@ -133,6 +133,19 @@ namespace View
             ? _effectAnchor.Position
             : transform.position + (Vector3.up * MatchTuning.TowerMuzzleHeight);
 
+        public TowerScore Score { get; private set; }
+
+        public float LastWeight { get; private set; }
+
+        public float LastTicksSinceRelease { get; private set; }
+
+        private Vector3 _releaseOffset;
+
+        public Vector3 ReleasePoint(Vector3 target) =>
+            Score == null
+                ? Muzzle
+                : transform.position + (FacingToward(target) * _releaseOffset);
+
         /// <summary>What the last <see cref="Pose"/> call drew. For tests.</summary>
         public TowerState LastState { get; private set; }
 
@@ -180,7 +193,7 @@ namespace View
         /// by every tower, because a mage casting and an archer drawing are
         /// different actions on the same three states. See <see cref="MatchArt"/>.
         /// </remarks>
-        public void BuildAnimated(int id, UnitType type, UnitArt art, Quaternion resting)
+        public void BuildAnimated(int id, UnitType type, UnitArt art, Quaternion resting, TowerScore score = null)
         {
             if (art == null) throw new ArgumentNullException(nameof(art));
 
@@ -218,6 +231,15 @@ namespace View
             // with the clips.
             _animator = SimDrivenAnimator.Bind(
                 Model, art.IdleClip, art.WindupClip, art.BackswingClip);
+
+            Score = score;
+
+            if (score != null)
+            {
+                _animator.Pose(WindupSlot, score.WindupRelease / Mathf.Max(1e-4f, _animator.Length(WindupSlot)));
+                _releaseOffset = transform.InverseTransformPoint(Muzzle);
+                _animator.PoseLooping(IdleSlot, 0f);
+            }
 
             transform.rotation = resting;
 
@@ -348,7 +370,91 @@ namespace View
         /// Where its target is right now, or null when it has none. Taken from
         /// the snapshot being drawn, so a tower tracks a moving creep for free.
         /// </param>
-        public void Pose(TowerState state, int ticksInState, Vector3? targetPosition)
+        public void Pose(TowerState state, int ticksInState, Vector3? targetPosition) =>
+            Pose(state, ticksInState, targetPosition, -1);
+
+        public void Pose(TowerState state, float ticksInState, Vector3? targetPosition, int matchTick, int wholeTicksInState = -1)
+        {
+            if (Score == null || _animator == null)
+            {
+                PoseStretched(state, Mathf.RoundToInt(ticksInState), targetPosition);
+                return;
+            }
+
+            LastState = state;
+
+            transform.rotation = targetPosition.HasValue
+                ? FacingToward(targetPosition.Value)
+                : _restingRotation;
+
+            Stand();
+
+            float sinceRelease = TicksSinceRelease(state, ticksInState, matchTick, wholeTicksInState, out float intoWindup);
+            float idleSeconds = matchTick < 0
+                ? ticksInState / Match.TicksPerSecond
+                : (matchTick + (Id * 13)) / (float)Match.TicksPerSecond;
+
+            LastTicksSinceRelease = sinceRelease;
+
+            if (float.IsPositiveInfinity(sinceRelease))
+            {
+                LastSlot = IdleSlot;
+                LastWeight = 0f;
+                LastClipTime = _animator.PoseLooping(IdleSlot, idleSeconds);
+                return;
+            }
+
+            ScoreSample sample = Score.Sample(
+                sinceRelease,
+                intoWindup,
+                _animator.Length(WindupSlot),
+                _animator.Length(BackswingSlot));
+            int slot = sample.BackswingClip ? BackswingSlot : WindupSlot;
+
+            LastSlot = sample.Weight > 0f ? slot : IdleSlot;
+            LastWeight = sample.Weight;
+            LastClipTime = sample.ClipSeconds;
+
+            _animator.PoseOver(IdleSlot, idleSeconds, slot, sample.ClipSeconds, sample.Weight);
+        }
+
+        private float TicksSinceRelease(TowerState state, float ticks, int matchTick, int wholeTicks, out float intoWindup)
+        {
+            intoWindup = float.PositiveInfinity;
+
+            switch (state)
+            {
+                case TowerState.Windup:
+                    intoWindup = ticks;
+                    return ticks - Type.WindupTicks;
+
+                case TowerState.Backswing:
+                    return ticks;
+            }
+
+            bool hasFired = matchTick < 0 || (wholeTicks >= 0 ? wholeTicks < matchTick : ticks + 1f < matchTick);
+
+            if (!hasFired)
+            {
+                return float.PositiveInfinity;
+            }
+
+            float since = Type.BackswingTicks + ticks;
+
+            if (Type.WindupTicks == 0 && Type.CooldownTicks > 0)
+            {
+                float until = Type.BackswingTicks + Type.CooldownTicks + 1f - since;
+
+                if (until > 0f && since >= TowerScore.BlendOutTicks && until <= Score.TicksBeforeRelease + TowerScore.BlendInTicks)
+                {
+                    return -until;
+                }
+            }
+
+            return since;
+        }
+
+        private void PoseStretched(TowerState state, int ticksInState, Vector3? targetPosition)
         {
             LastState = state;
 

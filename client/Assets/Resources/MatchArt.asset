@@ -77,7 +77,7 @@ MonoBehaviour:
         transformName: bow_withString
         tip: {x: 0, y: 0, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 4
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 4
@@ -99,7 +99,7 @@ MonoBehaviour:
         transformName: spellbook_open
         tip: {x: 0, y: 0, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 8
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 7
@@ -143,7 +143,7 @@ MonoBehaviour:
         transformName: sword_1handed
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 5
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 12
@@ -209,7 +209,7 @@ MonoBehaviour:
         transformName: bow_withString
         tip: {x: 0, y: 0, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 4
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 15
@@ -231,7 +231,7 @@ MonoBehaviour:
         transformName: sword_1handed
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 5
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 16
@@ -253,7 +253,7 @@ MonoBehaviour:
         transformName: sword_1handed
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 1
-      shotSignature: 0
+      shotSignature: 5
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 17
@@ -275,7 +275,7 @@ MonoBehaviour:
         transformName: axe_2handed
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 6
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 18
@@ -297,7 +297,7 @@ MonoBehaviour:
         transformName: axe_2handed_Large
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 6
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 19
@@ -319,7 +319,7 @@ MonoBehaviour:
         transformName: axe_2handed_Large
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 2
-      shotSignature: 0
+      shotSignature: 6
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 20
@@ -334,14 +334,14 @@ MonoBehaviour:
         offset: {x: 0, y: 0, z: 0}
       rightHandTilt: {x: 0, y: 0, z: 0}
       leftHandTilt: {x: 0, y: 0, z: 0}
-      idleClip: {fileID: 0}
-      windupClip: {fileID: 0}
-      backswingClip: {fileID: 0}
+      idleClip: {fileID: -5624545281902316504, guid: b60846b11498cd6478c62e69928865a1, type: 3}
+      windupClip: {fileID: 4043807988371827432, guid: ed97a2d691569ea46a6ba1d02c95578f, type: 3}
+      backswingClip: {fileID: -5624545281902316504, guid: b60846b11498cd6478c62e69928865a1, type: 3}
       effectAnchor:
         transformName: paladin_hammer
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 7
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 21
@@ -356,14 +356,14 @@ MonoBehaviour:
         offset: {x: 0, y: 0, z: 0}
       rightHandTilt: {x: 0, y: 0, z: 0}
       leftHandTilt: {x: 0, y: 0, z: 0}
-      idleClip: {fileID: 0}
-      windupClip: {fileID: 0}
-      backswingClip: {fileID: 0}
+      idleClip: {fileID: -5624545281902316504, guid: b60846b11498cd6478c62e69928865a1, type: 3}
+      windupClip: {fileID: 4043807988371827432, guid: ed97a2d691569ea46a6ba1d02c95578f, type: 3}
+      backswingClip: {fileID: -5624545281902316504, guid: b60846b11498cd6478c62e69928865a1, type: 3}
       effectAnchor:
         transformName: paladin_hammer
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 7
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 22
@@ -378,14 +378,14 @@ MonoBehaviour:
         offset: {x: 2, y: 0, z: 0}
       rightHandTilt: {x: 0, y: 0, z: 0}
       leftHandTilt: {x: 0, y: 0, z: 0}
-      idleClip: {fileID: 0}
-      windupClip: {fileID: 0}
-      backswingClip: {fileID: 0}
+      idleClip: {fileID: -5624545281902316504, guid: b60846b11498cd6478c62e69928865a1, type: 3}
+      windupClip: {fileID: 7719806121101089419, guid: a2ea5266f69d28340b5b331f4ce31e4c, type: 3}
+      backswingClip: {fileID: -5624545281902316504, guid: b60846b11498cd6478c62e69928865a1, type: 3}
       effectAnchor:
         transformName: paladin_book
         tip: {x: 0, y: 0, z: 0}
       bubbleSignature: 3
-      shotSignature: 0
+      shotSignature: 7
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 23
@@ -473,7 +473,7 @@ MonoBehaviour:
         transformName: staff
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 8
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 27
@@ -495,7 +495,7 @@ MonoBehaviour:
         transformName: Lorekeeper_Tome
         tip: {x: 0, y: 0, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 8
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 28
@@ -517,7 +517,7 @@ MonoBehaviour:
         transformName: druid_staff
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 3
+      shotSignature: 9
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 29
@@ -539,7 +539,7 @@ MonoBehaviour:
         transformName: druid_staff
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 3
+      shotSignature: 9
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 30
@@ -561,7 +561,7 @@ MonoBehaviour:
         transformName: druid_staff
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 5
-      shotSignature: 3
+      shotSignature: 9
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 31
@@ -605,7 +605,7 @@ MonoBehaviour:
         transformName: dagger
         tip: {x: 0, y: 0, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 2
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 33
@@ -627,7 +627,7 @@ MonoBehaviour:
         transformName: dagger
         tip: {x: 0, y: 0, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 2
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 34
@@ -664,14 +664,14 @@ MonoBehaviour:
         offset: {x: 2, y: 0, z: 0}
       rightHandTilt: {x: 0, y: 0, z: 0}
       leftHandTilt: {x: 0, y: 0, z: 0}
-      idleClip: {fileID: 0}
-      windupClip: {fileID: 0}
-      backswingClip: {fileID: 0}
+      idleClip: {fileID: -5624545281902316504, guid: b60846b11498cd6478c62e69928865a1, type: 3}
+      windupClip: {fileID: 7417917891377754313, guid: b60846b11498cd6478c62e69928865a1, type: 3}
+      backswingClip: {fileID: -5624545281902316504, guid: b60846b11498cd6478c62e69928865a1, type: 3}
       effectAnchor:
         transformName: turret_base
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 8
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 36
@@ -682,18 +682,18 @@ MonoBehaviour:
       leftHand: {fileID: 0}
       beside:
         model: {fileID: 919132149155446097, guid: dea6792986bf6834e97e758a23e605bd, type: 3}
-        scale: 1
+        scale: 1.25
         offset: {x: 2, y: 0, z: 0}
       rightHandTilt: {x: 0, y: 0, z: 0}
       leftHandTilt: {x: 0, y: 0, z: 0}
-      idleClip: {fileID: 0}
-      windupClip: {fileID: 0}
-      backswingClip: {fileID: 0}
+      idleClip: {fileID: -5624545281902316504, guid: b60846b11498cd6478c62e69928865a1, type: 3}
+      windupClip: {fileID: 7417917891377754313, guid: b60846b11498cd6478c62e69928865a1, type: 3}
+      backswingClip: {fileID: -5624545281902316504, guid: b60846b11498cd6478c62e69928865a1, type: 3}
       effectAnchor:
         transformName: turret_base
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 8
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 37
@@ -704,18 +704,18 @@ MonoBehaviour:
       leftHand: {fileID: 0}
       beside:
         model: {fileID: 919132149155446097, guid: dea6792986bf6834e97e758a23e605bd, type: 3}
-        scale: 1
+        scale: 1.5
         offset: {x: 2, y: 0, z: 0}
       rightHandTilt: {x: 0, y: 0, z: 0}
       leftHandTilt: {x: 0, y: 0, z: 0}
-      idleClip: {fileID: 0}
-      windupClip: {fileID: 0}
-      backswingClip: {fileID: 0}
+      idleClip: {fileID: -5624545281902316504, guid: b60846b11498cd6478c62e69928865a1, type: 3}
+      windupClip: {fileID: 7417917891377754313, guid: b60846b11498cd6478c62e69928865a1, type: 3}
+      backswingClip: {fileID: -5624545281902316504, guid: b60846b11498cd6478c62e69928865a1, type: 3}
       effectAnchor:
         transformName: turret_base
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 8
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 38
@@ -984,3 +984,194 @@ MonoBehaviour:
       deathClip: {fileID: 0}
     creepWalkClip: {fileID: 7060811993321468294, guid: f185de5ac79569b4091502d465361499, type: 3}
     creepDeathClip: {fileID: -1923750366902163184, guid: b60846b11498cd6478c62e69928865a1, type: 3}
+    scores:
+    - unitId: 3
+      windupRelease: 0.8000001
+      backswingRelease: 0.06666667
+      speed: 1.25
+      shot: {fileID: 919132149155446097, guid: d7d5140e89a7f284ca332e39e9f844ca, type: 3}
+      shotScale: 1
+      arc: 0.06
+    - unitId: 14
+      windupRelease: 0.8000001
+      backswingRelease: 0.06666667
+      speed: 1.25
+      shot: {fileID: 919132149155446097, guid: d7d5140e89a7f284ca332e39e9f844ca, type: 3}
+      shotScale: 1
+      arc: 0.06
+    - unitId: 4
+      windupRelease: 0.5666667
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.25
+    - unitId: 26
+      windupRelease: 0.5666667
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.25
+    - unitId: 27
+      windupRelease: 0.5666667
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.25
+    - unitId: 11
+      windupRelease: 0.6
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 15
+      windupRelease: 0.6
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 16
+      windupRelease: 0.6
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 17
+      windupRelease: 0.8333334
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 18
+      windupRelease: 0.8333334
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 19
+      windupRelease: 0.9666667
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 20
+      windupRelease: 0.6
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 21
+      windupRelease: 0.6
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 22
+      windupRelease: 0.6666667
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 23
+      windupRelease: 0.13333334
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.08
+    - unitId: 24
+      windupRelease: 0.13333334
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.08
+    - unitId: 25
+      windupRelease: 0.13333334
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.08
+    - unitId: 28
+      windupRelease: 0.23333335
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.08
+    - unitId: 29
+      windupRelease: 0.23333335
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.08
+    - unitId: 30
+      windupRelease: 0.23333335
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.08
+    - unitId: 31
+      windupRelease: 0.33333334
+      backswingRelease: -1
+      speed: 1
+      shot: {fileID: 919132149155446097, guid: 87e211eb63b24ec458e536c6a5e94102, type: 3}
+      shotScale: 1
+      arc: 0
+    - unitId: 32
+      windupRelease: 0.6333334
+      backswingRelease: -1
+      speed: 1
+      shot: {fileID: 919132149155446097, guid: fccc127ba28530549823871822f2577e, type: 3}
+      shotScale: 1
+      arc: 0.05
+    - unitId: 33
+      windupRelease: 0.6333334
+      backswingRelease: -1
+      speed: 1
+      shot: {fileID: 919132149155446097, guid: fccc127ba28530549823871822f2577e, type: 3}
+      shotScale: 1
+      arc: 0.05
+    - unitId: 34
+      windupRelease: 0.5666667
+      backswingRelease: -1
+      speed: 1
+      shot: {fileID: 919132149155446097, guid: fccc127ba28530549823871822f2577e, type: 3}
+      shotScale: 1
+      arc: 0.05
+    - unitId: 35
+      windupRelease: 0.6666667
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 919132149155446097, guid: 3a8cb6ba12e76c34583c3d06dc1709bd, type: 3}
+      shotScale: 1.6
+      arc: 0.45
+    - unitId: 36
+      windupRelease: 0.6666667
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 919132149155446097, guid: 3a8cb6ba12e76c34583c3d06dc1709bd, type: 3}
+      shotScale: 1.6
+      arc: 0.45
+    - unitId: 37
+      windupRelease: 0.6666667
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 919132149155446097, guid: 3a8cb6ba12e76c34583c3d06dc1709bd, type: 3}
+      shotScale: 1.6
+      arc: 0.45
+    glow: {fileID: 2100000, guid: c7db5423bdc9d9549b3f3ca12898dc06, type: 2}

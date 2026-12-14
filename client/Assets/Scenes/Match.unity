@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &815123350
+--- !u!1 &498784555
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 815123352}
-  - component: {fileID: 815123351}
+  - component: {fileID: 498784557}
+  - component: {fileID: 498784556}
   m_Layer: 0
   m_Name: Match
   m_TagString: Untagged
@@ -136,13 +136,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &815123351
+--- !u!114 &498784556
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 815123350}
+  m_GameObject: {fileID: 498784555}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 48c34606767969243be84ba846f82b91, type: 3}
@@ -292,7 +292,7 @@ MonoBehaviour:
         transformName: bow_withString
         tip: {x: 0, y: 0, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 4
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 4
@@ -314,7 +314,7 @@ MonoBehaviour:
         transformName: Mage
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 8
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 7
@@ -358,7 +358,7 @@ MonoBehaviour:
         transformName: sword_1handed
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 5
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 12
@@ -424,7 +424,7 @@ MonoBehaviour:
         transformName: bow_withString
         tip: {x: 0, y: 0, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 4
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 15
@@ -446,7 +446,7 @@ MonoBehaviour:
         transformName: sword_1handed
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 5
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 16
@@ -468,7 +468,7 @@ MonoBehaviour:
         transformName: sword_1handed
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 1
-      shotSignature: 0
+      shotSignature: 5
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 17
@@ -490,7 +490,7 @@ MonoBehaviour:
         transformName: axe_2handed
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 6
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 18
@@ -512,7 +512,7 @@ MonoBehaviour:
         transformName: axe_2handed_Large
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 6
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 19
@@ -534,7 +534,7 @@ MonoBehaviour:
         transformName: axe_2handed_Large
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 2
-      shotSignature: 0
+      shotSignature: 6
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 20
@@ -556,7 +556,7 @@ MonoBehaviour:
         transformName: paladin_hammer
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 7
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 21
@@ -578,7 +578,7 @@ MonoBehaviour:
         transformName: paladin_hammer
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 7
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 22
@@ -600,7 +600,7 @@ MonoBehaviour:
         transformName: paladin_book
         tip: {x: 0, y: 0, z: 0}
       bubbleSignature: 3
-      shotSignature: 0
+      shotSignature: 7
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 23
@@ -688,7 +688,7 @@ MonoBehaviour:
         transformName: staff
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 8
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 27
@@ -710,7 +710,7 @@ MonoBehaviour:
         transformName: Lorekeeper_Tome
         tip: {x: 0, y: 0, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 8
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 28
@@ -732,7 +732,7 @@ MonoBehaviour:
         transformName: druid_staff
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 3
+      shotSignature: 9
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 29
@@ -754,7 +754,7 @@ MonoBehaviour:
         transformName: druid_staff
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 3
+      shotSignature: 9
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 30
@@ -776,7 +776,7 @@ MonoBehaviour:
         transformName: druid_staff
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 5
-      shotSignature: 3
+      shotSignature: 9
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 31
@@ -820,7 +820,7 @@ MonoBehaviour:
         transformName: dagger
         tip: {x: 0, y: 0, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 2
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 33
@@ -842,7 +842,7 @@ MonoBehaviour:
         transformName: dagger
         tip: {x: 0, y: 0, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 2
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 34
@@ -886,7 +886,7 @@ MonoBehaviour:
         transformName: turret_base
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 8
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 36
@@ -908,7 +908,7 @@ MonoBehaviour:
         transformName: turret_base
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 8
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 37
@@ -930,7 +930,7 @@ MonoBehaviour:
         transformName: turret_base
         tip: {x: 0, y: 1, z: 0}
       bubbleSignature: 0
-      shotSignature: 0
+      shotSignature: 8
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
     - unitId: 38
@@ -1199,14 +1199,205 @@ MonoBehaviour:
       deathClip: {fileID: 0}
     creepWalkClip: {fileID: 7060811993321468294, guid: f185de5ac79569b4091502d465361499, type: 3}
     creepDeathClip: {fileID: -1923750366902163184, guid: b60846b11498cd6478c62e69928865a1, type: 3}
+    scores:
+    - unitId: 3
+      windupRelease: 0.8000001
+      backswingRelease: 0.06666667
+      speed: 1.25
+      shot: {fileID: 919132149155446097, guid: d7d5140e89a7f284ca332e39e9f844ca, type: 3}
+      shotScale: 1
+      arc: 0.06
+    - unitId: 14
+      windupRelease: 0.8000001
+      backswingRelease: 0.06666667
+      speed: 1.25
+      shot: {fileID: 919132149155446097, guid: d7d5140e89a7f284ca332e39e9f844ca, type: 3}
+      shotScale: 1
+      arc: 0.06
+    - unitId: 4
+      windupRelease: 0.5666667
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.25
+    - unitId: 26
+      windupRelease: 0.5666667
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.25
+    - unitId: 27
+      windupRelease: 0.5666667
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.25
+    - unitId: 11
+      windupRelease: 0.6
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 15
+      windupRelease: 0.6
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 16
+      windupRelease: 0.6
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 17
+      windupRelease: 0.8333334
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 18
+      windupRelease: 0.8333334
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 19
+      windupRelease: 0.9666667
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 20
+      windupRelease: 0.6
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 21
+      windupRelease: 0.6
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 22
+      windupRelease: 0.6666667
+      backswingRelease: -1
+      speed: 1.25
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0
+    - unitId: 23
+      windupRelease: 0.13333334
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.08
+    - unitId: 24
+      windupRelease: 0.13333334
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.08
+    - unitId: 25
+      windupRelease: 0.13333334
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.08
+    - unitId: 28
+      windupRelease: 0.23333335
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.08
+    - unitId: 29
+      windupRelease: 0.23333335
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.08
+    - unitId: 30
+      windupRelease: 0.23333335
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.08
+    - unitId: 31
+      windupRelease: 0.33333334
+      backswingRelease: -1
+      speed: 1
+      shot: {fileID: 919132149155446097, guid: 87e211eb63b24ec458e536c6a5e94102, type: 3}
+      shotScale: 1
+      arc: 0
+    - unitId: 32
+      windupRelease: 0.6333334
+      backswingRelease: -1
+      speed: 1
+      shot: {fileID: 919132149155446097, guid: fccc127ba28530549823871822f2577e, type: 3}
+      shotScale: 1
+      arc: 0.05
+    - unitId: 33
+      windupRelease: 0.6333334
+      backswingRelease: -1
+      speed: 1
+      shot: {fileID: 919132149155446097, guid: fccc127ba28530549823871822f2577e, type: 3}
+      shotScale: 1
+      arc: 0.05
+    - unitId: 34
+      windupRelease: 0.5666667
+      backswingRelease: -1
+      speed: 1
+      shot: {fileID: 919132149155446097, guid: fccc127ba28530549823871822f2577e, type: 3}
+      shotScale: 1
+      arc: 0.05
+    - unitId: 35
+      windupRelease: 0.6666667
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 919132149155446097, guid: 3a8cb6ba12e76c34583c3d06dc1709bd, type: 3}
+      shotScale: 1.6
+      arc: 0.45
+    - unitId: 36
+      windupRelease: 0.6666667
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 919132149155446097, guid: 3a8cb6ba12e76c34583c3d06dc1709bd, type: 3}
+      shotScale: 1.6
+      arc: 0.45
+    - unitId: 37
+      windupRelease: 0.6666667
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 919132149155446097, guid: 3a8cb6ba12e76c34583c3d06dc1709bd, type: 3}
+      shotScale: 1.6
+      arc: 0.45
+    glow: {fileID: 2100000, guid: c7db5423bdc9d9549b3f3ca12898dc06, type: 2}
   look: {fileID: 11400000, guid: fc246236d431c5647981d0f64b374697, type: 2}
---- !u!4 &815123352
+--- !u!4 &498784557
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 815123350}
+  m_GameObject: {fileID: 498784555}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -1219,4 +1410,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 815123352}
+  - {fileID: 498784557}

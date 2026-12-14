@@ -230,7 +230,10 @@ namespace View
                 TowerSignatureOf,
                 CreepSignatureOf,
                 board,
-                _look);
+                _look,
+                TowerReleaseOf,
+                _art.Glow,
+                TowerScoreOf);
 
             // Instant-resolve, and it is the same call as everything else:
             // construct, run, and never pull a snapshot.
@@ -265,6 +268,7 @@ namespace View
             // simulation says here changes where anything is drawn.
             Match.Advance(1, Decorations);
             Current = Match.PullSnapshot();
+            Settle();
 
             // Decoration ages on the tick, not on a wall clock. This is the one
             // place that cannot forget to do it, so a view driven a tick at a
@@ -296,6 +300,74 @@ namespace View
             DrawCreeps(blend);
             DrawTowers(blend);
             DrawProjectiles(blend);
+            Decorations.Pose(blend);
+        }
+
+        private readonly Dictionary<int, Vector3> _settledCreepPositions = new Dictionary<int, Vector3>();
+
+        private readonly Dictionary<int, int> _settledCreepTypes = new Dictionary<int, int>();
+
+        private void Settle()
+        {
+            _settledCreepPositions.Clear();
+            _settledCreepTypes.Clear();
+
+            foreach (CreepSnapshot creep in Current.Creeps)
+            {
+                _settledCreepPositions[creep.Id] = _route.PointAt(
+                    SimUnits.ToFloat(creep.DistanceAlongPath), SimUnits.ToFloat(creep.LateralOffset));
+                _settledCreepTypes[creep.Id] = creep.TypeId;
+            }
+        }
+
+        private TowerScore TowerScoreOf(int towerId) =>
+            _towers.TryGetValue(towerId, out TowerView view) ? view.Score : null;
+
+        private Vector3? TowerReleaseOf(int towerId, int targetId)
+        {
+            if (!_towers.TryGetValue(towerId, out TowerView view))
+            {
+                return null;
+            }
+
+            return _settledCreepPositions.TryGetValue(targetId, out Vector3 target)
+                ? view.ReleasePoint(target)
+                : view.ReleasePoint(view.transform.position + (view.transform.forward * 4f));
+        }
+
+        private TowerView EmitterOf(ProjectileSnapshot shell, Vector3 target)
+        {
+            TowerView nearest = null;
+            float best = float.MaxValue;
+
+            foreach (TowerSnapshot tower in Current.Towers)
+            {
+                if (!_towers.TryGetValue(tower.Id, out TowerView view) || view.Type.Id != shell.TypeId)
+                {
+                    continue;
+                }
+
+                int since = tower.State == TowerState.Backswing
+                    ? tower.TicksInState
+                    : tower.State == TowerState.Idle
+                        ? view.Type.BackswingTicks + tower.TicksInState
+                        : -1;
+
+                if (since >= 0 && Mathf.Abs(since - shell.TicksInFlight) <= 1)
+                {
+                    return view;
+                }
+
+                float distance = (view.transform.position - target).sqrMagnitude;
+
+                if (distance < best)
+                {
+                    best = distance;
+                    nearest = view;
+                }
+            }
+
+            return nearest;
         }
 
         /// <summary>
@@ -396,16 +468,27 @@ namespace View
             }
 
             Match = new Match(_map, _rules, _layout, _wave, _seed);
-            Match.Advance(tick);
+
+            int unheard = Mathf.Max(0, tick - Decorations.Memory);
+            Match.Advance(unheard);
+
+            Previous = null;
+            Current = Match.PullSnapshot();
+            RememberPrevious(Current);
+            Settle();
+
+            Decorations.Clear();
+
+            for (int replayed = unheard; replayed < tick; replayed++)
+            {
+                StepOneTick();
+            }
 
             // No previous snapshot, because the tick before this one was not
             // watched. Interpolating across a discontinuity would draw a frame
             // belonging to neither side of it.
             Previous = null;
-            Current = Match.PullSnapshot();
             RememberPrevious(Current);
-
-            Decorations.Clear();
 
             Draw(0f);
         }
@@ -452,6 +535,8 @@ namespace View
                 // the body at all -- the aura's circle on the floor is the
                 // whole of what says so.
                 view.Marks.Show(creep.Hp, _types.ById(creep.TypeId).MaxHp, creep.Shield);
+                view.Struck(Decorations.HitAge(creep.Id, alpha), Decorations.Glow);
+                view.Dissolve(DyingFraction(creep, before, paired, alpha), _types.ById(creep.TypeId).DyingTicks, Decorations.Glow);
             }
 
             _creepPool.EndSync();
@@ -495,15 +580,15 @@ namespace View
 
                 bool paired = _previousTowers.TryGetValue(tower.Id, out TowerSnapshot before);
 
-                int ticksInState = paired && before.State == tower.State
-                    ? Mathf.RoundToInt(Mathf.Lerp(before.TicksInState, tower.TicksInState, alpha))
+                float ticksInState = paired && before.State == tower.State
+                    ? Mathf.Lerp(before.TicksInState, tower.TicksInState, alpha)
                     : tower.TicksInState;
 
                 Vector3? target = tower.TargetId > 0 && _drawnCreepPositions.TryGetValue(tower.TargetId, out Vector3 at)
                     ? at
                     : (Vector3?)null;
 
-                view.Pose(tower.State, ticksInState, target);
+                view.Pose(tower.State, ticksInState, target, Current.Tick, tower.TicksInState);
             }
         }
 
@@ -524,7 +609,7 @@ namespace View
                     continue;
                 }
 
-                ProjectileView view = _projectilePool.Claim(shell.Id);
+                ProjectileView view = _projectilePool.Claim(shell.Id, shell.TypeId);
 
                 bool paired = _previousProjectiles.TryGetValue(shell.Id, out ProjectileSnapshot before);
 
@@ -539,6 +624,15 @@ namespace View
                 // The corridor's direction at the target, so the shell comes
                 // down the line of the path rather than from a fixed compass
                 // bearing.
+                TowerView emitter = EmitterOf(shell, target);
+                Vector3 aim = target + (Vector3.up * _look.HitSparkHeight);
+
+                if (emitter != null && emitter.Score != null)
+                {
+                    view.Pose(emitter.ReleasePoint(target), aim, fraction, emitter.Score.Arc);
+                    continue;
+                }
+
                 Vector3 tangent = _route.TangentAt(TargetDistance(shell.Target.Id));
 
                 view.Pose(ProjectileView.OriginFor(target, tangent), target, fraction);
@@ -605,7 +699,7 @@ namespace View
 
                 if (art.IsPosed)
                 {
-                    view.BuildAnimated(id, placed.Type, art, resting);
+                    view.BuildAnimated(id, placed.Type, art, resting, _art.ScoreFor(placed.Type.Id));
                 }
                 else
                 {
@@ -641,13 +735,13 @@ namespace View
             return view;
         }
 
-        private ProjectileView MakeProjectileView()
+        private ProjectileView MakeProjectileView(int typeId)
         {
             var host = new GameObject("Shell");
             host.transform.SetParent(_projectileParent, worldPositionStays: false);
 
             var view = host.AddComponent<ProjectileView>();
-            view.Build(_projectileMaterial, _look.ProjectileRadius);
+            view.Build(_projectileMaterial, _look.ProjectileRadius, _art.ScoreFor(typeId), Decorations.Glow);
 
             return view;
         }
@@ -707,7 +801,7 @@ namespace View
         /// at a given tick.
         /// </remarks>
         private Vector3? CreepPositionOf(int creepId) =>
-            _drawnCreepPositions.TryGetValue(creepId, out Vector3 at) ? at : (Vector3?)null;
+            _settledCreepPositions.TryGetValue(creepId, out Vector3 at) ? at : (Vector3?)null;
 
         private Vector3? TowerMuzzleOf(int towerId) =>
             _towers.TryGetValue(towerId, out TowerView view) ? view.Muzzle : (Vector3?)null;
@@ -774,7 +868,7 @@ namespace View
         /// </para>
         /// </remarks>
         private RowSignature? CreepSignatureOf(int entityId) =>
-            _drawnCreepTypes.TryGetValue(entityId, out int typeId)
+            _settledCreepTypes.TryGetValue(entityId, out int typeId)
                 ? _art.ArtFor(typeId).Signature
                 : (RowSignature?)null;
 

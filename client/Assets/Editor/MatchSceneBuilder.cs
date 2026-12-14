@@ -1035,14 +1035,33 @@ namespace View.Editor
         /// </remarks>
         private static readonly (int unitId, ShotSignature signature)[] ShotSignatures =
         {
+            (3, ShotSignature.Arrow),
+            (4, ShotSignature.Lobbed),
+            (11, ShotSignature.Slash),
+            (14, ShotSignature.Arrow),
+            (15, ShotSignature.Slash),
+            (16, ShotSignature.Slash),
+            (17, ShotSignature.Cleave),
+            (18, ShotSignature.Cleave),
+            (19, ShotSignature.Cleave),
+            (20, ShotSignature.Smite),
+            (21, ShotSignature.Smite),
+            (22, ShotSignature.Smite),
             (23, ShotSignature.MagicBolt),
             (24, ShotSignature.MagicBolt),
             (25, ShotSignature.MagicBolt),
-            (28, ShotSignature.MagicBolt),
-            (29, ShotSignature.MagicBolt),
-            (30, ShotSignature.MagicBolt),
+            (26, ShotSignature.Lobbed),
+            (27, ShotSignature.Lobbed),
+            (28, ShotSignature.Thorn),
+            (29, ShotSignature.Thorn),
+            (30, ShotSignature.Thorn),
             (31, ShotSignature.LongShot),
+            (32, ShotSignature.ThrownKnife),
+            (33, ShotSignature.ThrownKnife),
             (34, ShotSignature.ThrownKnife),
+            (35, ShotSignature.Lobbed),
+            (36, ShotSignature.Lobbed),
+            (37, ShotSignature.Lobbed),
         };
 
         /// <summary>
@@ -1623,6 +1642,27 @@ namespace View.Editor
                 Field(serialized, field).objectReferenceValue =
                     clip == null ? LoadModel(asset) : LoadClip(clip);
             }
+
+            WireScores(Field(serialized, "scores"));
+            Field(serialized, "glow").objectReferenceValue = TowerScores.Glow();
+        }
+
+        private static void WireScores(SerializedProperty scores)
+        {
+            var rows = new List<TowerScore>(TowerScores.Load());
+            scores.arraySize = rows.Count;
+
+            for (var i = 0; i < rows.Count; i++)
+            {
+                SerializedProperty entry = scores.GetArrayElementAtIndex(i);
+                entry.FindPropertyRelative("unitId").intValue = rows[i].UnitId;
+                entry.FindPropertyRelative("windupRelease").floatValue = rows[i].WindupRelease;
+                entry.FindPropertyRelative("backswingRelease").floatValue = rows[i].BackswingRelease;
+                entry.FindPropertyRelative("speed").floatValue = rows[i].Speed;
+                entry.FindPropertyRelative("shot").objectReferenceValue = rows[i].Shot;
+                entry.FindPropertyRelative("shotScale").floatValue = rows[i].ShotScale;
+                entry.FindPropertyRelative("arc").floatValue = rows[i].Arc;
+            }
         }
 
         /// <summary>
@@ -1757,7 +1797,8 @@ namespace View.Editor
                     ShotSignatureFor(binding.unitId)));
             }
 
-            return MatchArt.Of(units, LoadClip(WalkClipName), LoadClip(DeathClipName));
+            return MatchArt.Of(
+                units, LoadClip(WalkClipName), LoadClip(DeathClipName), TowerScores.Load(), TowerScores.Glow());
         }
 
         /// <summary>

@@ -57,6 +57,13 @@ namespace View
 
         private Transform _shield;
 
+        private Transform _lost;
+
+        private static Material _lostMaterial;
+
+        private static Material LostMaterial =>
+            _lostMaterial != null ? _lostMaterial : _lostMaterial = ViewMaterials.Create("LostSegment", new Color(0.16f, 0.1f, 0.1f, 1f));
+
         /// <summary>
         /// The second pair, at right angles, or null. Built only when
         /// <see cref="EffectLook.UnitBarCrossed"/> asks for one — which nothing
@@ -124,6 +131,7 @@ namespace View
 
             _health = Segment(_bar, "Health", health);
             _shield = Segment(_bar, "Shield", shield);
+            _lost = Segment(_bar, "Lost", LostMaterial);
 
             // A CANDIDATE AND NOT THE GAME. The bar is a stretched box that
             // never turns, so it is read end-on from two of the four quadrants
@@ -170,7 +178,7 @@ namespace View
                     + "a creep in a match.");
             }
 
-            if (shield <= 0 || maxHp <= 0)
+            if (maxHp <= 0 || (shield <= 0 && hp >= maxHp))
             {
                 _bar.gameObject.SetActive(false);
 
@@ -201,6 +209,7 @@ namespace View
 
             Stretch(_health, from: 0f, width: left);
             Stretch(_shield, from: left, width: pool);
+            Stretch(_lost, from: left + pool, width: Mathf.Max(0f, 1f - left - pool));
 
             if (_crossHealth != null)
             {
@@ -253,8 +262,8 @@ namespace View
 
             segment.localScale = new Vector3(
                 _look.UnitBarLength * width,
-                _look.UnitBarThickness,
-                _look.UnitBarThickness);
+                _look.UnitBarThickness * 0.45f,
+                _look.UnitBarThickness * 2.4f);
 
             // A cube is drawn about its own middle, so a segment starting at
             // `from` and `width` wide has its centre half a width past that --

@@ -185,6 +185,18 @@ namespace View
         /// than one capstone.
         /// </summary>
         MagicBolt = 3,
+
+        Arrow = 4,
+
+        Slash = 5,
+
+        Cleave = 6,
+
+        Smite = 7,
+
+        Lobbed = 8,
+
+        Thorn = 9,
     }
 
     /// <summary>

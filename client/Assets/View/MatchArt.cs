@@ -463,6 +463,12 @@ namespace View
         [Tooltip("Death_A. Played across exactly the tick duration the simulation gave the Dying state.")]
         private AnimationClip creepDeathClip;
 
+        [SerializeField]
+        private List<TowerScore> scores = new List<TowerScore>();
+
+        [SerializeField]
+        private Material glow;
+
         /// <summary>
         /// A bundle built in memory, for a caller that already has the assets
         /// in hand.
@@ -477,13 +483,37 @@ namespace View
         public static MatchArt Of(
             IEnumerable<UnitArt> units,
             AnimationClip walk,
-            AnimationClip death) =>
+            AnimationClip death,
+            IEnumerable<TowerScore> scores = null,
+            Material glow = null) =>
             new MatchArt
             {
                 units = new List<UnitArt>(units ?? throw new ArgumentNullException(nameof(units))),
                 creepWalkClip = walk,
                 creepDeathClip = death,
+                scores = new List<TowerScore>(scores ?? Array.Empty<TowerScore>()),
+                glow = glow,
             };
+
+        public IReadOnlyList<TowerScore> Scores => scores;
+
+        public Material Glow => glow;
+
+        public TowerScore ScoreFor(int unitId)
+        {
+            if (scores != null)
+            {
+                foreach (TowerScore score in scores)
+                {
+                    if (score != null && score.UnitId == unitId)
+                    {
+                        return score;
+                    }
+                }
+            }
+
+            return null;
+        }
 
         /// <summary>Every unit type that has art, in the order it was wired.</summary>
         public IReadOnlyList<UnitArt> Units => units;
