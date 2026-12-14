@@ -2437,26 +2437,6 @@ namespace Tests.PlayMode
                     "a body the haste reached is outside the circle drawn for it");
             }
 
-            // The Necromancer: a cage over the ground its ward covered, as tall
-            // as it is wide.
-            int necromancer = Walkers(view, Necromancer).First();
-            int wardRadius = Pulses(types, Necromancer);
-
-            view.Decorations.AuraPulsed(necromancer, wardRadius, BubblePayload.Shield);
-
-            Assert.That(view.Decorations.WardDomesDrawn, Is.EqualTo(1),
-                "the Necromancer warded and the ground stayed bare");
-
-            Transform dome = Pieces(view, "WardDome").Single();
-            Vector3 wardedAt = view.Creeps.Live[necromancer].transform.position;
-
-            Assert.That(Flat(dome.position - wardedAt), Is.LessThan(1e-3f),
-                "the circle is not under the body that warded");
-
-            Assert.That(view.Decorations.FullScaleOf(dome).x,
-                Is.EqualTo(FittedOnTheBoard(wardedAt, 2f * SimUnits.MetresFromMilliHex(wardRadius))).Within(1e-4f),
-                "the ward's circle is not as wide as the ward reached");
-
             // The Witch: plates on the ground out to the edge of the hex ward.
             int witch = Walkers(view, Witch).First();
             int hexRadius = Pulses(types, Witch);
@@ -2473,7 +2453,7 @@ namespace Tests.PlayMode
                     view.Creeps.Live[witch].transform.position,
                     2f * SimUnits.MetresFromMilliHex(hexRadius))).Within(1e-4f));
 
-            AssertEachGrowsToWhatItReached(view, haste, dome, plates);
+            AssertEachGrowsToWhatItReached(view, haste, plates);
 
             // The Frost Wight: a crown at the feet of every tower it reached.
             // The one aura on the roster that reaches the other side, so this
@@ -2536,15 +2516,11 @@ namespace Tests.PlayMode
 
             RunUntil(view, () =>
                 view.Decorations.HasteRingsDrawn > 0
-                && view.Decorations.WardDomesDrawn > 0
                 && view.Decorations.HexPlatesDrawn > 0
                 && view.Decorations.FrostSpikesDrawn > 0);
 
             Assert.That(view.Decorations.HasteRingsDrawn, Is.GreaterThan(0),
                 "the Skeleton Mage never hastened anything in the whole match, so this proves nothing");
-
-            Assert.That(view.Decorations.WardDomesDrawn, Is.GreaterThan(0),
-                "the Necromancer never warded in the whole match, so this proves nothing");
 
             Assert.That(view.Decorations.HexPlatesDrawn, Is.GreaterThan(0),
                 "the Witch never pulsed in the whole match, so this proves nothing");
@@ -2568,7 +2544,6 @@ namespace Tests.PlayMode
                 + "than that were drawn again");
 
             Assert.That(view.Decorations.HasteRingsDrawn, Is.EqualTo(forward.Decorations.HasteRingsDrawn));
-            Assert.That(view.Decorations.WardDomesDrawn, Is.EqualTo(forward.Decorations.WardDomesDrawn));
             Assert.That(view.Decorations.HexPlatesDrawn, Is.EqualTo(forward.Decorations.HexPlatesDrawn));
             Assert.That(view.Decorations.FrostSpikesDrawn, Is.EqualTo(forward.Decorations.FrostSpikesDrawn));
 

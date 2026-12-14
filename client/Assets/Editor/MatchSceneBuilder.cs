@@ -997,9 +997,9 @@ namespace View.Editor
         /// out to say nothing.
         /// </para>
         /// <para>
-        /// <b>Every one is an emitter an event can name, and four of them
-        /// walk.</b> Eight are auras, which pulse from their own emitter —
-        /// four on the tower side and four carried by creeps — and the Slam's
+        /// <b>Every one is an emitter an event can name, and three of them
+        /// walk.</b> Nine are auras, which pulse from their own emitter —
+        /// six on the tower side and three carried by creeps — and the Slam's
         /// sweep is centred on the man who swung. A creep's is centred on its
         /// body rather than on what it is holding, because a walking row names
         /// no effect anchor; see <see cref="MatchDecorations.AuraPulsed"/>.
@@ -1015,10 +1015,11 @@ namespace View.Editor
             (7, BubbleSignature.HasteRing),
             (16, BubbleSignature.SlowRing),
             (19, BubbleSignature.GroundShock),
+            (20, BubbleSignature.TowerGlow),
+            (21, BubbleSignature.TowerGlow),
             (22, BubbleSignature.TowerGlow),
             (25, BubbleSignature.ConsecrationLight),
             (30, BubbleSignature.OvergrowthRoots),
-            (38, BubbleSignature.WardDome),
             (41, BubbleSignature.FrostSpikes),
             (44, BubbleSignature.HexPlates),
         };

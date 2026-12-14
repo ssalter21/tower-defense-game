@@ -84,7 +84,7 @@ namespace Tests.PlayMode
         /// </summary>
         private static readonly int[] ThePalette =
         {
-            SoldierId, DruidId, EngineerId, ClericId, BarbarianId, RogueId, PaladinId, ArcherId, MageId,
+            PaladinId, SoldierId, DruidId, EngineerId, ClericId, BarbarianId, RogueId, ArcherId, MageId,
         };
 
         /// <summary>
@@ -138,9 +138,9 @@ namespace Tests.PlayMode
 
             IReadOnlyList<HexWheelWedge> wedges = root.Wheel.Wedges;
 
-            Assert.That(Wording(wedges[0]), Does.Contain("Soldier"));
-            Assert.That(Wording(wedges[0]), Does.Contain("30 gold"));
-            Assert.That(Wording(wedges[1]), Does.Contain("Druid"));
+            Assert.That(Wording(wedges[0]), Does.Contain("Paladin"));
+            Assert.That(Wording(wedges[0]), Does.Contain("25 gold"));
+            Assert.That(Wording(wedges[1]), Does.Contain("Soldier"));
             Assert.That(Wording(wedges[7]), Does.Contain("Archer"));
             Assert.That(Wording(wedges[8]), Does.Contain("Mage"));
 
@@ -314,7 +314,7 @@ namespace Tests.PlayMode
                 Is.EqualTo(ThePalette),
                 "The wheel does not shrink when the purse does.");
 
-            Assert.That(root.Composing.CanAfford(root.Composing.Palette[0]), Is.True, "A Soldier is 30.");
+            Assert.That(root.Composing.CanAfford(root.Composing.Palette[0]), Is.True, "A Paladin is 25.");
             Assert.That(root.Composing.CanAfford(root.Composing.Palette[7]), Is.False, "An Archer is 40.");
 
             root.Pointer.Click(ScreenPointOf(root, FreeColumn, FreeRow));
@@ -370,7 +370,7 @@ namespace Tests.PlayMode
             Assert.That(root.Composing.Phase.Actions.Count, Is.EqualTo(0));
 
             Assert.That(root.Pointer.Shortcut(1), Is.True);
-            Assert.That(root.Composing.StandingOn(FreeColumn, FreeRow).Id, Is.EqualTo(DruidId), "The second wedge.");
+            Assert.That(root.Composing.StandingOn(FreeColumn, FreeRow).Id, Is.EqualTo(SoldierId), "The second wedge.");
 
             root.Pointer.Click(ScreenPointOf(root, SecondColumn, SecondRow));
 

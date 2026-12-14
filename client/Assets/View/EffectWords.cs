@@ -22,7 +22,7 @@ namespace View
                 lines.Add("Strikes " + type.Targets.ToString(CultureInfo.InvariantCulture) + " enemies at once");
             }
 
-            string bubble = BubbleLine(type.Role, type.Bubble);
+            string bubble = BubbleLine(type.Role, type.Bubble, type.AttackType == AttackType.Magic);
 
             if (bubble.Length > 0)
             {
@@ -32,6 +32,16 @@ namespace View
             if (!(type.Raises is null))
             {
                 lines.Add("Raises a " + RosterNames.Of(type.Raises) + " as it walks");
+            }
+
+            if (type.ImmuneToSlow)
+            {
+                lines.Add("Immune to slows");
+            }
+
+            if (type.SightingPercent < UnitTypeTable.OrdinarySightingPercent)
+            {
+                lines.Add("Hard to spot: towers see it late");
             }
 
             if (!(type.Becomes is null))
@@ -44,7 +54,7 @@ namespace View
 
         public static string Joined(UnitType type) => string.Join(". ", Of(type));
 
-        private static string BubbleLine(UnitRole role, Bubble bubble)
+        private static string BubbleLine(UnitRole role, Bubble bubble, bool magic)
         {
             if (!bubble.Present)
             {
@@ -65,7 +75,7 @@ namespace View
                         : "Strikes every enemy around it";
 
                 case BubblePayload.Speed:
-                    return magnitude < 0 ? "Magically slows " + who : "Hastens " + who;
+                    return magnitude < 0 ? (magic ? "Magically slows " : "Slows ") + who : "Hastens " + who;
 
                 case BubblePayload.Cooldown:
                     return magnitude < 0

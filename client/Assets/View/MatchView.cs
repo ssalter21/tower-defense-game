@@ -599,10 +599,9 @@ namespace View
 
                 // The pool it is carrying, straight off the same row and
                 // never interpolated: a pool a creep half has is a pool nothing
-                // could spend. What a payload is doing to it is not drawn on
-                // the body at all -- the aura's circle on the floor is the
-                // whole of what says so.
+                // could spend.
                 view.Marks.Show(creep.Hp, _types.ById(creep.TypeId).MaxHp, creep.Shield);
+                view.Marks.Afflictions(creep.SpeedMagnitude, creep.ArmourMagnitude, creep.State == CreepState.Dying, Decorations.Glow);
                 view.Struck(Decorations.HitAge(creep.Id, alpha), Decorations.Glow);
                 view.Dissolve(DyingFraction(creep, before, paired, alpha), _types.ById(creep.TypeId).DyingTicks, Decorations.Glow);
             }

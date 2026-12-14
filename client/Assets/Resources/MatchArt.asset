@@ -354,7 +354,7 @@ MonoBehaviour:
       effectAnchor:
         transformName: paladin_hammer
         tip: {x: 0, y: 1, z: 0}
-      bubbleSignature: 0
+      bubbleSignature: 3
       shotSignature: 7
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
@@ -377,7 +377,7 @@ MonoBehaviour:
       effectAnchor:
         transformName: paladin_hammer
         tip: {x: 0, y: 1, z: 0}
-      bubbleSignature: 0
+      bubbleSignature: 3
       shotSignature: 7
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
@@ -768,7 +768,7 @@ MonoBehaviour:
       effectAnchor:
         transformName: 
         tip: {x: 0, y: 0, z: 0}
-      bubbleSignature: 7
+      bubbleSignature: 0
       shotSignature: 0
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}

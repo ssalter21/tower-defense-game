@@ -25,6 +25,12 @@
     { "id": "effect-overgrowth", "label": "Wave 4: an Elder's wheel with the Overgrowth hovered, the capstone card with its flavour line and its effect line", "state": "build-offer", "wave": 4, "place": "Druid", "upgrade": "Elder", "hover": 0,
       "notes": "A capstone's card is the tallest tower card: a flavour line and an effect line both wrap." },
 
+    { "id": "tower-card-paladin", "label": "An empty hex's wheel with the Paladin hovered: its card saying it speeds the towers beside it", "state": "build-wheel", "hover": 0,
+      "notes": "ADR-0075: the Paladin line quickens the towers within a hex of it and is the cheapest root at 25, so it is the first wedge." },
+
+    { "id": "creep-card-fiend", "label": "The change-creep list with the Fiend hovered: its card saying it is immune to slows", "state": "build-creep-list", "wave": 1, "place": "Soldier", "creeps": 1, "hover": 10,
+      "notes": "ADR-0075: the Fiend is the one row no slow lands on." },
+
     { "id": "replay-resumed", "label": "Defence scrubbed to half way, Offence opened and scrubbed elsewhere, then Defence again: back at the tick it was left on, paused", "state": "watch-resume", "wave": 1,
       "notes": "Sam's fifth ask: the two replays keep their own place when flipped between, until the next wave is resolved." }
   ]

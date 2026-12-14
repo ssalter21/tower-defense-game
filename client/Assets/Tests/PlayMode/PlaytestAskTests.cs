@@ -215,8 +215,8 @@ namespace Tests.PlayMode
 
             readout.Show(new HexWheelWedge(types.ById(ShieldWallId), "41 gold", false, null));
 
-            Assert.That(readout.Effect, Is.EqualTo("Magically slows nearby enemies"));
-            Assert.That(readout.Card.Q<Label>("Effect").text, Is.EqualTo("Magically slows nearby enemies"));
+            Assert.That(readout.Effect, Is.EqualTo("Slows nearby enemies"));
+            Assert.That(readout.Card.Q<Label>("Effect").text, Is.EqualTo("Slows nearby enemies"));
 
             readout.Show(new HexWheelWedge(types.ById(ArcherId), "40 gold", false, null));
 
@@ -248,7 +248,8 @@ namespace Tests.PlayMode
         {
             foreach (UnitType type in Types().Types)
             {
-                bool more = type.Bubble.Present || type.Targets > 1 || !(type.Raises is null) || !(type.Becomes is null);
+                bool more = type.Bubble.Present || type.Targets > 1 || !(type.Raises is null) || !(type.Becomes is null)
+                    || type.ImmuneToSlow || type.SightingPercent < UnitTypeTable.OrdinarySightingPercent;
 
                 Assert.That(EffectWords.Of(type).Count > 0, Is.EqualTo(more), type.Label);
             }
@@ -280,7 +281,7 @@ namespace Tests.PlayMode
 
             CreepCard card = root.Wave.Card;
 
-            Assert.That(card.Flavour, Is.EqualTo("Caster that hurries its allies along"));
+            Assert.That(card.Flavour, Is.EqualTo("Caster that keeps the pack moving"));
             Assert.That(card.Card.Q<Label>("Flavour").text, Is.EqualTo(card.Flavour));
             Assert.That(Above(card.Card, "Flavour", "Effect"), Is.True, "The flavour line sits above the effect line.");
 
@@ -289,7 +290,7 @@ namespace Tests.PlayMode
             root.Wheel.Settle();
             root.Wheel.Hover(WedgeOf(root, MageId));
 
-            Assert.That(root.Wheel.Readout.Q<Label>("Flavour").text, Is.EqualTo("Slow, costly caster whose blasts catch groups"));
+            Assert.That(root.Wheel.Readout.Q<Label>("Flavour").text, Is.EqualTo("Slow, costly caster for crowded roads"));
             Assert.That(Above(root.Wheel.Readout, "Flavour", "Effect"), Is.True);
 
             root.Wheel.Hover(WedgeOf(root, ArcherId));

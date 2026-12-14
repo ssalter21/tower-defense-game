@@ -76,6 +76,24 @@ namespace View
 
         public const int SmokeTicks = 22;
 
+        public const float AfflictionMarkDiameter = 1.3f;
+
+        public const float AfflictionRingHeight = 0.3f;
+
+        public const float AfflictionStripHeight = 0.55f;
+
+        public const float SlowedMarkDiameter = 0.9f;
+
+        public const float SlowedMarkHeight = 0.14f;
+
+        public const float ExposedMarkDiameter = 0.8f;
+
+        public const float ExposedMarkHeight = 0.6f;
+
+        public const float ExposedMarkThickness = 3f;
+
+        public const float AfflictionMarkGlow = 1.8f;
+
         public const float KnifeSpin = 75f;
 
         public const int HitFlashTicks = 5;

@@ -702,8 +702,55 @@ namespace View
                 return;
             }
 
+            if (radiusMilliHex <= 0)
+            {
+                Afflicted(centreId, payload);
+
+                return;
+            }
+
             CueAt(payload == BubblePayload.Armour ? Sound.ArcaneHit : Sound.Explosion, centreId);
             Arrived(centreId, radiusMilliHex, payload);
+        }
+
+        private void Afflicted(int creepId, BubblePayload payload)
+        {
+            Vector3? ground = _entityGround(creepId);
+
+            if (!ground.HasValue)
+            {
+                return;
+            }
+
+            Vector3 at = ground.Value;
+
+            switch (payload)
+            {
+                case BubblePayload.Speed:
+                    Ring(
+                        Piece.SlowRing,
+                        at,
+                        VfxTuning.AfflictionMarkDiameter,
+                        VfxTuning.AfflictionRingHeight,
+                        _look.SlowRingTicks,
+                        GlowPaint.Hdr(_look.SlowRingColor, VfxTuning.Glow),
+                        0.3f);
+                    return;
+
+                case BubblePayload.Armour:
+                    Spawn(new Effect
+                    {
+                        Piece = Piece.ArmourStrip,
+                        Motion = Motion.Expands,
+                        From = at + (Vector3.up * VfxTuning.AfflictionStripHeight),
+                        FullScale = new Vector3(VfxTuning.AfflictionMarkDiameter, 1.5f, VfxTuning.AfflictionMarkDiameter),
+                        Start = 0.4f,
+                        Lifetime = _look.ArmourStripTicks,
+                        Colour = GlowPaint.Hdr(_look.ArmourStripColor, VfxTuning.Glow),
+                        Spin = creepId * 19f,
+                    });
+                    return;
+            }
         }
 
         /// <summary>

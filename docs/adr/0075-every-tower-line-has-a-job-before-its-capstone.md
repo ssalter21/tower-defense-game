@@ -73,3 +73,15 @@ closed, and the rule itself is provisional.
 A record pinned to layout 6 no longer replays against the committed table, the golden trace moves, and every
 picture drawn from `content/units.txt` is re-dated. None of the new values has been played. If one of them
 breaks a wave, that is reported rather than tuned away in another row.
+
+## How the client shows it
+
+A hit that slows or strips one body lays no circle on the floor, so the reading Sam chose on 7 September 2026
+(an aura's circle says who it caught) has nothing to read here. The client therefore draws two marks off the
+snapshot's speed and armour displacement: a thin ring at the feet of a slowed body and a broken band at the
+waist of one whose armour is lowered, in the slow ring's and the Unravel strip's colours, on every body they
+are true of, aura-caught bodies included. The hit itself flashes the same shape once, small, on the body it
+struck, and makes no blast sound. The Paladin's and Templar's aura draws the Blessing's glow at its own one-hex
+radius. The card says "Immune to slows" for a slow-immune row and "Hard to spot: towers see it late" for a
+row sighted below 100, and says "Magically slows" only for a row whose attack is magic. All of it is
+unattended and awaits the owner.
