@@ -277,8 +277,9 @@ in [the chrome sheets](chrome/README.md). What was chosen is
   else to live, and putting it there is what stops anything appearing twice.
 
 **Two consequences, and neither is free.** The rail's portraits make
-[the thumbnail seam](#3--the-roster) load-bearing rather than optional — `RosterThumbnails` returns null today
-and the mockups borrowed the armed roster's framing, which is a stand-in and not an answer. And the hex menu
+[the thumbnail seam](#3--the-roster) load-bearing rather than optional — `RosterThumbnails` now returns a baked
+portrait per row ([0070](adr/0070-a-portrait-is-a-baked-render-of-the-unit-at-215-degrees.md)), taken
+unattended and awaiting sign-off. And the hex menu
 comfortably holds three towers against a roster that is meant to get deeper, so **the menu is the surface that
 has to survive seam 3**, and it wants a sheet of its own against a padded-out roster before any of this is
 built.

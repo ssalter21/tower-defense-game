@@ -39,16 +39,12 @@ opening pair of two slots and ten count, and the 2/4/6/8 and 10/20/30/40 steps. 
 playtest — the playtestable build — and not on a run played on a branch, which would be thrown out with
 it.
 
-**What a thumbnail is.** `RosterThumbnails` returns null and says so
-deliberately — no per-unit image is committed anywhere, and both ways to close it are art decisions. The
-chosen arrangement puts portraits at the centre of the build phase, so the seam is load-bearing. **The
-wheel's MVP is wedges with words on them, so the seam stays load-bearing and stops blocking**: the wheel is
-played before a portrait exists, and the portrait is signed after. The
-mockups borrowed `tools/capture-armed-roster.ps1`'s framing — a three-quarter front at 215°, chosen to show
-both hands — keyed and cropped square, which is a stand-in and not a decision. The two answers on file are a
-committed image per live row, addressed by type id, or a bake with a camera, a pose and a framing chosen per
-unit and a static entry point under `tools/`. Either way it is a look, and looks are signed off; each unit's
-art direction is written on its **Looks** line in [the roster](roster.md).
+**What a thumbnail is.** Answered unattended and awaiting Sam: a portrait baked from the unit's own model at
+the armed roster's 215° three-quarter front, framed from about the knees up by one rule for every unit, by
+`tools/bake-portraits.ps1` into `client/Assets/Art/Portraits/<type id>.png` and carried on `UnitArt.Portrait`
+([0070](adr/0070-a-portrait-is-a-baked-render-of-the-unit-at-215-degrees.md)). Still open: whether the pose,
+the crop and the light are the look, against each unit's **Looks** line in [the roster](roster.md), or whether
+a thumbnail should be a drawn image per row instead.
 
 **Co-operative play.** Wanted, and deliberately unstructured. Every other mode fits the submit-wait-resolve
 loop; co-op may or may not, and it needs authored escalating content rather than player-composed waves, which
