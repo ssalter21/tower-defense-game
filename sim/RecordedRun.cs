@@ -120,6 +120,21 @@ namespace Sim
         }
 
         /// <summary>One round, composed and proved, or refused by name.</summary>
+        public static StorableRound Round(
+            RoundOrders orders,
+            int stage,
+            HexMap map,
+            UnitTypeTable types,
+            int mapHandle = GhostRecord.NoMapHandle)
+        {
+            if (orders is null)
+            {
+                throw new ArgumentNullException(nameof(orders));
+            }
+
+            return Composed(orders, map, types, stage, mapHandle);
+        }
+
         private static StorableRound Composed(
             RoundOrders orders,
             HexMap map,
