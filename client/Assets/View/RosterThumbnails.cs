@@ -1,13 +1,10 @@
+using System;
 using Sim;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace View
 {
-    /// <summary>
-    /// The one place a row of <c>content/units.txt</c> becomes a picture: its
-    /// baked portrait, carried on the row's <see cref="UnitArt"/>. See ADR-0070.
-    /// </summary>
     public static class RosterThumbnails
     {
         public const string Folder = "Assets/Art/Portraits";
@@ -25,7 +22,12 @@ namespace View
                 return null;
             }
 
-            _art ??= MatchArtSource.Load();
+            _art ??= Loaded();
+
+            if (_art?.Units == null)
+            {
+                return null;
+            }
 
             foreach (UnitArt unit in _art.Units)
             {
@@ -36,6 +38,18 @@ namespace View
             }
 
             return null;
+        }
+
+        private static MatchArt Loaded()
+        {
+            try
+            {
+                return MatchArtSource.Load();
+            }
+            catch (InvalidOperationException)
+            {
+                return null;
+            }
         }
 
         public static VisualElement Of(UnitType type)

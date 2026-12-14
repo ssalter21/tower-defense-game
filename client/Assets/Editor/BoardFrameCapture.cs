@@ -32,7 +32,7 @@ namespace View.Editor
 
         public static void Run()
         {
-            ChromeTheme.Motion.Scale = 0f;
+            using var motion = ChromeMotion.Stop();
             AmbientClock.Pin(0f);
 
             string root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));

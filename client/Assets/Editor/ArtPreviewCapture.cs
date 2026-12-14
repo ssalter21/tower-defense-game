@@ -216,7 +216,7 @@ namespace View.Editor
 
         public static void Run()
         {
-            ChromeTheme.Motion.Scale = 0f;
+            using var motion = ChromeMotion.Stop();
             string specPath = ReadSpecPath();
             Spec spec = JsonUtility.FromJson<Spec>(File.ReadAllText(specPath));
 

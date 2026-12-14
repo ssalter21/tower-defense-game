@@ -118,6 +118,8 @@ namespace View.Editor
 
         private static Spec _spec;
 
+        private static IDisposable _motion;
+
         private static Manifest _manifest;
 
         private static List<string> _failures;
@@ -250,7 +252,7 @@ namespace View.Editor
 
         public static void Run()
         {
-            ChromeTheme.Motion.Scale = 0f;
+            using var motion = ChromeMotion.Stop();
             string specPath = BatchArguments.Value(SpecArgument);
 
             if (string.IsNullOrEmpty(specPath))
@@ -281,7 +283,7 @@ namespace View.Editor
             // armed for whatever the developer opens the editor for next.
             SessionState.SetBool(PendingKey, false);
 
-            ChromeTheme.Motion.Scale = 0f;
+            _motion = ChromeMotion.Stop();
 
             try
             {
@@ -327,6 +329,7 @@ namespace View.Editor
             catch (Exception error)
             {
                 Debug.LogError("UiPreviewCapture: could not start -- " + error);
+                RestoreMotion();
                 EditorApplication.Exit(1);
             }
         }
@@ -1282,8 +1285,18 @@ namespace View.Editor
                 Debug.LogError("UiPreviewCapture: could not write the manifest -- " + error);
                 code = 1;
             }
+            finally
+            {
+                RestoreMotion();
+            }
 
             EditorApplication.Exit(code);
+        }
+
+        private static void RestoreMotion()
+        {
+            _motion?.Dispose();
+            _motion = null;
         }
     }
 }
