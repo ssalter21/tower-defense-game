@@ -85,27 +85,49 @@ namespace View
 
         public static IReadOnlyList<HexWheelWedge> At(ComposedRound round, int column, int row)
         {
-            HexMap map = Required(round).Map;
-
-            if (column < 0 || row < 0 || column >= map.Width || row >= map.Height)
+            if (!Opens(round, column, row))
             {
                 return Array.Empty<HexWheelWedge>();
             }
 
-            if (!(round.StandingOn(column, row) is null))
+            return round.StandingOn(column, row) is null
+                ? EveryRoot(round, column, row)
+                : Upgrades(round, round.Ladder, column, row);
+        }
+
+        public static bool Opens(ComposedRound round, int column, int row)
+        {
+            HexMap map = Required(round).Map;
+
+            if (column < 0 || row < 0 || column >= map.Width || row >= map.Height)
             {
-                return Upgrades(round, round.Ladder, column, row);
+                return false;
+            }
+
+            UnitType standing = round.StandingOn(column, row);
+
+            if (!(standing is null))
+            {
+                foreach (UpgradeEdge edge in round.Ladder.Edges)
+                {
+                    if (edge.From == standing.Id)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
             }
 
             foreach (UnitType root in round.Palette)
             {
                 if (Footing.Of(map, root, column, row).Possible)
                 {
-                    return EveryRoot(round, column, row);
+                    return true;
                 }
             }
 
-            return Array.Empty<HexWheelWedge>();
+            return false;
         }
 
         public static IReadOnlyList<HexWheelWedge> AffordableRoots(ComposedRound round)

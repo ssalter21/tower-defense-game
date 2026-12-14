@@ -86,7 +86,7 @@ namespace View
             if (cell != _lit)
             {
                 _lit = cell;
-                _opens = HexWheelChoices.At(_round, column, row).Count > 0;
+                _opens = HexWheelChoices.Opens(_round, column, row);
             }
 
             if (!_opens)
