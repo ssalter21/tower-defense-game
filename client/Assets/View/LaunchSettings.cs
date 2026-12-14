@@ -67,6 +67,24 @@ namespace View
                 Math.Min(MostPlayers, Math.Max(FewestPlayers, value)).ToString(CultureInfo.InvariantCulture));
         }
 
+        public int MasterVolume
+        {
+            get => _file.Volume(LobbySettings.MasterVolumeKey, SoundDirector.DefaultMaster);
+            set => _file = _file.WithVolume(LobbySettings.MasterVolumeKey, value);
+        }
+
+        public int MusicVolume
+        {
+            get => _file.Volume(LobbySettings.MusicVolumeKey, SoundDirector.DefaultMusic);
+            set => _file = _file.WithVolume(LobbySettings.MusicVolumeKey, value);
+        }
+
+        public int EffectsVolume
+        {
+            get => _file.Volume(LobbySettings.EffectsVolumeKey, SoundDirector.DefaultEffects);
+            set => _file = _file.WithVolume(LobbySettings.EffectsVolumeKey, value);
+        }
+
         public string Identity => _file.Identity;
 
         public string NameProblem =>
