@@ -41,13 +41,15 @@ namespace View
 
         private const float HealthWidth = 200f;
 
-        private const float EndingWidth = 720f;
+        private const string Paragraph = "\n\n";
 
         private RunLoop _loop;
 
         private PanelSettings _panel;
 
         private VisualElement _ending;
+
+        private VisualElement _endingSheet;
 
         private VisualElement _healthFill;
 
@@ -76,6 +78,10 @@ namespace View
         public Button Action { get; private set; }
 
         public Label Ending { get; private set; }
+
+        public Label EndingDetail { get; private set; }
+
+        public Button EndingAction { get; private set; }
 
         public UIDocument Document { get; private set; }
 
@@ -118,11 +124,29 @@ namespace View
 
             string label = _loop.ActionLabel;
 
-            Action.text = label;
-            Action.style.display = label.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+            string ending = _loop.EndingText;
+            bool ended = ending.Length > 0;
+            int split = ending.IndexOf(Paragraph, StringComparison.Ordinal);
 
-            Ending.text = _loop.EndingText;
-            _ending.style.display = Ending.text.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+            Action.text = label;
+            Action.style.display = label.Length == 0 || ended ? DisplayStyle.None : DisplayStyle.Flex;
+
+            Ending.text = split < 0 ? ending : ending.Substring(0, split);
+            EndingDetail.text = split < 0 ? string.Empty : ending.Substring(split + Paragraph.Length);
+            EndingDetail.style.display = EndingDetail.text.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+            EndingAction.text = label;
+            EndingAction.style.display = label.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+
+            if (ended != (_ending.style.display == DisplayStyle.Flex))
+            {
+                ChromeMotion.Show(_ending, ended, 0f);
+
+                if (ended)
+                {
+                    _endingSheet.style.display = DisplayStyle.None;
+                    ChromeMotion.Show(_endingSheet, true);
+                }
+            }
         }
 
         private void FollowGold()
@@ -208,9 +232,9 @@ namespace View
             end.Add(Action);
 
             _ending = EndingPanel();
-            Ending = AddEnding(_ending);
-            _ending.Add(Unsigned.Mark(RunLoop.BackToMenuLabel));
-            document.rootVisualElement.Add(_ending);
+            document.rootVisualElement.Insert(0, _ending);
+            _endingSheet = EndingSheet(loop);
+            _ending.Add(_endingSheet);
 
             Follow();
         }
@@ -366,27 +390,49 @@ namespace View
             panel.style.right = 0f;
             panel.style.top = 0f;
             panel.style.bottom = 0f;
+            panel.style.paddingTop = BarHeight;
             panel.style.alignItems = Align.Center;
             panel.style.justifyContent = Justify.Center;
+            panel.style.backgroundColor = ChromeTheme.Palette.Scrim;
             panel.style.display = DisplayStyle.None;
 
             return panel;
         }
 
-        private static Label AddEnding(VisualElement panel)
+        private VisualElement EndingSheet(RunLoop loop)
         {
-            Label ending = ChromeTheme.Label(string.Empty, TextRole.Heading, "EndingText");
+            VisualElement sheet = ChromeTheme.Panel("EndingSheet");
+            sheet.pickingMode = PickingMode.Ignore;
+            sheet.style.width = ChromeTheme.Size.Sheet;
+            sheet.style.alignItems = Align.Center;
+            ChromeTheme.Pad(sheet, ChromeTheme.Space.XXL, ChromeTheme.Space.XXXL);
 
-            ChromeTheme.Surface(ending);
-            ChromeTheme.Pad(ending, ChromeTheme.Space.XXL, ChromeTheme.Space.XXL);
-            ChromeTheme.DropShadow(ending, ChromeTheme.Radius.L);
-            ending.style.maxWidth = EndingWidth;
-            ending.style.unityTextAlign = TextAnchor.MiddleCenter;
-            ending.style.whiteSpace = WhiteSpace.Normal;
+            Ending = ChromeTheme.Label(string.Empty, TextRole.Title, "EndingText");
+            Ending.style.unityTextAlign = TextAnchor.MiddleCenter;
+            Ending.style.whiteSpace = WhiteSpace.Normal;
+            sheet.Add(Ending);
 
-            panel.Add(ending);
+            var rule = new VisualElement { name = "Rule", pickingMode = PickingMode.Ignore };
+            rule.style.width = ChromeTheme.Size.RuleWidth;
+            rule.style.height = ChromeTheme.Size.Rule;
+            rule.style.marginTop = ChromeTheme.Space.L;
+            rule.style.marginBottom = ChromeTheme.Space.L;
+            rule.style.backgroundColor = ChromeTheme.Palette.Trim;
+            ChromeTheme.Rounded(rule, ChromeTheme.Radius.Pill);
+            sheet.Add(rule);
 
-            return ending;
+            EndingDetail = ChromeTheme.Label(string.Empty, TextRole.Small, "EndingDetail");
+            EndingDetail.style.unityTextAlign = TextAnchor.MiddleCenter;
+            EndingDetail.style.whiteSpace = WhiteSpace.Normal;
+            sheet.Add(EndingDetail);
+
+            EndingAction = ChromeTheme.Button("EndingAction", string.Empty, loop.Press, ButtonRole.Primary, ChromeTheme.Size.Menu * 0.7f);
+            EndingAction.style.marginTop = ChromeTheme.Space.XL;
+            sheet.Add(EndingAction);
+
+            sheet.Add(Unsigned.Quiet(RunLoop.BackToMenuLabel));
+
+            return sheet;
         }
 
         private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);

@@ -369,7 +369,7 @@ namespace Tests.PlayMode
                 Does.Contain(TheFold),
                 "The folds the shell prints for this run, written out rather than re-derived from the "
                 + "expression that produced it.");
-            Assert.That(loop.Header.Ending.text, Does.Contain(loop.ScriptPath));
+            Assert.That(loop.Header.EndingDetail.text, Does.Contain(loop.ScriptPath));
             Assert.That(loop.Header.Wave.text, Is.EqualTo("Wave " + TranscriptRounds + " of 10"));
 
             // None of the record's vocabulary on screen. RunSummary.Outcome is
