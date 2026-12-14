@@ -14,6 +14,7 @@ namespace View.Editor
 
         public static void Run()
         {
+            ChromeTheme.Motion.Scale = 0f;
             string output = BatchArguments.Value("-probeOut") ?? Path.Combine(Application.dataPath, "..", "release-frames.txt");
             var report = new StringBuilder();
             var seen = new HashSet<string>();

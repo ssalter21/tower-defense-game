@@ -239,6 +239,7 @@ namespace View.Editor
 
         public static void Run()
         {
+            ChromeTheme.Motion.Scale = 0f;
             AmbientClock.Pin(0f);
 
             string outDir = BatchArguments.Value(DefaultOutDirArgument)

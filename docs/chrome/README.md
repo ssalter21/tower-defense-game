@@ -27,7 +27,9 @@ through, so a state the rules would refuse a player is a state a sheet cannot sh
 ./tools/capture-ui-previews.ps1 -Spec docs/chrome/spec.json
 ```
 
-A spec names an output directory, a sheet width, and the shots. [`spec.json`](spec.json) is the one that draws
+A spec names an output directory, a sheet width, and the shots. An optional `height` beside `width` sets the
+sheet's height and with it the aspect; left out, the sheet is 16:9, so `"width": 1280` is 1280x720 and
+`"width": 2560` is 2560x1440. [`spec.json`](spec.json) is the one that draws
 the committed sheets here:
 
 ```json
@@ -41,7 +43,8 @@ the committed sheets here:
 }
 ```
 
-- **`state`** — `build` (the opening phase), `build-placed` (a tower down, two creeps sent), `build-hover` (the
+- **`state`** — `build` (the opening phase), `build-placed` (a tower down, two creeps sent, or as many as `creeps` says and the purse covers), `watch` (the
+round played and paused a third of the way through, with the playback bar and the results tabs up), `build-hover` (the
   same, with the cell under the pointer lit through `BuildBoard.Lit`), `build-wheel` (the wheel open on an
   empty hex) or `build-offer` (the wheel open on the placed tower, opened through `BuildInput.Open`).
   `build-hover` spends less on creeps than it could, on purpose: a hex lights only where a click would open a

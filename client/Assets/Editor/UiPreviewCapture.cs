@@ -101,6 +101,8 @@ namespace View.Editor
         /// </summary>
         private const float FrameAspect = 16f / 9f;
 
+        private static float _aspect = FrameAspect;
+
         /// <summary>
         /// How many frames a shot is left to settle before it is read.
         /// </summary>
@@ -167,6 +169,8 @@ namespace View.Editor
             /// <summary>Pixel width of a sheet. Height follows from the aspect.</summary>
             public int width = 1600;
 
+            public int height;
+
             public ShotSpec[] shots = Array.Empty<ShotSpec>();
         }
 
@@ -213,6 +217,8 @@ namespace View.Editor
 
             public int hover = -1;
 
+            public int creeps = 2;
+
             public string lobby;
 
             public string name = "ana";
@@ -244,6 +250,7 @@ namespace View.Editor
 
         public static void Run()
         {
+            ChromeTheme.Motion.Scale = 0f;
             string specPath = BatchArguments.Value(SpecArgument);
 
             if (string.IsNullOrEmpty(specPath))
@@ -274,6 +281,8 @@ namespace View.Editor
             // armed for whatever the developer opens the editor for next.
             SessionState.SetBool(PendingKey, false);
 
+            ChromeTheme.Motion.Scale = 0f;
+
             try
             {
                 _spec = JsonUtility.FromJson<Spec>(File.ReadAllText(SessionState.GetString(SpecKey, string.Empty)));
@@ -294,7 +303,8 @@ namespace View.Editor
                 Directory.CreateDirectory(_spec.outDir);
 
                 int width = Mathf.Max(320, _spec.width);
-                int height = Mathf.Max(1, Mathf.RoundToInt(width / FrameAspect));
+                int height = _spec.height > 0 ? _spec.height : Mathf.Max(1, Mathf.RoundToInt(width / FrameAspect));
+                _aspect = (float)width / height;
 
                 // The screen as well as the texture. See the note on this class:
                 // the offer is pinned through a conversion that reads the screen,
@@ -355,7 +365,7 @@ namespace View.Editor
 
             // Framed for the sheet rather than for whatever aspect a headless
             // editor reports, which is 640 by 480 and never rendered.
-            camera.aspect = FrameAspect;
+            camera.aspect = _aspect;
 
             // Pointed at the sheet for the whole shot rather than for the read,
             // because the offer is positioned off the camera's pixel rect every
@@ -620,6 +630,12 @@ namespace View.Editor
                     ComposeAndCommit(root, loop);
                     return;
 
+                case "watch":
+                    PlayOneRound(root, loop);
+                    root.Playback.SeekTo(root.Playback.FinalTick / 3);
+                    root.Playback.IsPaused = true;
+                    return;
+
                 case "lobby-watch":
                     PlayOneRound(root, loop);
                     loop.Pick(loop.Opponents.Count - 1);
@@ -632,7 +648,7 @@ namespace View.Editor
 
                 case "build-placed":
                     Place(root, shot, out _, out _);
-                    Send(root, 2);
+                    Send(root, shot.creeps);
                     return;
 
                 case "build-hover":
@@ -670,7 +686,7 @@ namespace View.Editor
                 default:
                     throw new InvalidDataException(
                         "No state called \"" + shot.state + "\". It is build, build-placed, build-hover, "
-                        + "build-wheel, build-offer, over, lobby-wait, lobby-watch, lobby-score, menu or settings.");
+                        + "build-wheel, build-offer, watch, over, lobby-wait, lobby-watch, lobby-score, menu or settings.");
             }
         }
 

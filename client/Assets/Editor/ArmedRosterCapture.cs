@@ -144,6 +144,7 @@ namespace View.Editor
         [MenuItem("Tools/Capture the armed roster")]
         public static void Run()
         {
+            ChromeTheme.Motion.Scale = 0f;
             string outDir = BatchArguments.Value(OutDirArgument) ?? DefaultOutDir;
             string setFile = BatchArguments.Value(SetArgument);
             int width = ParseInt(BatchArguments.Value(WidthArgument), 700);
