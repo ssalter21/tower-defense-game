@@ -66,6 +66,8 @@ namespace View.Editor.ChromeCandidates
             {
                 throw new InvalidOperationException("The wheel opened with no wedges on " + what + ", so the frame would show a hex with nothing around it.");
             }
+
+            wheel.Settle();
         }
 
         public static bool OutsideTheWheel(MatchRoot root, int column, int row, float reach, out int otherColumn, out int otherRow)
@@ -135,7 +137,7 @@ namespace View.Editor.ChromeCandidates
         {
             float height = RuntimePanel.ReferenceResolution.y;
 
-            return point.x > 0f && point.y > TowerPalette.BarHeight && point.y < height - TowerPalette.BarHeight - WaveBar.BarHeight;
+            return point.x > 0f && point.y > RunHeader.BarHeight && point.y < height - WaveBar.BarHeight;
         }
     }
 
@@ -193,7 +195,6 @@ namespace View.Editor.ChromeCandidates
             HexWheelStage.TheHex(root, out int column, out int row);
             round.Do(BuildAction.Of(ActionKind.Place, HexWheelStage.Archer(round).Id, column, row));
             root.Building.Follow();
-            root.Palette.Follow();
 
             HexWheel wheel = HexWheelStage.Wheel(root);
             IReadOnlyList<HexWheelWedge> wedges = HexWheelChoices.Upgrades(round, loop.Run.Ladder, column, row);
