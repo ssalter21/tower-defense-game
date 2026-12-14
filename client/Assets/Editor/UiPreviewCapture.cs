@@ -213,6 +213,14 @@ namespace View.Editor
 
             public int hover = -1;
 
+            public string lobby;
+
+            public string name = "ana";
+
+            public int players = 2;
+
+            public int withheld;
+
             public string notes;
         }
 
@@ -338,8 +346,8 @@ namespace View.Editor
             // with no sides and shows the background through every step.
             root.Build(record.Map, MatchSceneBuilder.Tiles(), MatchSceneBuilder.Scenery(), MatchSceneBuilder.Dressing());
 
-            RunLoop loop = OpensOnTheWrapper(shot)
-                ? null
+            RunLoop loop = OpensOnTheWrapper(shot) ? null
+                : IsLobby(shot) ? root.BeginLobbyRun(record.Seed, LobbySeatFor(shot), MatchSceneBuilder.Art())
                 : root.BeginRun(record.Seed, RunFolder(shot), MatchSceneBuilder.Art());
 
             Camera camera = root.CameraRig.Camera;
@@ -400,8 +408,78 @@ namespace View.Editor
                         + "board before the shot.");
                 }
 
+                GoOnToTheNextRound(loop);
+            }
+        }
+
+        private static void GoOnToTheNextRound(RunLoop loop)
+        {
+            do
+            {
                 loop.GoOn();
             }
+            while (loop.Mode == RunMode.Scoring);
+        }
+
+        private static bool IsLobby(ShotSpec shot) => shot.state.StartsWith("lobby-", StringComparison.Ordinal);
+
+        private static LobbySeat LobbySeatFor(ShotSpec shot)
+        {
+            string source = Path.Combine(Path.GetTempPath(), shot.lobby ?? string.Empty);
+            string folder = Path.Combine(Path.GetTempPath(), "UiPreviewCapture-lobby");
+
+            if (string.IsNullOrWhiteSpace(shot.lobby) || !Directory.Exists(source))
+            {
+                throw new InvalidDataException(
+                    "A lobby shot reads its other players from " + source + ", which is not there. "
+                    + "tools/capture-lobby.ps1 fills it with tools/seed-lobby.ps1 before it captures.");
+            }
+
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+
+            Directory.CreateDirectory(folder);
+
+            var bots = new SortedSet<string>(StringComparer.Ordinal);
+
+            foreach (string path in Directory.GetFiles(source, "*" + LobbyNaming.Extension))
+            {
+                if (LobbyNaming.TryParse(Path.GetFileName(path), out string bot, out _))
+                {
+                    bots.Add(bot);
+                }
+            }
+
+            var seated = new List<string>(bots);
+
+            if (seated.Count < shot.players - 1)
+            {
+                throw new InvalidDataException(
+                    source + " holds " + seated.Count + " players, and the shot sits " + (shot.players - 1)
+                    + " beside its own.");
+            }
+
+            seated = seated.GetRange(0, shot.players - 1);
+
+            for (int index = 0; index < seated.Count; index++)
+            {
+                bool held = index >= seated.Count - shot.withheld;
+
+                for (int stage = RoundRecord.FirstStage; stage <= shot.wave; stage++)
+                {
+                    if (held && stage == shot.wave)
+                    {
+                        continue;
+                    }
+
+                    string name = LobbyNaming.FileName(seated[index], stage);
+                    File.Copy(Path.Combine(source, name), Path.Combine(folder, name));
+                }
+            }
+
+            return new LobbySeat(shot.name, folder, Lobby.SmallestLobby);
         }
 
         private static void PlayToTheEnd(MatchRoot root, RunLoop loop)
@@ -426,6 +504,33 @@ namespace View.Editor
             SendOneOfEach(root);
 
             loop.Commit();
+
+            if (loop.InLobby)
+            {
+                loop.PollNow();
+
+                if (loop.Mode == RunMode.Waiting)
+                {
+                    throw new InvalidOperationException(
+                        "Wave " + loop.Wave + " is still waiting at the barrier (" + loop.Lobby.Barrier
+                        + (loop.Lobby.Problem == null ? string.Empty : "; " + loop.Lobby.Problem)
+                        + "), so the shot cannot play past it.");
+                }
+            }
+        }
+
+        private static void ComposeAndCommit(MatchRoot root, RunLoop loop)
+        {
+            foreach (BuildAction action in CoverThenUpgradeBot.Decide(loop.Run))
+            {
+                root.Composing.Do(action);
+            }
+
+            root.Building.Follow();
+            SendOneOfEach(root);
+
+            loop.Commit();
+            loop.PollNow();
         }
 
         private static bool OpensOnTheWrapper(ShotSpec shot) =>
@@ -511,6 +616,15 @@ namespace View.Editor
                     PlayToTheEnd(root, loop);
                     return;
 
+                case "lobby-wait":
+                    ComposeAndCommit(root, loop);
+                    return;
+
+                case "lobby-score":
+                    PlayOneRound(root, loop);
+                    loop.GoOn();
+                    return;
+
                 case "build-placed":
                     Place(root, shot, out _, out _);
                     Send(root, 2);
@@ -551,7 +665,7 @@ namespace View.Editor
                 default:
                     throw new InvalidDataException(
                         "No state called \"" + shot.state + "\". It is build, build-placed, build-hover, "
-                        + "build-wheel, build-offer, over, menu or settings.");
+                        + "build-wheel, build-offer, over, lobby-wait, lobby-score, menu or settings.");
             }
         }
 

@@ -15,6 +15,10 @@ namespace View
 
         public const string LobbyFolderLabel = "Lobby folder";
 
+        public const string PlayersLabel = "Lobby size";
+
+        public const string ReadingName = "Reading";
+
         public const string DisplayLabel = "Display";
 
         public const string ResolutionLabel = "Resolution";
@@ -26,12 +30,16 @@ namespace View
         public const string WindowedChoice = "Windowed";
 
         public const string PlayerNameCost =
-            "Not honoured yet. Kept until the game closes, and nothing reads it: it reaches the game when "
-            + "the lobby folder writes a name on each stored round.";
+            "Honoured. In a lobby your rounds are saved under this name, and the others see it. Saved in the "
+            + "settings file.";
 
         public const string LobbyFolderCost =
-            "Honoured. The next run takes its opponents from this folder's pool and writes its rounds and "
-            + "its script here. Kept until the game closes; remembering it costs a saved preference.";
+            "Honoured. A lobby is a folder every player can reach: each round is saved there. A solo run "
+            + "keeps its rounds and its script here too. Saved in the settings file.";
+
+        public const string PlayersCost =
+            "Honoured. How many players the first wave waits for. Everyone in the lobby should pick the same "
+            + "number. Saved in the settings file.";
 
         public const string DisplayCost =
             "Honoured the moment it changes, and the player remembers it between launches.";
@@ -62,6 +70,10 @@ namespace View
 
         private static readonly Color CostColor = new Color(0.62f, 0.66f, 0.72f, 1f);
 
+        private static readonly Color ProblemColor = new Color(1f, 0.62f, 0.45f, 1f);
+
+        private const int NameLength = 40;
+
         private readonly List<VisualElement> _rows = new List<VisualElement>();
 
         private LaunchSettings _launch;
@@ -77,6 +89,10 @@ namespace View
         public TextField PlayerName { get; private set; }
 
         public TextField LobbyFolder { get; private set; }
+
+        public Label NameReading { get; private set; }
+
+        public DropdownField Players { get; private set; }
 
         public DropdownField Display { get; private set; }
 
@@ -108,13 +124,16 @@ namespace View
         public void Open()
         {
             PlayerName.SetValueWithoutNotify(_launch.PlayerName);
-            LobbyFolder.SetValueWithoutNotify(_launch.LobbyFolder);
+            LobbyFolder.SetValueWithoutNotify(_launch.LobbyFolderAsWritten);
+            Players.SetValueWithoutNotify(PlayersText(_launch.Players));
+            FollowName();
             _screen.style.display = DisplayStyle.Flex;
         }
 
         public void Close()
         {
             _screen.style.display = DisplayStyle.None;
+            _launch.Save();
             Closed?.Invoke();
         }
 
@@ -138,13 +157,37 @@ namespace View
             VisualElement card = Card();
             _screen.Add(card);
 
-            PlayerName = new TextField { value = _launch.PlayerName };
-            PlayerName.RegisterValueChangedCallback(changed => _launch.PlayerName = changed.newValue);
+            PlayerName = new TextField { value = _launch.PlayerName, maxLength = NameLength };
+            PlayerName.RegisterValueChangedCallback(changed =>
+            {
+                _launch.PlayerName = changed.newValue;
+                FollowName();
+            });
             AddRow(card, "PlayerName", PlayerNameLabel, PlayerName, PlayerNameCost);
 
-            LobbyFolder = new TextField { value = _launch.LobbyFolder };
+            NameReading = new Label { name = ReadingName, pickingMode = PickingMode.Ignore };
+            NameReading.style.marginLeft = NameWidth;
+            NameReading.style.marginTop = -RowGap / 2f;
+            NameReading.style.marginBottom = RowGap / 2f;
+            NameReading.style.fontSize = CostFontSize;
+            NameReading.style.whiteSpace = WhiteSpace.Normal;
+            _rows[_rows.Count - 1].Insert(1, NameReading);
+            FollowName();
+
+            LobbyFolder = new TextField { value = _launch.LobbyFolderAsWritten };
             LobbyFolder.RegisterValueChangedCallback(changed => _launch.LobbyFolder = changed.newValue);
             AddRow(card, "LobbyFolder", LobbyFolderLabel, LobbyFolder, LobbyFolderCost);
+
+            var sizes = new List<string>();
+
+            for (int players = LaunchSettings.FewestPlayers; players <= LaunchSettings.MostPlayers; players++)
+            {
+                sizes.Add(PlayersText(players));
+            }
+
+            Players = new DropdownField(sizes, PlayersText(_launch.Players));
+            Players.RegisterValueChangedCallback(changed => _launch.Players = LaunchSettings.FewestPlayers + Players.index);
+            AddRow(card, "Players", PlayersLabel, Players, PlayersCost);
 
             Display = new DropdownField(
                 new List<string> { FullScreenChoice, WindowedChoice },
@@ -162,9 +205,17 @@ namespace View
             Back.style.marginTop = RowGap;
             card.Add(Back);
 
-            card.Add(Unsigned.Mark(string.Join(", ", PlayerNameLabel, LobbyFolderLabel, DisplayLabel,
+            card.Add(Unsigned.Mark(string.Join(", ", PlayerNameLabel, LobbyFolderLabel, PlayersLabel, DisplayLabel,
                 FullScreenChoice, WindowedChoice, ResolutionLabel, BackLabel)));
         }
+
+        private void FollowName()
+        {
+            NameReading.text = _launch.NameReading;
+            NameReading.style.color = _launch.NameProblem == null ? CostColor : ProblemColor;
+        }
+
+        private static string PlayersText(int players) => players.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         private static FullScreenMode ModeFor(string choice) =>
             choice == WindowedChoice ? FullScreenMode.Windowed : FullScreenMode.FullScreenWindow;

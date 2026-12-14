@@ -197,7 +197,17 @@ namespace View
 
         public void ReturnToMenu() => SceneManager.LoadScene(gameObject.scene.name);
 
-        public RunLoop BeginRun(ulong seed, string directory, MatchArt art)
+        public RunLoop BeginRun(ulong seed, string directory, MatchArt art) =>
+            BeginRun(seed, directory, art, seat: null);
+
+        public RunLoop BeginLobbyRun(ulong seed, LobbySeat seat, MatchArt art)
+        {
+            if (seat == null) throw new System.ArgumentNullException(nameof(seat));
+
+            return BeginRun(seed, seat.Folder, art, seat);
+        }
+
+        private RunLoop BeginRun(ulong seed, string directory, MatchArt art, LobbySeat seat)
         {
             if (Map == null)
             {
@@ -218,7 +228,7 @@ namespace View
             }
 
             PoolDirectory = System.IO.Path.Combine(directory, StreamingContent.PoolFolderName);
-            Loop = RunLoop.Build(this, art, () => RunOn(seed), directory);
+            Loop = RunLoop.Build(this, art, () => RunOn(seed), directory, seat);
 
             return Loop;
         }

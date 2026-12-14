@@ -8,7 +8,9 @@ namespace View
     [DisallowMultipleComponent]
     public sealed class MainMenu : MonoBehaviour
     {
-        public const string StartLabel = "Start a run";
+        public const string StartLabel = "Play solo";
+
+        public const string LobbyLabel = "Play in a lobby";
 
         public const string ResumeLabel = "Resume";
 
@@ -24,6 +26,8 @@ namespace View
 
         private const int ButtonFontSize = 32;
 
+        private const int ReasonFontSize = 22;
+
         private MatchRoot _root;
 
         private ulong _seed;
@@ -37,6 +41,10 @@ namespace View
         private VisualElement _screen;
 
         public Button StartButton { get; private set; }
+
+        public Button LobbyButton { get; private set; }
+
+        public Label LobbyReason { get; private set; }
 
         public Button SettingsButton { get; private set; }
 
@@ -75,10 +83,36 @@ namespace View
             _root.BeginRun(_seed, _launch.LobbyFolder, _art);
         }
 
+        public void StartLobbyRun()
+        {
+            LobbySeat seat = _launch.Seat();
+
+            if (seat == null || RunIsGoing)
+            {
+                FollowLobby();
+
+                return;
+            }
+
+            Show(false);
+            _root.BeginLobbyRun(_seed, seat, _art);
+        }
+
         public void Pause()
         {
             StartButton.text = ResumeLabel;
             Show(true);
+        }
+
+        public void FollowLobby()
+        {
+            bool going = RunIsGoing;
+            string problem = going ? null : _launch.LobbyProblem;
+
+            LobbyButton.style.display = going ? DisplayStyle.None : DisplayStyle.Flex;
+            LobbyButton.SetEnabled(problem == null);
+            LobbyReason.text = problem ?? string.Empty;
+            LobbyReason.style.display = problem == null ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         public void Resume() => Show(false);
@@ -140,8 +174,15 @@ namespace View
             }
         }
 
-        private void Show(bool shown) =>
+        private void Show(bool shown)
+        {
             _screen.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+
+            if (shown)
+            {
+                FollowLobby();
+            }
+        }
 
         private void Assemble(UIDocument document)
         {
@@ -155,12 +196,24 @@ namespace View
             document.rootVisualElement.Add(_screen);
 
             StartButton = AddButton(_screen, "Start", StartLabel, StartOrResume);
+            LobbyButton = AddButton(_screen, "Lobby", LobbyLabel, StartLobbyRun);
+            LobbyReason = new Label { name = "LobbyReason", pickingMode = PickingMode.Ignore };
+            LobbyReason.style.color = RuntimePanel.LabelColor;
+            LobbyReason.style.fontSize = ReasonFontSize;
+            LobbyReason.style.maxWidth = ButtonWidth * 2f;
+            LobbyReason.style.whiteSpace = WhiteSpace.Normal;
+            LobbyReason.style.unityTextAlign = TextAnchor.MiddleCenter;
+            LobbyReason.style.marginTop = -RuntimePanel.ControlGap / 2f;
+            LobbyReason.style.marginBottom = RuntimePanel.ControlGap;
+            _screen.Add(LobbyReason);
             SettingsButton = AddButton(_screen, "Settings", SettingsLabel, OpenSettings);
             QuitButton = AddButton(_screen, "Quit", QuitLabel, Quit);
-            _screen.Add(Unsigned.Mark(StartLabel + ", " + ResumeLabel + ", " + SettingsLabel + ", " + QuitLabel));
+            _screen.Add(Unsigned.Mark(StartLabel + ", " + LobbyLabel + ", " + ResumeLabel + ", " + SettingsLabel + ", " + QuitLabel));
 
             Settings = SettingsScreen.Build(_root.transform, _launch);
             Settings.Closed += () => Show(true);
+
+            FollowLobby();
         }
 
         private static Button AddButton(VisualElement screen, string name, string text, Action pressed)

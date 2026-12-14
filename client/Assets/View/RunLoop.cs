@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Sim;
 using UnityEngine;
 
@@ -16,6 +17,10 @@ namespace View
 
         /// <summary>The run has stopped and its last frame is up.</summary>
         Over = 2,
+
+        Waiting = 3,
+
+        Scoring = 4,
     }
 
     /// <summary>
@@ -101,6 +106,14 @@ namespace View
 
         public const string BackToMenuLabel = "Back to menu";
 
+        public const string ScoresLabel = "Scores";
+
+        public const float PollSeconds = 1f;
+
+        public const double SettleMillisecondsPerFrame = 8.0;
+
+        public const int SettleTicksPerStep = 100;
+
         /// <summary>
         /// The value of <see cref="WatchingAttack"/> that means this round's own
         /// towers are the ones on screen. What a committed round opens on.
@@ -124,6 +137,34 @@ namespace View
         private Func<Run> _afresh;
 
         private string _directory;
+
+        private readonly List<string> _opponents = new List<string>();
+
+        private Task<LobbyReading> _reading;
+
+        private float _nextPoll;
+
+        private int _composedGold;
+
+        private int _composedTokens;
+
+        public LobbySession Lobby { get; private set; }
+
+        public bool InLobby => Lobby != null;
+
+        public int Opponent { get; private set; }
+
+        public IReadOnlyList<string> Opponents => _opponents;
+
+        public LobbyScore Score { get; private set; }
+
+        public string ScoreProblem { get; private set; }
+
+        public string LobbyEnding { get; private set; } = string.Empty;
+
+        public LobbyWait Wait { get; private set; }
+
+        public ScoreSheet Sheet { get; private set; }
 
         /// <summary>The run every round of the session is played into.</summary>
         public Run Run { get; private set; }
@@ -157,7 +198,7 @@ namespace View
         /// watched. They are the same number either side of a commit, which is
         /// what lets the header carry one field for both.
         /// </summary>
-        public int Wave => Mode == RunMode.Building ? Run.Round + 1 : Run.Round;
+        public int Wave => Mode == RunMode.Building || Mode == RunMode.Waiting ? Run.Round + 1 : Run.Round;
 
         /// <summary>
         /// What there is to spend: what the composed round would leave while one
@@ -170,7 +211,8 @@ namespace View
         /// over what has already been decided.
         /// </remarks>
         public int Gold =>
-            Mode == RunMode.Building && _root.Composing != null
+            Mode == RunMode.Waiting ? _composedGold
+            : Mode == RunMode.Building && _root.Composing != null
                 ? _root.Composing.Gold
                 : Run.Purse.Gold;
 
@@ -188,7 +230,8 @@ namespace View
         /// watching wave two has not been handed wave three's token yet.
         /// </remarks>
         public int CapstoneTokensHeld =>
-            Mode == RunMode.Building && _root.Composing != null
+            Mode == RunMode.Waiting ? _composedTokens
+            : Mode == RunMode.Building && _root.Composing != null
                 ? _root.Composing.CapstoneTokens
                 : Run.CapstoneTokensGrantedThrough(Wave) - CapstoneTokensSpentByRoundsPlayed;
 
@@ -213,7 +256,8 @@ namespace View
                 switch (Mode)
                 {
                     case RunMode.Building: return CommitLabel;
-                    case RunMode.Watching: return GoOnLabel;
+                    case RunMode.Watching: return InLobby && !Run.IsOver ? ScoresLabel : GoOnLabel;
+                    case RunMode.Scoring: return GoOnLabel;
                     case RunMode.Over: return BackToMenuLabel;
                     default: return string.Empty;
                 }
@@ -271,7 +315,10 @@ namespace View
         /// cannot be the first.
         /// </param>
         /// <param name="directory">Where an agreeing session's script is written.</param>
-        public static RunLoop Build(MatchRoot root, MatchArt art, Func<Run> afresh, string directory)
+        public static RunLoop Build(MatchRoot root, MatchArt art, Func<Run> afresh, string directory) =>
+            Build(root, art, afresh, directory, seat: null);
+
+        public static RunLoop Build(MatchRoot root, MatchArt art, Func<Run> afresh, string directory, LobbySeat seat)
         {
             if (root == null) throw new ArgumentNullException(nameof(root));
             if (art == null) throw new ArgumentNullException(nameof(art));
@@ -288,8 +335,23 @@ namespace View
             loop._afresh = afresh;
             loop._directory = directory;
             loop.Run = afresh();
+
+            if (seat != null)
+            {
+                loop.Lobby = new LobbySession(
+                    new Lobby(loop.Run, seat.PlayerName, seat.Players),
+                    new LobbyDirectory(seat.Folder));
+                Application.runInBackground = true;
+            }
+
             loop.Header = RunHeader.Build(root.transform, loop);
             loop.Switch = ResultsSwitch.Build(root.transform, loop);
+
+            if (seat != null)
+            {
+                loop.Wait = LobbyWait.Build(root.transform, loop);
+                loop.Sheet = ScoreSheet.Build(root.transform, loop);
+            }
 
             loop.OpenBuildPhase();
 
@@ -297,10 +359,18 @@ namespace View
             // screen, so it is written once whatever it names is actually up.
             loop.Mode = RunMode.Building;
 
-            loop.Header.Follow();
-            loop.Switch.Follow();
+            loop.FollowAll();
 
             return loop;
+        }
+
+        private void FollowAll()
+        {
+            Header.Follow();
+            Switch.Follow();
+
+            if (Wait != null) Wait.Follow();
+            if (Sheet != null) Sheet.Follow();
         }
 
         public void Press()
@@ -313,6 +383,7 @@ namespace View
                     break;
 
                 case RunMode.Watching:
+                case RunMode.Scoring:
                     GoOn();
 
                     break;
@@ -349,6 +420,14 @@ namespace View
             }
 
             BuildPhase phase = _root.Composing.Phase;
+
+            if (InLobby)
+            {
+                CommitToTheLobby(phase);
+
+                return;
+            }
+
             RoundReport report = Run.Advance(phase);
 
             _decisions.Add(phase);
@@ -391,6 +470,205 @@ namespace View
         /// True for the offence - this round's wave against an opponent's
         /// defence. False for the defence, which is what a round opens on.
         /// </param>
+        private void CommitToTheLobby(BuildPhase phase)
+        {
+            _composedGold = _root.Composing.Gold;
+            _composedTokens = _root.Composing.CapstoneTokens;
+
+            Lobby.Commit(phase);
+
+            _root.EndBuilding();
+            _nextPoll = 0f;
+
+            Mode = RunMode.Waiting;
+
+            FollowAll();
+        }
+
+        private void Update()
+        {
+            if (Mode != RunMode.Waiting || Lobby == null)
+            {
+                return;
+            }
+
+            if (Lobby.Step == LobbyStep.Writing || Lobby.Step == LobbyStep.Waiting)
+            {
+                Poll();
+            }
+
+            if (Lobby.Step == LobbyStep.Settling)
+            {
+                SettleForAFrame();
+            }
+
+            if (Lobby.Step == LobbyStep.Ready)
+            {
+                Resolve();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            _reading = null;
+        }
+
+        private void Poll()
+        {
+            if (_reading != null)
+            {
+                if (!_reading.IsCompleted)
+                {
+                    return;
+                }
+
+                Task<LobbyReading> done = _reading;
+                _reading = null;
+                _nextPoll = Time.realtimeSinceStartup + PollSeconds;
+
+                if (done.Status == TaskStatus.RanToCompletion)
+                {
+                    Lobby.Take(done.Result);
+                }
+
+                return;
+            }
+
+            if (Time.realtimeSinceStartup < _nextPoll)
+            {
+                return;
+            }
+
+            LobbyDirectory folder = Lobby.Folder;
+            int stage = Lobby.Stage;
+
+            _reading = Task.Run(() => folder.Read(stage));
+        }
+
+        public void LeaveTheLobby()
+        {
+            _reading = null;
+            enabled = false;
+            _root.ReturnToMenu();
+        }
+
+        public void PollNow()
+        {
+            if (Mode != RunMode.Waiting || Lobby == null)
+            {
+                return;
+            }
+
+            if (Lobby.Step == LobbyStep.Writing || Lobby.Step == LobbyStep.Waiting)
+            {
+                _reading = null;
+                Lobby.Take(Lobby.Folder.Read(Lobby.Stage));
+            }
+
+            while (Lobby.Step == LobbyStep.Settling)
+            {
+                Lobby.Settle(int.MaxValue);
+            }
+
+            if (Lobby.Step == LobbyStep.Ready)
+            {
+                Resolve();
+            }
+
+            FollowAll();
+        }
+
+        private void SettleForAFrame()
+        {
+            System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+
+            while (Lobby.Step == LobbyStep.Settling && clock.Elapsed.TotalMilliseconds < SettleMillisecondsPerFrame)
+            {
+                Lobby.Settle(SettleTicksPerStep);
+            }
+        }
+
+        private void Resolve()
+        {
+            BuildPhase phase = Lobby.Phase;
+            RoundReport report;
+
+            try
+            {
+                report = Lobby.Advance();
+            }
+            catch (Exception fault) when (!(fault is OutOfMemoryException))
+            {
+                Lobby.Fail(fault);
+
+                return;
+            }
+
+            _decisions.Add(phase);
+            _rounds.Add(report);
+
+            _opponents.Clear();
+
+            foreach (LobbyMember other in Lobby.Lobby.FieldAt(Run.Round).Others)
+            {
+                _opponents.Add(other.Player);
+            }
+
+            Opponent = 0;
+
+            if (_opponents.Count > 0)
+            {
+                Show(TheDefence);
+
+                Mode = RunMode.Watching;
+            }
+            else if (Run.IsOver)
+            {
+                Finish();
+            }
+            else
+            {
+                Scored();
+            }
+
+            FollowAll();
+        }
+
+        private void Scored()
+        {
+            TakeScore();
+
+            Mode = RunMode.Scoring;
+        }
+
+        private void TakeScore()
+        {
+            try
+            {
+                Score = Lobby.Lobby.Score();
+                ScoreProblem = null;
+            }
+            catch (Exception fault) when (!(fault is OutOfMemoryException))
+            {
+                Score = null;
+                ScoreProblem = LobbySession.WentWrong + fault.Message;
+            }
+        }
+
+        public void Pick(int opponent)
+        {
+            if (Mode != RunMode.Watching || opponent < 0 || opponent >= _opponents.Count || opponent == Opponent)
+            {
+                return;
+            }
+
+            _root.EndMatch();
+            Opponent = opponent;
+            Show(WatchingAttack);
+
+            Switch.Follow();
+        }
+
         public void Watch(bool attacking)
         {
             if (Mode != RunMode.Watching || attacking == WatchingAttack)
@@ -413,7 +691,7 @@ namespace View
         private void Show(bool attacking)
         {
             _root.BeginWatching(
-                Run.MatchAt(Run.Round - 1, WatchedOpponent, attacking),
+                Run.MatchAt(Run.Round - 1, InLobby ? Opponent : WatchedOpponent, attacking),
                 Run.Types,
                 _art);
 
@@ -429,12 +707,25 @@ namespace View
         /// </summary>
         public void GoOn()
         {
-            if (Mode != RunMode.Watching)
+            if (Mode == RunMode.Watching && InLobby && !Run.IsOver)
+            {
+                _root.EndMatch();
+                WatchingAttack = TheDefence;
+                Scored();
+                FollowAll();
+
+                return;
+            }
+
+            if (Mode != RunMode.Watching && Mode != RunMode.Scoring)
             {
                 return;
             }
 
-            _root.EndMatch();
+            if (Mode == RunMode.Watching)
+            {
+                _root.EndMatch();
+            }
 
             // The next round opens on its defence whatever this one was left
             // showing, so switching is a decision about one round rather than a
@@ -452,8 +743,7 @@ namespace View
                 Mode = RunMode.Building;
             }
 
-            Header.Follow();
-            Switch.Follow();
+            FollowAll();
         }
 
         private void OpenBuildPhase() =>
@@ -484,6 +774,15 @@ namespace View
         private void Finish()
         {
             Mode = RunMode.Over;
+
+            if (InLobby)
+            {
+                TakeScore();
+                LobbyEnding = Run.Outcome.ToString();
+
+                return;
+            }
+
             Proved = ProvedSession.Of(_decisions, _rounds, Run, _afresh);
             ScriptPath = WrittenRun.Written(Proved, _directory);
 

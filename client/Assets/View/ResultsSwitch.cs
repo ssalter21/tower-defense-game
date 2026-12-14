@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -65,6 +66,16 @@ namespace View
 
         /// <summary>What the button that shows your wave says.</summary>
         public const string OffenceLabel = "Offence";
+
+        public const string AgainstLabel = "Against";
+
+        public const string OpponentName = "Opponent";
+
+        private const float OpponentWidth = 200f;
+
+        private readonly List<Button> _opponentButtons = new List<Button>();
+
+        private VisualElement _against;
 
         /// <summary>
         /// Under the header, over the playback bar and the board.
@@ -150,7 +161,81 @@ namespace View
 
             Offence.style.backgroundColor =
                 _loop.WatchingAttack ? ShowingColor : RuntimePanel.ControlColor;
+
+            FollowOpponents(watching);
         }
+
+        private void FollowOpponents(bool watching)
+        {
+            IReadOnlyList<string> opponents = _loop.Opponents;
+            bool choosing = watching && _against != null && opponents.Count > 1;
+
+            if (_against == null)
+            {
+                return;
+            }
+
+            _against.style.display = choosing ? DisplayStyle.Flex : DisplayStyle.None;
+
+            if (!choosing)
+            {
+                return;
+            }
+
+            if (!SameNames(opponents))
+            {
+                RebuildOpponents(opponents);
+            }
+
+            for (int index = 0; index < _opponentButtons.Count; index++)
+            {
+                _opponentButtons[index].style.backgroundColor =
+                    index == _loop.Opponent ? ShowingColor : RuntimePanel.ControlColor;
+            }
+        }
+
+        private bool SameNames(IReadOnlyList<string> opponents)
+        {
+            if (opponents.Count != _opponentButtons.Count)
+            {
+                return false;
+            }
+
+            for (int index = 0; index < opponents.Count; index++)
+            {
+                if (_opponentButtons[index].tooltip != opponents[index])
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private void RebuildOpponents(IReadOnlyList<string> opponents)
+        {
+            foreach (Button button in _opponentButtons)
+            {
+                button.RemoveFromHierarchy();
+            }
+
+            _opponentButtons.Clear();
+
+            for (int index = 0; index < opponents.Count; index++)
+            {
+                int opponent = index;
+                Button button = AddButton(_against, OpponentName + index, opponents[index], () => _loop.Pick(opponent));
+
+                button.tooltip = opponents[index];
+                button.style.width = OpponentWidth;
+                button.style.overflow = Overflow.Hidden;
+                button.style.textOverflow = TextOverflow.Ellipsis;
+                button.style.whiteSpace = WhiteSpace.NoWrap;
+                _opponentButtons.Add(button);
+            }
+        }
+
+        public IReadOnlyList<Button> OpponentButtons => _opponentButtons;
 
         private void Update() => Follow();
 
@@ -178,6 +263,25 @@ namespace View
             Defence = AddButton(_row, DefenceLabel, () => loop.Watch(attacking: false));
             Offence = AddButton(_row, OffenceLabel, () => loop.Watch(attacking: true));
 
+            if (!loop.InLobby)
+            {
+                Follow();
+
+                return;
+            }
+
+            _against = new VisualElement { name = "Against", pickingMode = PickingMode.Ignore };
+            _against.style.flexDirection = FlexDirection.Row;
+            _against.style.alignItems = Align.Center;
+            _against.style.marginLeft = RuntimePanel.Margin;
+
+            var against = new Label(AgainstLabel) { pickingMode = PickingMode.Ignore };
+            against.style.color = RuntimePanel.LabelColor;
+            against.style.fontSize = LabelSize;
+            against.style.marginRight = RuntimePanel.ControlGap;
+            _against.Add(against);
+            _row.Add(_against);
+
             Follow();
         }
 
@@ -203,9 +307,12 @@ namespace View
             return row;
         }
 
-        private static Button AddButton(VisualElement row, string label, Action pressed)
+        private static Button AddButton(VisualElement row, string label, Action pressed) =>
+            AddButton(row, label, label, pressed);
+
+        private static Button AddButton(VisualElement row, string name, string label, Action pressed)
         {
-            var button = new Button(pressed) { name = label, text = label };
+            var button = new Button(pressed) { name = name, text = label };
 
             button.style.width = ButtonWidth;
             button.style.height = ButtonHeight;
