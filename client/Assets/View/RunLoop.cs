@@ -175,6 +175,8 @@ namespace View
         /// <summary>The header. Built once, up in every mode.</summary>
         public RunHeader Header { get; private set; }
 
+        public ComposedRound Composing => _root.Composing;
+
         /// <summary>
         /// The results screen's two views and the control between them. Built
         /// once, drawn only while a round is being watched.

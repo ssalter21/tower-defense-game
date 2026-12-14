@@ -459,6 +459,35 @@ namespace View
         /// <summary>Whether the purse could cover one of these, as it stands.</summary>
         public bool CanAfford(UnitType type) => PriceOf(type) <= Gold;
 
+        public int Refusals { get; private set; }
+
+        public void Refuse() => Refusals++;
+
+        public int WaveWorth()
+        {
+            int worth = 0;
+
+            for (int index = 0; index < Slots.Count; index++)
+            {
+                worth += PriceOf(CreepIn(index), Slots[index].Count);
+            }
+
+            return worth;
+        }
+
+        public int WaveCharge()
+        {
+            int charge = 0;
+
+            for (int index = 0; index < Slots.Count; index++)
+            {
+                int bought = Slots[index].Count - _carried.CountOf(Slots[index].TypeId);
+                charge += PriceOf(CreepIn(index), Math.Max(0, bought));
+            }
+
+            return charge;
+        }
+
         /// <summary>
         /// What stands on a cell of the composed board, or null where nothing
         /// does. Includes what this round has placed and not yet committed.

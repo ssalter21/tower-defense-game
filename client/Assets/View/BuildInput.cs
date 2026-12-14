@@ -161,6 +161,11 @@ namespace View
 
             if (!wedge.Takeable)
             {
+                if (wedge.Refused)
+                {
+                    _round.Refuse();
+                }
+
                 return false;
             }
 
