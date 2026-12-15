@@ -97,7 +97,7 @@ namespace View
         /// digits elsewhere — so this is a feel number rather than a derived
         /// one, and it is here to be changed in one line.
         /// </summary>
-        public const float CameraDollyPerScrollUnit = 0.002f;
+        public const float CameraDollyPerScrollUnit = 0.006f;
 
         /// <summary>
         /// How far one second of a held flight key moves the pivot, as a

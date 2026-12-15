@@ -262,12 +262,11 @@ namespace View
         private static float[] BowRelease(float p, ref SynthRandom r)
         {
             var x = Dsp.Silence(0.45f);
-            P(x, 0f, 196f * p, 0.35f, 0.9f, S(ref r), 0.75f, 0.991f);
-            P(x, 0.002f, 294f * p, 0.25f, 0.35f, S(ref r), 0.7f, 0.99f);
-            N(x, 0.005f, new Envelope(0.015f, 0.14f), 0.35f, S(ref r), FilterKind.BandPass, 4500f * p, 1f, 1800f, 0.08f);
-            T(x, Wave.Sine, 0f, 90f, Envelope.Hit(0.05f), 0.3f, 60f, 0.02f);
+            N(x, 0f, Envelope.Hit(0.02f), 0.45f, S(ref r), FilterKind.BandPass, 1400f * p, 1.2f);
+            N(x, 0.004f, new Envelope(0.02f, 0.16f), 0.3f, S(ref r), FilterKind.BandPass, 3800f * p, 1f, 1500f, 0.1f);
+            T(x, Wave.Sine, 0f, 110f, Envelope.Hit(0.045f), 0.35f, 70f, 0.02f);
 
-            return Room(x, 0.3f, 0.12f, 0.25f);
+            return Room(x, 0.2f, 0.08f, 0.15f);
         }
 
         private static float[] Thunk(float p, ref SynthRandom r, float weight, float decay)
