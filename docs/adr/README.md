@@ -30,6 +30,7 @@ These were extracted from the source comments when the project moved to a commen
 | [0062](0062-a-capstone-costs-a-token.md) | A capstone costs a token, and the count is derived rather than stored |
 | [0063](0063-a-price-is-derived-from-the-row-and-its-silences-are-named.md) | A price is derived from the row, and its silences are named |
 | [0075](0075-every-tower-line-has-a-job-before-its-capstone.md) | Every tower line has a job before its capstone, and two creep columns say what a defense may do to a body — **taken on the owner's instruction of 14 December 2026, values unattended and awaiting the owner** |
+| [0078](0078-the-client-plays-a-generated-board.md) | The client plays a generated board, and shows the ground, the bonus hexes, sight and selling — **taken on the owner's instruction of 15 December 2026, every choice unattended and awaiting the owner** |
 | [0077](0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md) | The ground decides where a tower stands and what it sees, a tower sells for what it cost, and a game is played on a map drawn from its seed — **taken on the owner's instruction of 15 December 2026, values unattended and awaiting the owner** |
 
 ## The simulation/view boundary

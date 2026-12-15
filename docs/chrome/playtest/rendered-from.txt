@@ -10,6 +10,17 @@
 #
 #       picture                        drawn from
 
+picture  board-seed-1-check.png          59E884B9D85DCA90
+picture  board-seed-1-match.png          59E884B9D85DCA90
+picture  board-seed-1-plan.png           59E884B9D85DCA90
+picture  board-seed-2-check.png          59E884B9D85DCA90
+picture  board-seed-2-match.png          59E884B9D85DCA90
+picture  board-seed-2-plan.png           59E884B9D85DCA90
+picture  board-seed-3-check.png          59E884B9D85DCA90
+picture  board-seed-3-match.png          59E884B9D85DCA90
+picture  board-seed-3-plan.png           59E884B9D85DCA90
+picture  bonus-damage.png                59E884B9D85DCA90
+picture  bonus-range.png                 59E884B9D85DCA90
 picture  capstone-celebration.png        59E884B9D85DCA90
 picture  creep-card-box.png              59E884B9D85DCA90
 picture  creep-card-fiend.png            59E884B9D85DCA90
@@ -19,6 +30,8 @@ picture  effect-blessing.png             59E884B9D85DCA90
 picture  effect-overgrowth.png           59E884B9D85DCA90
 picture  effect-shield-wall.png          59E884B9D85DCA90
 picture  replay-resumed.png              59E884B9D85DCA90
+picture  sell-choice.png                 59E884B9D85DCA90
+picture  sight-cut.png                   59E884B9D85DCA90
 picture  steppers.png                    59E884B9D85DCA90
 picture  tower-card-druid.png            59E884B9D85DCA90
 picture  tower-card-paladin.png          59E884B9D85DCA90

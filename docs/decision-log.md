@@ -108,3 +108,4 @@ The entries are one file per month, so that a link to one lands on one month and
 - [14 December 2026, last — the tower palette is deleted](decision-log/2026-12.md#14-december-2026-last--the-tower-palette-is-deleted)
 - [14 December 2026, the UI pass — a unit's thumbnail is a portrait baked from its own model](decision-log/2026-12.md#14-december-2026-the-ui-pass--a-units-thumbnail-is-a-portrait-baked-from-its-own-model)
 - [15 December 2026, later — the ground decides where a tower stands and what it sees, and a game is played on a map drawn from its seed](decision-log/2026-12.md#15-december-2026-later--the-ground-decides-where-a-tower-stands-and-what-it-sees-and-a-game-is-played-on-a-map-drawn-from-its-seed)
+- [15 December 2026, later still — the client plays a generated board and shows the new ground, sight and selling](decision-log/2026-12.md#15-december-2026-later-still--the-client-plays-a-generated-board-and-shows-the-new-ground-sight-and-selling)

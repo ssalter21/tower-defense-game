@@ -43,6 +43,18 @@
 
     { "id": "tower-review-earlier", "label": "The same sheet stepped back twice with Earlier wave: wave 2 of 4, the towers that stood then and what they did", "state": "lobby-score",
       "lobby": "td-lobby-capture", "players": 3, "wave": 4, "back": 2, "towers": true,
-      "notes": "The look-back: every earlier wave of the run is a button press away, on this sheet and on the one at the end of the run." }
+      "notes": "The look-back: every earlier wave of the run is a button press away, on this sheet and on the one at the end of the run." },
+
+    { "id": "sell-choice", "label": "A generated board (seed 1), wave 1: the wheel on a tower just placed offers Sell with everything it cost back, hovered", "state": "build-sell", "seed": 1, "wave": 1,
+      "notes": "Selling between rounds, chosen by the owner on 15 December 2026 (ADR-0077). The Sell wedge and its words are unattended placeholders (ADR-0078)." },
+
+    { "id": "bonus-range", "label": "A generated board (seed 1): the wheel open on a range hex, its readout saying what the hex gives", "state": "build-bonus", "seed": 1, "wave": 1, "cell": "range", "hover": 0,
+      "notes": "Range and damage hexes, chosen by the owner on 15 December 2026. The ring colours and the line are unattended placeholders (ADR-0078)." },
+
+    { "id": "bonus-damage", "label": "A generated board (seed 1): the wheel open on a damage hex, its readout saying what the hex gives", "state": "build-bonus", "seed": 1, "wave": 1, "cell": "damage", "hover": 0,
+      "notes": "The damage hex's ring and line, beside the range hex's." },
+
+    { "id": "sight-cut", "label": "A generated board (seed 1): a tower's range preview with the road a hill hides left out of it", "state": "build-sight", "seed": 1, "wave": 1,
+      "notes": "Hills block shots (ADR-0077); the preview asks the simulation's own sight rule, so a hidden road hex is not drawn as covered." }
   ]
 }
