@@ -47,6 +47,100 @@ public class RoundReviewTests
     }
 
     [Fact]
+    public void An_aura_that_quickens_a_neighbour_is_credited_and_one_alone_is_not()
+    {
+        UnitTypeTable types = TheMatch.Types();
+        HexMap map = TheMatch.Map();
+        TowerLayout committed = TheMatch.Layout(types);
+        UnitType paladin = types.Types.First(type => type.Label == "paladin");
+        PlacedTower first = committed.Towers[0];
+
+        Assert.Equal(BubblePayload.Cooldown, paladin.Bubble.Payload);
+
+        Match alone = WithPaladin(map, types, committed, paladin, out int lonely, neighbour: null);
+
+        Assert.DoesNotContain(committed.Towers, tower => tower.Hex != first.Hex && tower.Hex.DistanceTo(first.Hex) <= 2);
+        Assert.Equal(0, alone.EffectsByTower[lonely]);
+
+        for (int row = 0; row < map.Height; row++)
+        {
+            for (int column = 0; column < map.Width; column++)
+            {
+                Match beside;
+                int at;
+
+                try
+                {
+                    beside = WithPaladin(map, types, committed, paladin, out at, neighbour: (column, row));
+                }
+                catch (SimulationException)
+                {
+                    continue;
+                }
+                catch (ContentException)
+                {
+                    continue;
+                }
+
+                if (beside.Layout.Towers.Count(tower => tower.Hex.DistanceTo(first.Hex) == 1) == 0)
+                {
+                    continue;
+                }
+
+                Assert.True(beside.EffectsByTower[at] > 0);
+
+                return;
+            }
+        }
+
+        throw new InvalidOperationException("No cell beside the first committed tower takes a tower.");
+    }
+
+    private static Match WithPaladin(
+        HexMap map,
+        UnitTypeTable types,
+        TowerLayout committed,
+        UnitType paladin,
+        out int at,
+        (int Column, int Row)? neighbour)
+    {
+        Board board = Board.Empty;
+        PlacedTower first = committed.Towers[0];
+
+        for (int index = 0; index < committed.Count; index++)
+        {
+            PlacedTower tower = committed.Towers[index];
+
+            board = board.Place(index == 0 ? paladin : tower.Type, tower.Column, tower.Row);
+        }
+
+        if (neighbour is (int column, int row))
+        {
+            if (!board.IsFree(column, row))
+            {
+                throw new SimulationException("taken");
+            }
+
+            board = board.Place(committed.Towers[1].Type, column, row);
+        }
+
+        TowerLayout layout = board.Layout();
+
+        if (neighbour is (int c, int r)
+            && layout.Towers.First(tower => tower.Column == c && tower.Row == r).Hex.DistanceTo(first.Hex) != 1)
+        {
+            throw new SimulationException("not beside");
+        }
+
+        var match = new Match(map, TheRuleset.Committed(), layout, TheMatch.Wave(types), TheMatch.Seed);
+
+        at = Enumerable.Range(0, layout.Count).First(index => layout.Towers[index].Hex == first.Hex);
+        match.Resolve();
+
+        return match;
+    }
+
+    [Fact]
     public void A_match_unadvanced_has_credited_nobody()
     {
         Match match = TheMatch.Fresh();

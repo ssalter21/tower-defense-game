@@ -13,7 +13,8 @@
 #                score sheet for it.
 #
 # `players` counts the capture's own player. The bots are seed-lobby's,
-# five of them, two stages, in td-lobby-capture under the temp directory.
+# five of them, -Waves stages (two unless told), in td-lobby-capture under
+# the temp directory.
 #
 # -batchmode -executeMethod, so the editor must be CLOSED. Never edit a file
 # while a run is going: it forces a synchronous recompile and the run dies with
@@ -21,7 +22,8 @@
 
 param(
     [string]$Unity = "C:\Program Files\Unity\Hub\Editor\6000.5.6f1\Editor\Unity.exe",
-    [string]$Spec
+    [string]$Spec,
+    [int]$Waves = 2
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,7 +34,7 @@ if (-not $Spec) { $Spec = Join-Path $repoRoot 'docs/chrome/lobby/spec.json' }
 
 $lobby = Join-Path ([System.IO.Path]::GetTempPath()) 'td-lobby-capture'
 
-& (Join-Path $PSScriptRoot 'seed-lobby.ps1') -Lobby $lobby -Players 5 -Waves 2 -Fresh
+& (Join-Path $PSScriptRoot 'seed-lobby.ps1') -Lobby $lobby -Players 5 -Waves $Waves -Fresh
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 & (Join-Path $PSScriptRoot 'capture-ui-previews.ps1') -Unity $Unity -Spec $Spec `

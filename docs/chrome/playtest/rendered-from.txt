@@ -22,3 +22,5 @@ picture  replay-resumed.png              59E884B9D85DCA90
 picture  steppers.png                    59E884B9D85DCA90
 picture  tower-card-druid.png            59E884B9D85DCA90
 picture  tower-card-paladin.png          59E884B9D85DCA90
+picture  tower-review-earlier.png        59E884B9D85DCA90
+picture  tower-review.png                59E884B9D85DCA90

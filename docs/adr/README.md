@@ -41,6 +41,7 @@ These were extracted from the source comments when the project moved to a commen
 | [0016](0016-target-references-carry-no-position.md) | A target reference carries no position |
 | [0020](0020-hex-orientation-is-a-view-concern.md) | Hex orientation is a view concern |
 | [0023](0023-view-constants-are-never-simulation-inputs.md) | No constant in the view is a simulation input |
+| [0076](0076-a-rounds-towers-are-scored-after-the-fact.md) | A round's towers are scored after the fact, and the score sheet can look back a wave at a time — **taken on the owner's instruction of 15 December 2026, everything else unattended and awaiting the owner** |
 
 ## Records and identity
 

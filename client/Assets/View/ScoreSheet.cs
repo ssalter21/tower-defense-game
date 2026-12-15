@@ -64,6 +64,10 @@ namespace View
 
         private RunMode _drawnMode;
 
+        private int _drawnRound = -1;
+
+        private bool _drawnOnce;
+
         private bool _shown;
 
         public Label Title { get; private set; }
@@ -75,6 +79,12 @@ namespace View
         public VisualElement Sheet { get; private set; }
 
         public UIDocument Document { get; private set; }
+
+        public TowerReviewSection Towers { get; private set; }
+
+        public Run Reviewing { get; set; }
+
+        public ScrollView Sections => _sections;
 
         public bool IsShown => _shown;
 
@@ -102,6 +112,8 @@ namespace View
 
         public static string Value(int value) => value.ToString("N0", CultureInfo.InvariantCulture);
 
+        public static string Value(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
+
         public void Follow()
         {
             RunMode mode = _loop.Mode;
@@ -120,13 +132,21 @@ namespace View
                 }
             }
 
-            if (!shown || (ReferenceEquals(_drawn, _loop.Score) && _drawnMode == mode && _metrics.Count > 0))
+            Run reviewed = Reviewing ?? _loop.Run;
+
+            if (!shown
+                || (_drawnOnce
+                    && ReferenceEquals(_drawn, _loop.Score)
+                    && _drawnMode == mode
+                    && _drawnRound == reviewed.Round))
             {
                 return;
             }
 
             Redraw(mode, _loop.Score);
         }
+
+        public void Redraw() => Redraw(_loop.Mode, _loop.Score);
 
         private void Update() => Follow();
 
@@ -137,8 +157,12 @@ namespace View
 
         private void Redraw(RunMode mode, LobbyScore score)
         {
+            Run reviewed = Reviewing ?? _loop.Run;
+
             _drawn = score;
             _drawnMode = mode;
+            _drawnRound = reviewed.Round;
+            _drawnOnce = true;
             _metrics.Clear();
             _sections.Clear();
 
@@ -155,6 +179,8 @@ namespace View
                     Subtitle.text = _loop.LobbyEnding + "\n" + _loop.ScoreProblem;
                 }
 
+                AddTowers(reviewed);
+
                 return;
             }
 
@@ -163,10 +189,42 @@ namespace View
                 AddSection(ThisWaveLabel, score.Round);
             }
 
+            AddTowers(reviewed);
             AddSection(over ? WholeRunLabel : SoFarLabel, score.Run);
         }
 
+        private void AddTowers(Run reviewed)
+        {
+            if (reviewed.Round == 0)
+            {
+                return;
+            }
+
+            _sections.Add(SectionHead(TowerReviewSection.SectionLabel));
+            _sections.Add(Towers.Root);
+            Towers.Follow(reviewed);
+        }
+
         private void AddSection(string label, IReadOnlyList<LobbyMetric> metrics)
+        {
+            _sections.Add(SectionHead(label));
+
+            var row = new VisualElement { name = "Row", pickingMode = PickingMode.Ignore };
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.flexWrap = Wrap.Wrap;
+            row.style.justifyContent = Justify.Center;
+            row.style.flexShrink = 0f;
+            _sections.Add(row);
+
+            foreach (LobbyMetric metric in metrics)
+            {
+                VisualElement drawn = MetricCard(metric);
+                row.Add(drawn);
+                _metrics.Add(drawn);
+            }
+        }
+
+        private static VisualElement SectionHead(string label)
         {
             var heading = new VisualElement { name = "SectionHead", pickingMode = PickingMode.Ignore };
             heading.style.flexDirection = FlexDirection.Row;
@@ -185,21 +243,8 @@ namespace View
             words.style.marginRight = ChromeTheme.Space.L;
             heading.Add(words);
             heading.Add(Rule());
-            _sections.Add(heading);
 
-            var row = new VisualElement { name = "Row", pickingMode = PickingMode.Ignore };
-            row.style.flexDirection = FlexDirection.Row;
-            row.style.flexWrap = Wrap.Wrap;
-            row.style.justifyContent = Justify.Center;
-            row.style.flexShrink = 0f;
-            _sections.Add(row);
-
-            foreach (LobbyMetric metric in metrics)
-            {
-                VisualElement drawn = MetricCard(metric);
-                row.Add(drawn);
-                _metrics.Add(drawn);
-            }
+            return heading;
         }
 
         private static VisualElement Rule()
@@ -348,8 +393,10 @@ namespace View
             _sections.style.flexShrink = 1f;
             Sheet.Add(_sections);
 
+            Towers = new TowerReviewSection();
+
             Sheet.Add(Unsigned.Quiet(string.Join(", ", OverTitle, ThisWaveLabel, SoFarLabel, WholeRunLabel,
-                HigherIsBetter, LowerIsBetter, YouMark)));
+                HigherIsBetter, LowerIsBetter, YouMark) + ", " + TowerReviewSection.Words()));
         }
     }
 }

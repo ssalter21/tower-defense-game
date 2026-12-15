@@ -229,6 +229,10 @@ namespace View.Editor
 
             public int withheld;
 
+            public int back;
+
+            public bool towers;
+
             public string notes;
         }
 
@@ -661,6 +665,7 @@ namespace View.Editor
                 case "lobby-score":
                     PlayOneRound(root, loop);
                     loop.GoOn();
+                    ReviewEarlier(loop, shot);
                     return;
 
                 case "build-placed":
@@ -731,6 +736,23 @@ namespace View.Editor
                         "No state called \"" + shot.state + "\". It is build, build-placed, build-hover, "
                         + "build-wheel, build-offer, build-creep-card, build-creep-list, build-celebrate, watch, "
                         + "watch-resume, over, lobby-wait, lobby-watch, lobby-score, menu or settings.");
+            }
+        }
+
+        private static void ReviewEarlier(RunLoop loop, ShotSpec shot)
+        {
+            loop.Sheet.Follow();
+
+            for (int step = 0; step < shot.back; step++)
+            {
+                loop.Sheet.Towers.ShowEarlier();
+            }
+
+            if (shot.towers)
+            {
+                VisualElement towers = loop.Sheet.Towers.Root;
+                towers.RegisterCallback<GeometryChangedEvent>(_ =>
+                    loop.Sheet.Sections.scrollOffset = new Vector2(0f, Mathf.Max(0f, towers.layout.y - ChromeTheme.Size.ButtonHeightLarge)));
             }
         }
 

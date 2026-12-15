@@ -107,6 +107,24 @@
             "wave": 1,
             "png": "replay-resumed.png",
             "notes": "Sam's fifth ask: the two replays keep their own place when flipped between, until the next wave is resolved."
+        },
+        {
+            "id": "tower-review",
+            "label": "The score sheet after wave 4 in a lobby of three: every tower of mine that stood, strongest first, with damage, kills, gold spent and damage per gold, and the creeps that got through",
+            "state": "lobby-score",
+            "candidate": "as-built",
+            "wave": 4,
+            "png": "tower-review.png",
+            "notes": "Sam's ask of 15 December 2026: scoring per round, so the player can adapt to how their towers did. Drawn by tools/capture-lobby.ps1 -Waves 4 -Spec docs/chrome/playtest/spec.json. ADR-0076; every word is a placeholder."
+        },
+        {
+            "id": "tower-review-earlier",
+            "label": "The same sheet stepped back twice with Earlier wave: wave 2 of 4, the towers that stood then and what they did",
+            "state": "lobby-score",
+            "candidate": "as-built",
+            "wave": 4,
+            "png": "tower-review-earlier.png",
+            "notes": "The look-back: every earlier wave of the run is a button press away, on this sheet and on the one at the end of the run."
         }
     ]
 }
