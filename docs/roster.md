@@ -138,6 +138,13 @@ hash.
 row per edge, printed by `./tools/show-ladder.ps1`. It holds **eighteen edges**: two per tower line, so nine
 roots may be placed and every other rung is reached by standing the one below it and upgrading.
 
+**A tower may be sold in a build phase for everything it cost**: its place price, every gold upgrade on it
+and a capstone for each capstone edge it climbed. **Where it may stand and what it reaches are the map's.**
+No tower stands on water, forest or rock. A range hex adds 1000 thousandths of a hex to the range of the
+tower on it, and a damage hex adds 25% to its roll. A tower never shoots past a hex between it and its target
+that stands higher than the tower itself. The cost rule prices none of it
+([ADR-0077](adr/0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md)).
+
 ---
 
 # Towers

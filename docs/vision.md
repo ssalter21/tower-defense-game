@@ -90,6 +90,8 @@ metrics are read off it.
   cost the wave dealt, uncapped. Holding your defense well pays nothing extra.
 - **A creep is bought once and attacks every round after.** The round is charged only what the purchase adds.
   Nothing is sold back and nothing is left at home.
+- **A tower can be sold between rounds for everything it cost**: its place price, every gold upgrade on it,
+  and the capstones it climbed with.
 - **The whole wave is rearranged every round.** A slot's position is its release order; a creep fills at most
   one slot.
 - **Nothing is unlocked.** Every creep is sendable from wave one.
@@ -158,14 +160,20 @@ Creeps get **classes and roles** — tanks, damage, support, swarm, specialists 
 levels deep.
 
 - **A map folds; it never branches.** Exactly one path in to out, and building never alters the route.
-- **No pathfinder and no line of sight, permanently.**
+- **No pathfinder, permanently. A hill blocks a shot**: a tower cannot hit a body when a hex strictly between
+  them on the hex line stands higher than the tower.
 - **Range is a signed difference**, `± 250` milli-hex per level: shooting down a whole block buys half a hex,
   shooting up one costs half a hex. Anything with a radius reads as a sphere, where height only ever costs.
 - **Elevation is a coordinate the map carries, not the tower.**
-- **Maps are generated and rotate** *(designed, not built)*. A map is a **seed, not an asset**; everyone in a
-  cycle plays the same one; candidates are **filtered by sweeping them rather than by taste**. The first map
-  is hand-authored. Cadence and how the `(map, stage)` pool survives a turnover are
+- **Some ground cannot be built on, and some is worth standing on.** No tower stands on water, forest or
+  rock. A range hex lets the tower on it shoot further, and a damage hex lets it hit harder.
+- **A game is played on a map drawn from its seed.** A map is a **seed, not an asset**. Every player of a
+  lobby shares the run's seed and so its map, and the generator holds every candidate to written terrain
+  rules, among them a cap on how much road one buildable hex reaches. The simulation draws it; the client
+  does not yet. Candidates are to be **filtered by sweeping them rather than by taste** as well *(designed,
+  not built)*. Whether maps also rotate, and how the `(map, stage)` pool survives a turnover, are
   [open questions](open-questions.md).
+  [ADR-0077](adr/0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md).
 
 **Until the maze lands the board is a hand-drawn 51-hex corridor one cell wide that folds and climbs two whole
 blocks**, and every number priced against it is provisional by construction. It spends five of the nine levels

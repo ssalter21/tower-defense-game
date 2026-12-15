@@ -30,6 +30,7 @@ These were extracted from the source comments when the project moved to a commen
 | [0062](0062-a-capstone-costs-a-token.md) | A capstone costs a token, and the count is derived rather than stored |
 | [0063](0063-a-price-is-derived-from-the-row-and-its-silences-are-named.md) | A price is derived from the row, and its silences are named |
 | [0075](0075-every-tower-line-has-a-job-before-its-capstone.md) | Every tower line has a job before its capstone, and two creep columns say what a defense may do to a body — **taken on the owner's instruction of 14 December 2026, values unattended and awaiting the owner** |
+| [0077](0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md) | The ground decides where a tower stands and what it sees, a tower sells for what it cost, and a game is played on a map drawn from its seed — **taken on the owner's instruction of 15 December 2026, values unattended and awaiting the owner** |
 
 ## The simulation/view boundary
 
@@ -63,8 +64,8 @@ These were extracted from the source comments when the project moved to a commen
 | [0045](0045-the-ladder-is-a-graph-not-a-list.md) | The ladder is a graph, not a list |
 | [0046](0046-an-absent-ladder-folds-nothing.md) | An absent ladder folds nothing — **the second clause is overturned by #179; the simulation reads the ladder** |
 | [0047](0047-a-bundle-stamps-its-ruleset.md) | A replay bundle stamps its ruleset, and a bundle that names none is retired |
-| [0048](0048-a-board-is-not-a-layout.md) | A board is not a layout, and deriving one is a computation |
-| [0049](0049-a-placement-identity-is-derived.md) | A placement's identity is derived from the stream, and an action names a cell |
+| [0048](0048-a-board-is-not-a-layout.md) | A board is not a layout, and deriving one is a computation — **amended by [0077](0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md): an action is `place`, `upgrade` or `sell`** |
+| [0049](0049-a-placement-identity-is-derived.md) | A placement's identity is derived from the stream, and an action names a cell — **amended by [0077](0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md): a tower may be sold, and a sold id is never issued again** |
 | [0050](0050-a-decision-is-composed-in-a-local-and-proved-before-it-is-written.md) | A decision is composed in a local and proved before it is written — **the verb it was decided about is deleted by #200; the shape stands and is spent at the screen in 0051** |
 | [0051](0051-a-round-is-composed-on-screen-and-arrives-as-a-stored-command.md) | A round is composed on screen, and arrives as a stored command — **amended by #206: the watched round is the Offence and Defence Results Screen, two views of one resolved pairing, opening on the defence** |
 | [0055](0055-a-sweep-a-blast-and-an-aura-are-one-bubble.md) | A sweep, a blast and an aura are one bubble, and n shots are not one |

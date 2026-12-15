@@ -337,7 +337,8 @@ generation and rotation are deferred behind the first hand-authored map.**
 - **The single path** — a map folds but never branches, and the player never alters the route by building, so
   `HexMap`'s load-time trace is the whole of it: one hex wide, asserted, no search in the hot loop. A corridor
   cell may not have three corridor neighbours, so two legs of a fold are never adjacent and a longer path comes
-  from a bigger board rather than a tighter one. **No pathfinder and no line of sight**, both permanently.
+  from a bigger board rather than a tighter one. **No pathfinder**, permanently. A hill does block a shot,
+  since [ADR-0077](adr/0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md).
 - **The record** — elevation is a third coordinate and the **map** carries it; `TowerLayout` does not, because
   a tower stands on a hex and the hex knows its level. A format version and a hash-layout bump for the map,
   while `RecordFormat.TowerBytes` and `GhostRecord` are untouched. Cheap now, expensive later, and the reason
@@ -346,6 +347,9 @@ generation and rotation are deferred behind the first hand-authored map.**
   function, a `simcli` mode to invoke it, the   sweep-scored archive, and the schedule that draws from it, all downstream of one map that is demonstrably
   good to score candidates against. What the survey found is in
   [open questions](research/design-surveys-digest.md).
+  The first two now exist: `MapGenerator` draws a map from a seed under `content/terrain.txt`, and
+  `simcli map` prints it ([ADR-0077](adr/0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md)).
+  The archive and the schedule do not, and nothing sweeps a candidate.
 - **Smoothing** — shipped as the skin: one mesh over the grid, a flat top per cell and a planar slope between
   levels, met to the road pieces at their own edges, each level's ground a shade of the grass's green.
   Chosen over a piece per neighbour case under the legibility veto from [seam 8](#8--the-presentation), over

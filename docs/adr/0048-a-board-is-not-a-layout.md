@@ -16,6 +16,11 @@ in a ticket and in C#.
 | **an action** | One row of the command stream that changes the board: `place` or `upgrade`. Not a placement — an action is the instruction, a placement is what it creates or changes | `BuildAction`, `ActionKind` |
 | **the payer** | The one walk that spends a round's gold: the take, then the actions in the order they were written, then the wave's slots | `BuildPhase.Resolve` |
 
+> **Amended 15 December 2026 by [ADR-0077](0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md).** An action is now `place`, `upgrade` or `sell`, stored
+> as `ActionKind.Sell = 2`. A `sell` names a cell and the type it expects there, takes the placement off the
+> board and refunds everything it cost, so the payer's walk can give gold back as well as spend it. The board
+> is still what a defensive action changes, and the layout is still derived from it.
+
 **A placement is not a tower** and **an action is not a placement** are the two the code will try hardest to
 collapse, because `PlacedTower` already exists and reads like both.
 

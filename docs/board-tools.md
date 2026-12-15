@@ -15,6 +15,21 @@ baking it unchanged is asserted to be byte-for-byte identical — `BoardDraftTes
 the board by a space would invalidate `defense.txt`, `match.replay`, the landmark table and the cell coordinates
 in seventeen `sim.tests` files for no visible reason. The bake names that chain and runs none of it.
 
+## The map's characters, and a map drawn from a seed
+
+**The terrain block has nine characters.** Beside `.` ground, `#` road, `S` the entrance and `E` the exit, a
+map may mark `~` water, `T` forest and `^` rock, which no tower may stand on, and `R` a range hex and `D` a
+damage hex, which a tower may ([ADR-0077](adr/0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md)). The level block is unchanged. `content/map.txt`
+uses none of the five and is unchanged. Edit Map does not paint them yet: `BoardDraft.Mark` writes only the
+first four, so a map holding one is written by hand or by the generator.
+
+**A map can be drawn from a seed rather than painted.** `simcli map --seed N --content content` prints the
+map a run with that seed is played on, in `map.txt`'s own format, so it can be saved, drawn with `draw-map`
+or read. It is generated under the rules of `content/terrain.txt`. The run verbs take `--generated-map`,
+with `--terrain <file>` or the content directory's `terrain.txt`, to play on that board in place of
+`map.txt`. The canned field opens behind no wall there, because `defense.txt` is drawn on `map.txt`.
+`lobby-score`, which plays no seed of its own, refuses it.
+
 ## Scenery — the whole KayKit collection is imported, and a model is addressed by name
 
 `client/Assets/Art/Kaykit/` holds all 4,247 models of the 21 packs that ship an `fbx(unity)` export.
