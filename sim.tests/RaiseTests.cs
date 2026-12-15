@@ -294,18 +294,18 @@ public class RaiseTests
 
         match.Resolve();
 
-        Assert.Equal(3, match.LeakedByOrder.Single());
-        Assert.Equal(24, match.LeakedRaisedByOrder.Single());
-        Assert.Equal(27, match.Leaked);
+        Assert.Equal(4, match.LeakedByOrder.Single());
+        Assert.Equal(32, match.LeakedRaisedByOrder.Single());
+        Assert.Equal(36, match.Leaked);
 
         // Five Necromancers, because one alone no longer reaches the exit since
-        // its shield aura came off on 14 December 2026. The twenty-four Minions
-        // that leak are 240 gold of health a defense has to spend that nobody
+        // its shield aura came off on 14 December 2026. The thirty-two Minions
+        // that leak are 320 gold of health a defense has to spend that nobody
         // paid to send. That gap is the finding and is not closed here.
         CostTable costs = CostTable.From(TheRuleset.Committed(), types);
 
         Assert.Equal(
-            (3 * costs.PriceOf(Purchase.Unit(Necromancer))) + (24 * costs.PriceOf(Purchase.Unit(Minion))),
+            (4 * costs.PriceOf(Purchase.Unit(Necromancer))) + (32 * costs.PriceOf(Purchase.Unit(Minion))),
             costs.PriceOf(Purchase.Unit(Necromancer), match.LeakedByOrder.Single())
             + costs.PriceOf(Purchase.Unit(Minion), match.LeakedRaisedByOrder.Single()));
     }

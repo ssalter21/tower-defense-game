@@ -580,7 +580,7 @@ public class RunTests
         //
         // OBSERVED: leave the spend out of the fold -- drop the Purse.Holding
         // line below, which is the shape this test had while the run it folded
-        // over bought nothing. It goes red by the 8750 gold of creeps it spent,
+        // over bought nothing. It goes red by the 8830 gold of creeps it spent,
         // and the interest a bank that never paid for them would have
         // compounded on top.
         Run run = TheRun.Wealthy(2000);
@@ -615,8 +615,8 @@ public class RunTests
 
         // And all three are money rather than columns of zeroes: the run bought
         // waves, attacking paid its sender, and turning up paid on top.
-        Assert.Equal(8750, spent);
-        Assert.Equal(9096, bonus);
+        Assert.Equal(8830, spent);
+        Assert.Equal(9210, bonus);
         Assert.Equal(10, rounds.Count(round => round.Payment.Bonus > 0));
         Assert.Equal(1680, rules.IncomeBasePerWave * run.Round);
     }

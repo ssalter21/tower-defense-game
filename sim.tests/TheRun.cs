@@ -83,10 +83,10 @@ public static class TheRun
     /// </remarks>
     public static IReadOnlyList<RoundOutcome> TheCommittedRun => new[]
     {
-        new RoundOutcome(34, 239, 0),
-        new RoundOutcome(127, 229, 0),
-        new RoundOutcome(292, 197, 0),
-        new RoundOutcome(373, 217, 0),
+        new RoundOutcome(36, 239, 0),
+        new RoundOutcome(129, 229, 0),
+        new RoundOutcome(302, 205, 0),
+        new RoundOutcome(398, 216, 0),
     };
 
     /// <summary>
@@ -100,16 +100,16 @@ public static class TheRun
     /// </remarks>
     public static IReadOnlyList<RoundOutcome> TheCommittedRunWithoutDeath => new[]
     {
-        new RoundOutcome(34, 239, 0),
-        new RoundOutcome(127, 229, 0),
-        new RoundOutcome(292, 197, 0),
-        new RoundOutcome(373, 217, 0),
-        new RoundOutcome(575, 97, 0),
-        new RoundOutcome(756, 45, 0),
-        new RoundOutcome(1172, 31, 0),
-        new RoundOutcome(1668, 45, 0),
-        new RoundOutcome(2244, 38, 0),
-        new RoundOutcome(2955, 36, 0),
+        new RoundOutcome(36, 239, 0),
+        new RoundOutcome(129, 229, 0),
+        new RoundOutcome(302, 205, 0),
+        new RoundOutcome(398, 216, 0),
+        new RoundOutcome(602, 155, 0),
+        new RoundOutcome(810, 51, 0),
+        new RoundOutcome(1204, 51, 0),
+        new RoundOutcome(1712, 55, 0),
+        new RoundOutcome(2294, 46, 0),
+        new RoundOutcome(3007, 44, 0),
     };
 
     /// <summary>What that run had left of the pool when it stopped: none of it.</summary>

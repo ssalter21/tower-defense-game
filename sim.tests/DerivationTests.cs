@@ -344,6 +344,7 @@ public class DerivationTests
         // than quietly recomputed. Repeating the observation on this build gives
         // a different pair and the same answer.
         (14u, 0xDB1DD323BF7FC763UL),
+        (15u, 0x7AF27D7112DBB725UL),
     };
 
     /// <summary>
@@ -1055,7 +1056,7 @@ public class DerivationTests
         WaveScript wave = WaveScript.Parse("fingerprint wave", FingerprintWave, types);
 
         var match = new Match(map, TheRuleset.Committed(), layout, wave, FingerprintSeed);
-        Hash64 fingerprint = Hash64.Start("rule-fingerprint/11").Add(unchecked((long)match.StateHash.Value));
+        Hash64 fingerprint = Hash64.Start("rule-fingerprint/12").Add(unchecked((long)match.StateHash.Value));
 
         for (int tick = 0; tick < FingerprintTicks && !match.IsFinished; tick++)
         {
@@ -1070,9 +1071,52 @@ public class DerivationTests
             .Add(result.FinalTick)
             .Add(unchecked((long)result.RollingStateHash.Value));
 
-        return PaidForKillingIntoFingerprint(
-            ShapedIntoFingerprint(
-                FoughtIntoFingerprint(PaidIntoFingerprint(ComposedIntoFingerprint(fingerprint)))));
+        return SightedIntoFingerprint(
+            PaidForKillingIntoFingerprint(
+                ShapedIntoFingerprint(
+                    FoughtIntoFingerprint(PaidIntoFingerprint(ComposedIntoFingerprint(fingerprint))))));
+    }
+
+    private const string FingerprintSightMap = """
+        S####E
+        ......
+        ......
+
+        aaaaaa
+        aaecaa
+        aaaaaa
+        """;
+
+    private const string FingerprintSightDefense = """
+        tower  3  1  2
+        tower  4  2  2
+        tower  5  4  2
+        """;
+
+    private static Hash64 SightedIntoFingerprint(Hash64 fingerprint)
+    {
+        UnitTypeTable types = UnitTypeTable.Parse("fingerprint shot units", FingerprintShotUnits);
+        HexMap map = HexMap.Parse("fingerprint sight map", FingerprintSightMap);
+
+        var match = new Match(
+            map,
+            TheRuleset.Committed(),
+            TowerLayout.Parse("fingerprint sight defense", FingerprintSightDefense, types),
+            WaveScript.Parse("fingerprint shot wave", FingerprintShotWave, types),
+            FingerprintSeed);
+
+        for (int tick = 0; tick < FingerprintTicks && !match.IsFinished; tick++)
+        {
+            match.Advance(1);
+            fingerprint = fingerprint.Add(unchecked((long)match.StateHash.Value));
+        }
+
+        MatchResult result = match.Result();
+
+        return fingerprint
+            .Add(result.Leaked, result.Total)
+            .Add(result.FinalTick)
+            .Add(unchecked((long)result.RollingStateHash.Value));
     }
 
     /// <summary>

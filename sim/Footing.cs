@@ -152,13 +152,14 @@ namespace Sim
                 "which cannot reach any part of the route: its range is "
                 + range.ToString(CultureInfo.InvariantCulture)
                 + " thousandths of a hex, and no corridor cell is that close once the climb to it "
-                + "is counted. A tower that can never fire is what a mistyped coordinate looks "
+                + "is counted and the hills that hide it are. A tower that can never fire is what a mistyped coordinate looks "
                 + "like, and it would otherwise present as a balance problem.");
         }
 
         /// <summary>
         /// Whether a tower standing on one cell of a map can shoot another.
-        /// This is the range test, and there is one of it.
+        /// This is the range test, and there is one of it: in range by
+        /// <see cref="Reach.Shoots"/>, and seen by <see cref="Sight.Clear"/>.
         /// </summary>
         /// <remarks>
         /// <para>
@@ -169,14 +170,15 @@ namespace Sim
         /// walk above uses it to answer whether there are any.
         /// </para>
         /// <para>
-        /// The arithmetic is <see cref="Reach.Shoots"/> -- whole-hex integer
-        /// arithmetic on cube coordinates with a signed level term, so no
-        /// division and no rounding rule is involved, and the answer cannot
+        /// The range arithmetic is <see cref="Reach.Shoots"/> -- whole-hex
+        /// integer arithmetic on cube coordinates with a signed level term, so
+        /// no division and no rounding rule is involved, and the answer cannot
         /// depend on how anything is drawn.
         /// </para>
         /// </remarks>
         internal static bool Reaches(HexMap map, Hex from, int rangeMilliHex, Hex cell) =>
-            Reach.Shoots(from, map.LevelAt(from), rangeMilliHex, cell, map.LevelAt(cell));
+            Reach.Shoots(from, map.LevelAt(from), rangeMilliHex, cell, map.LevelAt(cell))
+            && Sight.Clear(map, from, cell);
 
         public static int RangeOf(HexMap map, Ruleset rules, UnitType type, int column, int row)
         {

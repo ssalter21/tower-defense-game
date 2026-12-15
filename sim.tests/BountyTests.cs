@@ -314,7 +314,8 @@ public class BountyTests
         // End to end, through a run: an opponent who sends Grave Robbers, a
         // round that builds a wall to meet them, and a purse that closes on what
         // the wall killed. The first round stands nothing, so it is paid
-        // nothing; the rounds after it stand a wall and are paid.
+        // nothing; the rounds after it put a wall up, and once the whole wall
+        // stands it is paid.
         //
         // OBSERVED: fold the Attacking side's bounty rather than the Defending
         // side's in Run.Play. The first round goes red -- a round with an empty
@@ -329,7 +330,7 @@ public class BountyTests
 
         RoundReport paid = first;
 
-        for (int round = 0; round < 5; round++)
+        for (int round = 0; round < 6; round++)
         {
             paid = run.Advance(TheBuild.Fortifying(run));
         }

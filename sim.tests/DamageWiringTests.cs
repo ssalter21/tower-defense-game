@@ -21,7 +21,7 @@ namespace Sim.Tests;
 public class DamageWiringTests
 {
     /// <summary>One bolt, which is a pierce hitscan tower, on the first tower cell.</summary>
-    private const string OneBolt = "tower 3 6 2";
+    private const string OneBolt = "tower 3 4 3";
 
     /// <summary>One mortar, which is the impact tower wave nine's anchor is answered by.</summary>
     private const string OneMortar = "tower 4 7 9";

@@ -1460,7 +1460,7 @@ namespace Sim
                     // and an aura is not one -- so the only thing a sink would
                     // hear from in there is a landing that cannot happen.
                     _credited = index;
-                    Spread(type, _layout.Towers[index].Hex, roll: 0, events: null);
+                    Spread(type, _layout.Towers[index].Hex, centredOnTower: true, roll: 0, events: null);
                     _credited = NoTower;
                 }
             }
@@ -1487,7 +1487,7 @@ namespace Sim
 
                 creep.PulseIn = creep.Type.Bubble.PeriodTicks - 1;
                 events?.AuraPulsed(creep.Id, creep.Type.Bubble.RadiusMilliHex, creep.Type.Bubble.Payload);
-                Spread(creep.Type, CellUnder(creep.Distance), roll: 0, events: null);
+                Spread(creep.Type, CellUnder(creep.Distance), centredOnTower: false, roll: 0, events: null);
             }
         }
 
@@ -1880,7 +1880,7 @@ namespace Sim
                 return;
             }
 
-            Spread(type, CentreOf(bubble, origin, target), roll, events);
+            Spread(type, CentreOf(bubble, origin, target), bubble.Origin == BubbleOrigin.Self, roll, events);
         }
 
         /// <summary>
@@ -1931,7 +1931,7 @@ namespace Sim
         /// </para>
         /// </remarks>
         /// <param name="roll">What the dice gave the shot that fired it, and nothing to a pulse.</param>
-        private void Spread(UnitType emitter, Hex centre, int roll, IMatchEvents? events)
+        private void Spread(UnitType emitter, Hex centre, bool centredOnTower, int roll, IMatchEvents? events)
         {
             Bubble bubble = emitter.Bubble;
             bool spreadsTheRoll = bubble.Payload == BubblePayload.Damage;
@@ -1979,6 +1979,11 @@ namespace Sim
                 Hex cell = CellUnder(_creeps[creep].Distance);
 
                 if (!Reach.Encloses(centre, level, radius, cell, Map.LevelAt(cell)))
+                {
+                    continue;
+                }
+
+                if (centredOnTower && !Sight.Clear(Map, centre, cell))
                 {
                     continue;
                 }

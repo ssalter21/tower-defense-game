@@ -218,7 +218,7 @@ public class DefenseTests
     }
 
     [Fact]
-    public void Every_tower_shares_a_stretch_of_corridor_with_another()
+    public void Every_tower_but_the_first_two_shares_a_stretch_of_corridor_with_another()
     {
         // The overlap is the point. A defense whose towers each had the corridor
         // to themselves would never put two of them on one creep on one tick, so
@@ -240,7 +240,9 @@ public class DefenseTests
                 }
             }
 
-            Assert.True(shares, $"Tower {tower + 1} has its stretch of corridor entirely to itself.");
+            Assert.True(shares == (tower > 1), shares
+                ? $"Tower {tower + 1} shares a stretch of corridor, which the hills had taken from towers 1 and 2."
+                : $"Tower {tower + 1} has its stretch of corridor entirely to itself.");
         }
     }
 

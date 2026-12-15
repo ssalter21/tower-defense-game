@@ -327,7 +327,7 @@ public class BuildPolicyTests
         Assert.Equal(Engineer, built[0]);
         Assert.DoesNotContain(Ranger, built);
 
-        // Seven different roots get built, so the ranger's absence is the two
+        // Eight different roots get built, so the ranger's absence is the two
         // rules above and not a player that only ever buys one thing. Every one
         // of them is a root: nothing an edge points at is ever reached.
         //
@@ -338,9 +338,10 @@ public class BuildPolicyTests
         // never left open. Two more names on this list is the board moving and
         // not the rule -- the rule is unchanged, and the ranger is still absent
         // from it for the reason above. The soldier left it on 14 December 2026,
-        // when the paladin's price fell to 25 and it became the cheapest root.
+        // when the paladin's price fell to 25 and it became the cheapest root,
+        // and came back last when hills began to block shots.
         Assert.Equal(
-            new[] { Engineer, Druid, Paladin, Cleric, Rogue, Archer, Barbarian },
+            new[] { Engineer, Druid, Paladin, Cleric, Rogue, Archer, Barbarian, Soldier },
             built);
 
         UpgradeLadder ladder = TheMatch.Ladder(types);

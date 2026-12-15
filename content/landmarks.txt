@@ -15,11 +15,11 @@
 #
 # The run this came from:
 #
-#   replay bundle format 2, simulation version 14, content 451C670EB561FD43
+#   replay bundle format 2, simulation version 15, content 451C670EB561FD43
 #   seed       20260801
-#   defense    9D678056023E7773, read at defense record format 1
-#   wave       8B52FD16B393D1A4
-#   result     8 of 40 leaked, tick 5439 (181 seconds at 30 ticks a second), state 15B8B69BA91E40B8
+#   defense    C079AA7D28590A56, read at defense record format 1
+#   wave       74843EBFC1101FCD
+#   result     5 of 40 leaked, tick 5531 (184 seconds at 30 ticks a second), state 27E6793193BE9C04
 #
 #         landmark                 tick    who  other
 #
@@ -27,7 +27,7 @@
 # who   : the entity it happened to -- a creep, or a projectile
 # other : the other entity involved, or zero where there is only one
 
-landmark  first-overtake           1096     22     17
-landmark  projectile-orphaned       890     28      0
-landmark  first-leak               1778     27      0
-landmark  last-creep-dies          5403    109      0
+landmark  first-overtake           1096     18     16
+landmark  projectile-orphaned       824     21      0
+landmark  first-leak               1868     28      0
+landmark  last-creep-dies          5495    102      0
