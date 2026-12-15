@@ -283,6 +283,16 @@ namespace Sim
 
         private int _nextEntityId;
 
+        private const int NoTower = -1;
+
+        private long[] _damageByTower = new long[0];
+
+        private int[] _killsByTower = new int[0];
+
+        private int[] _effectsByTower = new int[0];
+
+        private int _credited = NoTower;
+
         private int _spawnOrdinal;
 
         private int _releasedTotal;
@@ -463,6 +473,9 @@ namespace Sim
             _towersPulse = towersPulse;
 
             _towerTargets = new int[layout.Count * _targetsPerTower];
+            _damageByTower = new long[layout.Count];
+            _killsByTower = new int[layout.Count];
+            _effectsByTower = new int[layout.Count];
 
             for (int index = 0; index < layout.Count; index++)
             {
@@ -815,6 +828,12 @@ namespace Sim
 
         /// <summary>How many creeps have been killed so far.</summary>
         public int Killed => _killed;
+
+        public IReadOnlyList<long> DamageByTower => _damageByTower;
+
+        public IReadOnlyList<int> KillsByTower => _killsByTower;
+
+        public IReadOnlyList<int> EffectsByTower => _effectsByTower;
 
         /// <summary>
         /// What those kills have paid, in gold. Income earned inside a match,
@@ -1430,7 +1449,9 @@ namespace Sim
                     // has no roll to spread -- the draw belongs to an attack
                     // and an aura is not one -- so the only thing a sink would
                     // hear from in there is a landing that cannot happen.
+                    _credited = index;
                     Spread(type, _layout.Towers[index].Hex, roll: 0, events: null);
+                    _credited = NoTower;
                 }
             }
 
@@ -1514,6 +1535,7 @@ namespace Sim
                     // than looked up a second time: an arriving projectile has a
                     // live target by construction, because one without is
                     // orphaned three lines up.
+                    _credited = projectile.EmitterId - 1;
                     Land(
                         projectile.Type,
                         projectile.Origin,
@@ -1521,6 +1543,7 @@ namespace Sim
                         target,
                         projectile.Damage,
                         events);
+                    _credited = NoTower;
                     projectile.Gone = true;
                 }
             }
@@ -1724,6 +1747,7 @@ namespace Sim
                     // No snapshot entity of any kind: a hitscan shot exists as an
                     // event and as whatever the view draws and forgets, and
                     // nothing else.
+                    _credited = tower;
                     Land(
                         type,
                         _layout.Towers[tower].Hex,
@@ -1731,6 +1755,7 @@ namespace Sim
                         FindWalkingCreep(TargetRef.Creep(targetId)),
                         damage,
                         events);
+                    _credited = NoTower;
                     break;
 
                 case Delivery.Projectile:
@@ -1922,6 +1947,11 @@ namespace Sim
                     if (Reach.Encloses(centre, level, radius, hex, Map.LevelAt(hex)))
                     {
                         _towers[tower].Effects.Land(bubble, Tick, _layout.Towers[tower].Type.MaxHp);
+
+                        if (_credited != NoTower && _credited != tower)
+                        {
+                            _effectsByTower[_credited]++;
+                        }
                     }
                 }
 
@@ -1972,6 +2002,11 @@ namespace Sim
             }
 
             bool speedMoved = body.Effects.Land(bubble, Tick, body.Type.MaxHp);
+
+            if (_credited != NoTower)
+            {
+                _effectsByTower[_credited]++;
+            }
 
             if (speedMoved)
             {
@@ -2140,6 +2175,12 @@ namespace Sim
             int amount = Resolved(shooter, past, ref target);
 
             events?.CreepDamaged(target.Id, amount);
+
+            if (_credited != NoTower && amount > 0)
+            {
+                _damageByTower[_credited] += amount < target.Hp ? amount : target.Hp;
+            }
+
             target.Hp -= amount;
 
             if (target.Hp > 0)
@@ -2151,6 +2192,11 @@ namespace Sim
             target.Phase = CreepPhase.Dying;
             target.TicksInState = 0;
             _killed++;
+
+            if (_credited != NoTower)
+            {
+                _killsByTower[_credited]++;
+            }
             events?.CreepDied(target.Id);
 
             // The row standing here at the moment of the kill, which is not

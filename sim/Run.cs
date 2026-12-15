@@ -587,7 +587,7 @@ namespace Sim
             RequireUnfinished();
 
             (RoundOutcome outcome, WavePayment payment, FieldDraw field) = Play(
-                orders, build.Purse, build.CapstoneTokensSpent, build.Board, lobby: null);
+                orders, build.Purse, build.CapstoneTokensSpent, build.Board, SpentAfter(phase), lobby: null);
 
             return new RoundReport(outcome, build, payment, field);
         }
@@ -729,6 +729,7 @@ namespace Sim
             Purse purse,
             int tokensSpent,
             Board board,
+            (int[] Gold, int[] Capstones) spent,
             LobbyField? lobby)
         {
             (RoundOutcome outcome, FieldDraw drawn) = lobby is null ? Resolved(orders) : LobbyResolved(orders, lobby);
@@ -740,7 +741,7 @@ namespace Sim
             // a bounty comes out of nowhere rather than out of the sender.
             WavePayment payment = purse.CloseWave(Rules, outcome.LeakCostDealt, outcome.BountyEarned);
 
-            Commit(orders, outcome, payment.Purse, tokensSpent, board, FoldedWith(outcome), lobby);
+            Commit(orders, outcome, payment.Purse, tokensSpent, board, spent, FoldedWith(outcome), lobby);
 
             return (outcome, payment, drawn);
         }
@@ -797,12 +798,16 @@ namespace Sim
             Purse purse,
             int tokensSpent,
             Board board,
+            (int[] Gold, int[] Capstones) spent,
             RunOutcome folded,
             LobbyField? lobby)
         {
             _rounds.Add(outcome);
             _sent.Add(orders);
             _lobbies.Add(lobby);
+            _boards.Add(board);
+            _spentByPlacement.Add(spent.Gold);
+            _capstonesByPlacement.Add(spent.Capstones);
             Purse = purse;
             _capstoneTokensSpent += tokensSpent;
             Board = board;

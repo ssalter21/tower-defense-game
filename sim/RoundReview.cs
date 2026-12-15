@@ -1,0 +1,99 @@
+using System.Collections.Generic;
+
+namespace Sim
+{
+    public sealed class TowerTally
+    {
+        internal TowerTally(
+            int placement,
+            UnitType type,
+            int column,
+            int row,
+            int goldSpent,
+            int capstonesSpent,
+            long damage,
+            int kills,
+            int effects)
+        {
+            Placement = placement;
+            Type = type;
+            Column = column;
+            Row = row;
+            GoldSpent = goldSpent;
+            CapstonesSpent = capstonesSpent;
+            Damage = damage;
+            Kills = kills;
+            Effects = effects;
+        }
+
+        public int Placement { get; }
+
+        public UnitType Type { get; }
+
+        public int Column { get; }
+
+        public int Row { get; }
+
+        public int GoldSpent { get; }
+
+        public int CapstonesSpent { get; }
+
+        public long Damage { get; }
+
+        public int Kills { get; }
+
+        public int Effects { get; }
+
+        public BubblePayload EffectPayload =>
+            Type.Bubble.Payload == BubblePayload.Damage ? BubblePayload.None : Type.Bubble.Payload;
+    }
+
+    public sealed class RoundReview
+    {
+        private readonly TowerTally[] _towers;
+
+        internal RoundReview(int round, int waves, int leaked, int killed, TowerTally[] towers)
+        {
+            Round = round;
+            Waves = waves;
+            Leaked = leaked;
+            Killed = killed;
+            _towers = towers;
+        }
+
+        public static RoundReview Of(Run run, int round)
+        {
+            if (run is null)
+            {
+                throw new System.ArgumentNullException(nameof(run));
+            }
+
+            return run.ReviewAt(round);
+        }
+
+        public int Round { get; }
+
+        public int Waves { get; }
+
+        public int Leaked { get; }
+
+        public int Killed { get; }
+
+        public IReadOnlyList<TowerTally> Towers => _towers;
+
+        public long Damage
+        {
+            get
+            {
+                long total = 0;
+
+                for (int index = 0; index < _towers.Length; index++)
+                {
+                    total += _towers[index].Damage;
+                }
+
+                return total;
+            }
+        }
+    }
+}
