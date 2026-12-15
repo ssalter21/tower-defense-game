@@ -885,7 +885,7 @@ public class DerivationTests
     public void No_single_hex_of_the_committed_map_can_be_changed_without_something_noticing()
     {
         // The exhaustive form. Every cell of the committed grid, changed to each
-        // of the other three kinds, and every one of them either refused by the
+        // of the other kinds, and every one of them either refused by the
         // corridor assertion or landing on a different map hash. Nothing is
         // allowed to load quietly with the hash it had.
         HexMap committed = HexMap.Parse(File.ReadAllText(RepoLayout.MapFile));
@@ -897,7 +897,7 @@ public class DerivationTests
 
         for (int index = 0; index < cells.Length; index++)
         {
-            for (byte kind = 0; kind <= (byte)MapCell.Exit; kind++)
+            for (byte kind = 0; kind <= (byte)MapCell.Rock; kind++)
             {
                 if (cells[index] == kind)
                 {
@@ -921,7 +921,7 @@ public class DerivationTests
             }
         }
 
-        Assert.Equal(cells.Length * 3, refused + rehashed);
+        Assert.Equal(cells.Length * (byte)MapCell.Rock, refused + rehashed);
         Assert.True(refused > 0, "The corridor assertion caught none of them, which cannot be right.");
     }
 

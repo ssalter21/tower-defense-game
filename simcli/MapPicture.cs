@@ -96,6 +96,12 @@ internal static class MapPicture
 
     private const string ExitEdge = "#b4343f";
 
+    private const string WaterFill = "#8fbcd8";
+
+    private const string ForestFill = "#7f9d62";
+
+    private const string RockFill = "#a39d92";
+
     /// <summary>The whole picture, as the bytes of an <c>.svg</c> file.</summary>
     public static string ToSvg(HexMap map)
     {
@@ -231,11 +237,11 @@ internal static class MapPicture
         double y = CentreY(row);
 
         svg.Append("<polygon points=\"").Append(Corners(x, y)).Append("\" fill=\"")
-            .Append(cell == MapCell.Ground ? GroundByTier[level] : RouteByTier[level])
+            .Append(FillOf(cell, level))
             .Append("\" stroke=\"")
             .Append(EdgeOf(cell))
             .Append("\" stroke-width=\"")
-            .Append(cell == MapCell.Ground ? "1.5" : "2.5")
+            .Append(MapCells.IsCorridor(cell) ? "2.5" : "1.5")
             .Append("\"/>\n");
 
         // The ends carry their own letter, because which way a wave walks is
@@ -298,6 +304,15 @@ internal static class MapPicture
     }
 
     private static string TierLetter(int level) => ((char)(FirstTier + level)).ToString();
+
+    private static string FillOf(MapCell cell, int level) => cell switch
+    {
+        MapCell.Water => WaterFill,
+        MapCell.Forest => ForestFill,
+        MapCell.Rock => RockFill,
+        _ when MapCells.IsCorridor(cell) => RouteByTier[level],
+        _ => GroundByTier[level],
+    };
 
     private static string EdgeOf(MapCell cell)
     {

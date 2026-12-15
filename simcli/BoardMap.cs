@@ -50,7 +50,7 @@ namespace Sim.Cli;
 internal static class BoardMap
 {
     /// <summary>
-    /// The four characters <c>content/map.txt</c> writes its cells with.
+    /// The characters <c>content/map.txt</c> writes its cells with.
     /// <see cref="HexMap"/> keeps its own copies of these private, so this is a
     /// second statement of one alphabet; what holds the two together is
     /// <c>BoardMapTests</c> comparing the rows of the drawing against the rows
@@ -63,6 +63,12 @@ internal static class BoardMap
     private const char SpawnCharacter = 'S';
 
     private const char ExitCharacter = 'E';
+
+    private const char WaterCharacter = '~';
+
+    private const char ForestCharacter = 'T';
+
+    private const char RockCharacter = '^';
 
     /// <summary>
     /// How wide one hex is: its character, and the two spaces separating it from
@@ -284,6 +290,9 @@ internal static class BoardMap
         MapCell.Route => RouteCharacter,
         MapCell.Spawn => SpawnCharacter,
         MapCell.Exit => ExitCharacter,
+        MapCell.Water => WaterCharacter,
+        MapCell.Forest => ForestCharacter,
+        MapCell.Rock => RockCharacter,
         _ => GroundCharacter,
     };
 }

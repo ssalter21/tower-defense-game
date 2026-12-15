@@ -56,7 +56,7 @@ namespace Sim
 
         /// <summary>
         /// Whether anything could stand here at all: on the grid, and on ground
-        /// rather than corridor. False is a position that could not have
+        /// rather than corridor, water, forest or rock. False is a position that could not have
         /// happened, and every caller refuses it.
         /// </summary>
         public bool Possible { get; }
@@ -108,7 +108,19 @@ namespace Sim
                     + " map.");
             }
 
-            if (map.CellAt(column, row) != MapCell.Ground)
+            MapCell cell = map.CellAt(column, row);
+
+            if (!MapCells.IsCorridor(cell) && !MapCells.IsBuildable(cell))
+            {
+                return new Footing(
+                    false,
+                    false,
+                    "which is a "
+                    + UnbuildableName(cell)
+                    + " hex. Water, forest and rock are ground the map says no tower can stand on.");
+            }
+
+            if (!MapCells.IsBuildable(cell))
             {
                 return new Footing(
                     false,
@@ -159,6 +171,14 @@ namespace Sim
         /// </remarks>
         internal static bool Reaches(HexMap map, Hex from, int rangeMilliHex, Hex cell) =>
             Reach.Shoots(from, map.LevelAt(from), rangeMilliHex, cell, map.LevelAt(cell));
+
+        private static string UnbuildableName(MapCell cell) => cell switch
+        {
+            MapCell.Water => "water",
+            MapCell.Forest => "forest",
+            MapCell.Rock => "rock",
+            _ => "unbuildable",
+        };
 
         public override string ToString() => Sound ? "stands and reaches the route" : Fault;
     }
