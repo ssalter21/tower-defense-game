@@ -29,7 +29,7 @@ namespace Sim
     /// </para>
     /// <para>
     /// <b>An action row has fixed arity instead:</b> <c>place wave type-id
-    /// column row</c>, and <c>upgrade</c> the same, five fields either way. The
+    /// column row</c>, and <c>upgrade</c> and <c>sell</c> the same, five fields every way. The
     /// cell is the column and row <c>content/map.txt</c> is written in, so an
     /// action can be composed by counting characters in the map.
     /// </para>
@@ -59,7 +59,7 @@ namespace Sim
     {
         /// <summary>
         /// The word a row that decides a whole build phase opens with, as
-        /// against the two that act on the board.
+        /// against the three that act on the board.
         /// </summary>
         /// <remarks>
         /// <para>
@@ -82,6 +82,8 @@ namespace Sim
         private const string PlaceWord = "place";
 
         private const string UpgradeWord = "upgrade";
+
+        private const string SellWord = "sell";
 
         /// <summary>Fields before the slots: the keyword and the wave.</summary>
         private const int FixedFields = 2;
@@ -109,10 +111,10 @@ namespace Sim
         /// list is the <see cref="ActionKind"/>, so a kind added to the enum
         /// without a word here is a kind no file can name.
         /// </summary>
-        private static readonly string[] ActionWords = { PlaceWord, UpgradeWord };
+        private static readonly string[] ActionWords = { PlaceWord, UpgradeWord, SellWord };
 
-        /// <summary>The words a row here may open with: the build phase, and the two actions.</summary>
-        private static readonly string[] RowWords = { DecisionWord, PlaceWord, UpgradeWord };
+        /// <summary>The words a row here may open with: the build phase, and the three actions.</summary>
+        private static readonly string[] RowWords = { DecisionWord, PlaceWord, UpgradeWord, SellWord };
 
         /// <summary>
         /// The word a row spells this defensive action with.

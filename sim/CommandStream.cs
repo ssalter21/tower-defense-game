@@ -425,6 +425,10 @@ namespace Sim
                     read = ReadVersion3(cursor, header);
                     break;
 
+                case 4:
+                    read = ReadVersion4(cursor, header);
+                    break;
+
                 default:
                     throw cursor.Fault(
                         "is command stream format version "
@@ -744,7 +748,7 @@ namespace Sim
         /// rather than a quiet loss.
         /// </remarks>
         private static CommandStream ReadVersion0(ByteCursor cursor, RecordHeader header) =>
-            ReadCommands(cursor, header, storesActions: false, storesTake: true);
+            ReadCommands(cursor, header, storesActions: false, storesTake: true, storesSells: false);
 
         /// <summary>
         /// Version 1: the same, with <c>u16 action_count</c> and that many
@@ -752,7 +756,7 @@ namespace Sim
         /// command, between the take and the slot count.
         /// </summary>
         private static CommandStream ReadVersion1(ByteCursor cursor, RecordHeader header) =>
-            ReadCommands(cursor, header, storesActions: true, storesTake: true);
+            ReadCommands(cursor, header, storesActions: true, storesTake: true, storesSells: false);
 
         /// <summary>
         /// Version 2: the same as version 1 with <c>u8 take_kind</c> and
@@ -776,7 +780,7 @@ namespace Sim
         /// </para>
         /// </remarks>
         private static CommandStream ReadVersion2(ByteCursor cursor, RecordHeader header) =>
-            ReadCommands(cursor, header, storesActions: true, storesTake: false);
+            ReadCommands(cursor, header, storesActions: true, storesTake: false, storesSells: false);
 
         /// <summary>
         /// Version 3: the same bytes as version 2, and a different meaning for
@@ -806,11 +810,15 @@ namespace Sim
         /// </para>
         /// </remarks>
         private static CommandStream ReadVersion3(ByteCursor cursor, RecordHeader header) =>
-            ReadCommands(cursor, header, storesActions: true, storesTake: false);
+            ReadCommands(cursor, header, storesActions: true, storesTake: false, storesSells: false);
+
+        private static CommandStream ReadVersion4(ByteCursor cursor, RecordHeader header) =>
+            ReadCommands(cursor, header, storesActions: true, storesTake: false, storesSells: true);
 
         /// <summary>
-        /// The body both versions share, told whether the bytes in front of it
-        /// carry an action run.
+        /// The body every version shares, told whether the bytes in front of it
+        /// carry an action run, a take, and whether a sell may be among the
+        /// actions.
         /// </summary>
         /// <remarks>
         /// Shared because it is the same bytes and not because it is
@@ -822,7 +830,8 @@ namespace Sim
             ByteCursor cursor,
             RecordHeader header,
             bool storesActions,
-            bool storesTake)
+            bool storesTake,
+            bool storesSells)
         {
             ulong rulesetHash = cursor.U64("the ruleset hash");
             ulong ladderHash = cursor.U64("the ladder hash");
@@ -885,7 +894,7 @@ namespace Sim
                 previousWave = wave;
 
                 int actionCount = storesActions ? cursor.U16("the action count of " + what) : 0;
-                BuildAction[] actions = ReadActions(cursor, what, actionCount);
+                BuildAction[] actions = ReadActions(cursor, what, actionCount, storesSells);
                 int slotCount = cursor.U16("the slot count of " + what);
 
                 RecordCommand command = RecordCommand.Of(
@@ -931,7 +940,7 @@ namespace Sim
         /// applies the action.
         /// </para>
         /// </remarks>
-        private static BuildAction[] ReadActions(ByteCursor cursor, string what, int count)
+        private static BuildAction[] ReadActions(ByteCursor cursor, string what, int count, bool storesSells)
         {
             var actions = new BuildAction[count];
 
@@ -947,6 +956,15 @@ namespace Sim
                 int typeId = cursor.U16("the type id of " + which);
                 int column = cursor.I16("the column of " + which);
                 int row = cursor.I16("the row of " + which);
+
+                if (!storesSells && kind == (int)ActionKind.Sell)
+                {
+                    throw cursor.Fault(
+                        which
+                        + " is a sell, in a stream at format version "
+                        + "below 4. A sell did not exist when this version was current, so this byte is "
+                        + "damage rather than a decision anybody could have made.");
+                }
 
                 try
                 {

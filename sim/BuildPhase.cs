@@ -462,9 +462,10 @@ namespace Sim
                     Applied(_actions[index], wave, built, left, tokens, costs, types, map, rules, ladder);
             }
 
-            // What the board cost, taken off the purse the actions left rather
-            // than by pricing them a second time. The slots are bought below out
-            // of what is left, so this is the whole of the defensive half.
+            // What the board cost, net of what it sold, taken off the purse the
+            // actions left rather than by pricing them a second time. The slots
+            // are bought below out of what is left, so this is the whole of the
+            // defensive half.
             int defense = purse.Gold - left.Gold;
             var orders = new List<UnitOrder>();
             long spent = 0;
@@ -619,7 +620,7 @@ namespace Sim
         /// </summary>
         /// <remarks>
         /// <para>
-        /// <b>Three of the refusals here are the board's own and are reached
+        /// <b>Five of the refusals here are the board's own and are reached
         /// rather than restated</b> -- see <see cref="Standing"/>. Rewriting
         /// them would be a second copy of a rule, free to disagree with the
         /// first.
@@ -630,8 +631,8 @@ namespace Sim
         /// grid or inside the corridor is a position that could not have
         /// happened; <see cref="Footing.ReachesRoute"/> is not, because
         /// building somewhere useless is a decision a player is allowed to
-        /// make. An upgrade asks neither: the cell already holds a placement,
-        /// so it was answered when that placement was made.
+        /// make. An upgrade and a sell ask neither: the cell already holds a
+        /// placement, so it was answered when that placement was made.
         /// </para>
         /// <para>
         /// <b>The position first and then the price.</b> Where an action is
@@ -669,6 +670,15 @@ namespace Sim
             string naming = Naming(action, wave);
             UnitType type = types.Require(action.TypeId, UnitRole.Placed, naming);
             bool onAToken = false;
+
+            if (action.Kind == ActionKind.Sell)
+            {
+                Placement? standing = built.PlacementOn(action.Column, action.Row);
+                Board emptied = Standing(built, action, type, wave, 0, 0);
+                Placement sold = standing.GetValueOrDefault();
+
+                return (emptied, left.Refund(sold.Gold), tokens + sold.CapstoneTokens);
+            }
 
             if (action.Kind == ActionKind.Place)
             {
@@ -720,7 +730,8 @@ namespace Sim
                 onAToken = !(beneath is null) && ladder.IsCapstoneEdge(beneath.Id, action.TypeId);
             }
 
-            Board after = Standing(built, action, type, wave);
+            int price = onAToken ? 0 : costs.PriceOf(Purchase.Unit(action.TypeId), OneTower);
+            Board after = Standing(built, action, type, wave, price, onAToken ? OneCapstone : 0);
 
             if (onAToken)
             {
@@ -740,8 +751,6 @@ namespace Sim
 
                 return (after, left, tokens - OneCapstone);
             }
-
-            int price = costs.PriceOf(Purchase.Unit(action.TypeId), OneTower);
 
             if (price > left.Gold)
             {
@@ -764,20 +773,35 @@ namespace Sim
         /// in front of whatever the board said.
         /// </summary>
         /// <remarks>
-        /// The three refusals reachable through here -- a <c>place</c> on an
-        /// occupied cell, an <c>upgrade</c> on an empty one, and an
-        /// <c>upgrade</c> to the type already standing -- are the board's own
+        /// The five refusals reachable through here -- a <c>place</c> on an
+        /// occupied cell, an <c>upgrade</c> on an empty one, an
+        /// <c>upgrade</c> to the type already standing, and a <c>sell</c> on
+        /// an empty cell or naming a type other than the one standing -- are the board's own
         /// rules, and which round asked is this phase's. Rewrapped rather than
         /// restated, on the arrangement a content file's line number is added
         /// by: moving a rule moves the one copy of it.
         /// </remarks>
-        private static Board Standing(Board built, BuildAction action, UnitType type, int wave)
+        private static Board Standing(
+            Board built,
+            BuildAction action,
+            UnitType type,
+            int wave,
+            int gold,
+            int capstoneTokens)
         {
             try
             {
-                return action.Kind == ActionKind.Place
-                    ? built.Place(type, action.Column, action.Row)
-                    : built.Upgrade(type, action.Column, action.Row);
+                switch (action.Kind)
+                {
+                    case ActionKind.Place:
+                        return built.Place(type, action.Column, action.Row, gold);
+
+                    case ActionKind.Upgrade:
+                        return built.Upgrade(type, action.Column, action.Row, gold, capstoneTokens);
+
+                    default:
+                        return built.Sell(type, action.Column, action.Row);
+                }
             }
             catch (SimulationException refused)
             {
@@ -797,7 +821,9 @@ namespace Sim
         private static string Naming(BuildAction action, int wave) =>
             "A build phase at wave "
             + wave.ToString(CultureInfo.InvariantCulture)
-            + (action.Kind == ActionKind.Place ? " places at column " : " upgrades at column ")
+            + (action.Kind == ActionKind.Place
+                ? " places at column "
+                : action.Kind == ActionKind.Upgrade ? " upgrades at column " : " sells at column ")
             + action.Column.ToString(CultureInfo.InvariantCulture)
             + ", row "
             + action.Row.ToString(CultureInfo.InvariantCulture);
@@ -837,14 +863,16 @@ namespace Sim
         public Purse Purse { get; }
 
         /// <summary>
-        /// What the phase cost, in gold: what it built and what it sends. One
-        /// number because there is one wallet.
+        /// What the phase cost, in gold: what it built and what it sends, less
+        /// what it sold. One number because there is one wallet, and it is what
+        /// the purse moved by -- so a phase that sold more than it bought spent
+        /// less than nothing.
         /// </summary>
         public int Spent { get; }
 
         /// <summary>
         /// The part of <see cref="Spent"/> that stands on the board: what the
-        /// placements and the upgrades came to.
+        /// placements and the upgrades came to, less what the sells refunded.
         /// </summary>
         /// <remarks>
         /// One bill and two halves, said as a total and a part rather than as
@@ -856,7 +884,8 @@ namespace Sim
         public int Defense { get; }
 
         /// <summary>
-        /// How many capstone tokens the phase's actions took. Never part of
+        /// How many capstone tokens the phase's actions took, less the ones its
+        /// sells gave back. Never part of
         /// <see cref="Spent"/> or <see cref="Defense"/>: a token is a second
         /// currency and adding one to a pile of gold would be a total nobody
         /// could spend.

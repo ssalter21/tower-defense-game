@@ -241,10 +241,11 @@ namespace Sim
         public const int ReplayVersion = 2;
 
         /// <summary>
-        /// The command stream layout, version 3: a build phase is
+        /// The command stream layout, version 4: a build phase is
         /// <c>u16 wave + u16 action_count + Action[] + u16 slot_count +
-        /// Slot[]</c>, and a slot's position in that run is the order its creeps
-        /// walk out in. Counted on its own, so a stored defense, wave or bundle
+        /// Slot[]</c>, a slot's position in that run is the order its creeps
+        /// walk out in, and an action's kind may be a sell, which no earlier
+        /// version can hold. Counted on its own, so a stored defense, wave or bundle
         /// carries no version this kind moved.
         /// </summary>
         /// <remarks>
@@ -290,7 +291,7 @@ namespace Sim
         /// never held against an outcome.
         /// </para>
         /// </remarks>
-        public const int CommandVersion = 3;
+        public const int CommandVersion = 4;
 
         /// <summary>The four bytes a record of this kind begins with.</summary>
         public static string MagicOf(RecordKind kind)
@@ -460,7 +461,8 @@ namespace Sim
                     return formatVersion == 0
                         || formatVersion == 1
                         || formatVersion == 2
-                        || formatVersion == 3;
+                        || formatVersion == 3
+                        || formatVersion == 4;
 
                 case RecordKind.Round:
                     return formatVersion == 0;

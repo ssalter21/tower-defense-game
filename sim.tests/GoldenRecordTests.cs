@@ -616,6 +616,48 @@ public class GoldenRecordTests
             + "only gate that can say so.");
     }
 
+    [Fact]
+    public void The_frozen_command_stream_at_version_3_reads_back_as_the_committed_run_without_a_sell()
+    {
+        string path = RepoLayout.GoldenCommandFile(3);
+
+        Assert.True(
+            File.Exists(path),
+            "There is no command stream frozen at format version 3 at "
+            + path
+            + ". It is committed forever: there is one writer and it emits the current version, so a "
+            + "stream at an older one cannot be made again and a deleted one leaves that reader branch "
+            + "with nothing exercising it.");
+
+        CommandStream stream = CommandStream.FromBytes(Path.GetFileName(path), File.ReadAllBytes(path));
+        CommandStream committed = CommandStream.FromBytes(
+            Path.GetFileName(RepoLayout.CommandFile), File.ReadAllBytes(RepoLayout.CommandFile));
+
+        Assert.Equal(3, stream.Header.FormatVersion);
+        Assert.Equal(4, committed.Header.FormatVersion);
+        Assert.Contains(stream.Commands, command => command.Actions.Count > 0);
+        Assert.DoesNotContain(
+            stream.Commands,
+            command => command.Actions.Any(action => action.Kind == ActionKind.Sell));
+
+        Assert.Equal(committed.Header.SimVersion, stream.Header.SimVersion);
+        Assert.Equal(committed.Header.ContentHash, stream.Header.ContentHash);
+        Assert.Equal(committed.RulesetHash, stream.RulesetHash);
+        Assert.Equal(committed.LadderHash, stream.LadderHash);
+        Assert.Equal(committed.Seed, stream.Seed);
+        Assert.Equal(committed.Commands, stream.Commands);
+
+        Assert.True(
+            stream.Header.SimVersion == SimulationVersion.Current,
+            "content/golden/command-3.commands is stamped with simulation version "
+            + stream.Header.SimVersion.ToString(CultureInfo.InvariantCulture)
+            + " and this build is "
+            + SimulationVersion.Current.ToString(CultureInfo.InvariantCulture)
+            + ". The sell moved the command format and no behaviour, so this stream was frozen as "
+            + "the committed run's own decisions and still replays; once the simulation version moves, "
+            + "it is retired at the replay gate like version 2's and this assertion becomes that one.");
+    }
+
     [Theory]
     [MemberData(nameof(EveryDefenseVersion))]
     public void The_committed_result_says_which_branch_read_it(int version)

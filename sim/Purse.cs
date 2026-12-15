@@ -219,6 +219,22 @@ namespace Sim
             return Holding(Gold - price);
         }
 
+        public Purse Refund(int gold)
+        {
+            if (gold < 0)
+            {
+                throw new SimulationException(
+                    "A purse holding "
+                    + Gold.ToString(CultureInfo.InvariantCulture)
+                    + " gold was refunded "
+                    + gold.ToString(CultureInfo.InvariantCulture)
+                    + ". A refund gives back gold a purchase took, so one below zero is a purchase "
+                    + "under another name.");
+            }
+
+            return Holding(checked(Gold + gold));
+        }
+
         /// <summary>
         /// What a wave pays this purse, and the purse afterwards.
         /// </summary>

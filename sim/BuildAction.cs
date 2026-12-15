@@ -3,13 +3,14 @@ using System.Globalization;
 
 namespace Sim
 {
-    /// <summary>Which of the two things a defensive action does to the board.</summary>
+    /// <summary>Which of the three things a defensive action does to the board.</summary>
     /// <remarks>
-    /// The two are separate rather than one instruction the board disambiguates
-    /// by whether the cell is occupied, because each names the other's mistake:
-    /// a <c>place</c> on a taken cell and an <c>upgrade</c> on an empty one are
-    /// both refusals, and a single verb would silently do whichever the board
-    /// happened to be in a position for.
+    /// Place and upgrade are separate rather than one instruction the board
+    /// disambiguates by whether the cell is occupied, because each names the
+    /// other's mistake: a <c>place</c> on a taken cell and an <c>upgrade</c> on
+    /// an empty one are both refusals, and a single verb would silently do
+    /// whichever the board happened to be in a position for. A <c>sell</c>
+    /// names the type it expects to find for the same reason.
     /// </remarks>
     public enum ActionKind
     {
@@ -18,10 +19,12 @@ namespace Sim
 
         /// <summary>Change the type of the placement already standing on a cell, keeping its identity.</summary>
         Upgrade = 1,
+
+        Sell = 2,
     }
 
     /// <summary>
-    /// One instruction of a build phase that changes the board: which of the two
+    /// One instruction of a build phase that changes the board: which of the three
     /// things it does, the type it names, and the cell it names.
     /// </summary>
     /// <remarks>
@@ -91,7 +94,7 @@ namespace Sim
             Row = row;
         }
 
-        /// <summary>Whether this stands something new or changes what stands.</summary>
+        /// <summary>Whether this stands something new, changes what stands or takes it away.</summary>
         public ActionKind Kind { get; }
 
         /// <summary>Which row of the unit table it names.</summary>
@@ -106,15 +109,17 @@ namespace Sim
         /// <summary>One action, of a kind, on a type, at a cell.</summary>
         public static BuildAction Of(ActionKind kind, int typeId, int column, int row)
         {
-            if (kind != ActionKind.Place && kind != ActionKind.Upgrade)
+            if (kind != ActionKind.Place && kind != ActionKind.Upgrade && kind != ActionKind.Sell)
             {
                 throw new SimulationException(
                     "A build action is of kind "
                     + ((int)kind).ToString(CultureInfo.InvariantCulture)
                     + ", and the kinds there are are "
                     + ((int)ActionKind.Place).ToString(CultureInfo.InvariantCulture)
-                    + " and "
+                    + ", "
                     + ((int)ActionKind.Upgrade).ToString(CultureInfo.InvariantCulture)
+                    + " and "
+                    + ((int)ActionKind.Sell).ToString(CultureInfo.InvariantCulture)
                     + ". A kind nothing declares is an instruction no board has a branch for.");
             }
 
@@ -158,7 +163,7 @@ namespace Sim
         public override int GetHashCode() => (((int)Kind * 31 ^ TypeId) * 31 ^ Column) * 31 ^ Row;
 
         public override string ToString() =>
-            (Kind == ActionKind.Place ? "place " : "upgrade ")
+            (Kind == ActionKind.Place ? "place " : Kind == ActionKind.Upgrade ? "upgrade " : "sell ")
             + "type "
             + TypeId.ToString(CultureInfo.InvariantCulture)
             + " at column "

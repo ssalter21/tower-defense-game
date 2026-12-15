@@ -457,10 +457,10 @@ public class RecordNegativeTests
     [Fact]
     public void An_action_of_a_kind_no_board_has_a_branch_for_refuses()
     {
-        // One byte, and it is the byte that says which of the two things an
+        // One byte, and it is the byte that says which of the three things an
         // action does. A place onto a taken cell and an upgrade of an empty one
-        // are each the other's mistake, so a third kind is an instruction
-        // nothing could carry out.
+        // are each the other's mistake, and a sell is the third, so a fourth
+        // kind is an instruction nothing could carry out.
         //
         // OBSERVED: drop the rewrap from ReadActions -- let BuildAction.Of's
         // refusal out as it is. This goes red on the exception type,
@@ -472,12 +472,31 @@ public class RecordNegativeTests
         byte[] bytes = RecordBytes.With(
             TheCommands.ActingBytes(),
             RecordBytes.CommandsOffset + RecordBytes.CommandActionsOffset,
-            2);
+            3);
 
         RecordException thrown = Assert.Throws<RecordException>(() => CommandStream.FromBytes(bytes));
 
         Assert.Contains("action 1 of build phase 1 of 4 cannot be read", thrown.Message, StringComparison.Ordinal);
-        Assert.Contains("is of kind 2", thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("is of kind 3", thrown.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void A_sell_in_a_stream_older_than_the_sell_refuses(int version)
+    {
+        byte[] selling = RecordBytes.With(
+            TheCommands.ActingBytes(),
+            RecordBytes.CommandsOffset + RecordBytes.CommandActionsOffset,
+            (byte)ActionKind.Sell);
+
+        Assert.Equal(ActionKind.Sell, CommandStream.FromBytes(selling).Commands[0].Actions[0].Kind);
+
+        byte[] bytes = RecordBytes.WithU16(selling, RecordBytes.FormatVersionOffset, version);
+
+        RecordException thrown = Assert.Throws<RecordException>(() => CommandStream.FromBytes(bytes));
+
+        Assert.Contains("action 1 of build phase 1 of 4 is a sell", thrown.Message, StringComparison.Ordinal);
     }
 
     [Fact]
