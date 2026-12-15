@@ -163,7 +163,20 @@ public static class ContentParsers
         new(typeof(CommandScript), RepoLayout.CommandScriptFile, true, text => Fold(CommandScript.Parse(text))),
         new(typeof(GoldenTrace), RepoLayout.GoldenTraceFile, false, text => Fold(GoldenTrace.Parse(text))),
         new(typeof(LobbySettings), RepoLayout.LobbySettingsFile, false, text => Fold(LobbySettings.Parse(text))),
+        new(RunContentFiles.Terrain, true, text => Fold(TerrainRules.Parse(text))),
     ];
+
+    private static Hash64 Fold(TerrainRules terrain)
+    {
+        Hash64 hash = Hash64.Start("terrain-sweep");
+
+        foreach (System.Reflection.PropertyInfo property in typeof(TerrainRules).GetProperties())
+        {
+            hash = hash.Add((int)property.GetValue(terrain)!);
+        }
+
+        return hash;
+    }
 
     private static Hash64 Fold(LobbySettings settings)
     {

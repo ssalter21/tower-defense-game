@@ -533,6 +533,52 @@ namespace Sim
         /// </summary>
         public byte[] ToLevelBytes() => (byte[])_levels.Clone();
 
+        public string ToText()
+        {
+            var text = new System.Text.StringBuilder();
+
+            for (int row = 0; row < Height; row++)
+            {
+                text.Append(row % 2 == 1 ? " " : string.Empty);
+
+                for (int column = 0; column < Width; column++)
+                {
+                    text.Append(CharacterOf(_cells[(row * Width) + column]));
+                }
+
+                text.Append('\n');
+            }
+
+            text.Append('\n');
+
+            for (int row = 0; row < Height; row++)
+            {
+                text.Append(row % 2 == 1 ? " " : string.Empty);
+
+                for (int column = 0; column < Width; column++)
+                {
+                    text.Append((char)(FirstLevelCharacter + _levels[(row * Width) + column]));
+                }
+
+                text.Append('\n');
+            }
+
+            return text.ToString();
+        }
+
+        private static char CharacterOf(MapCell cell) => cell switch
+        {
+            MapCell.Route => RouteCharacter,
+            MapCell.Spawn => SpawnCharacter,
+            MapCell.Exit => ExitCharacter,
+            MapCell.Water => WaterCharacter,
+            MapCell.Forest => ForestCharacter,
+            MapCell.Rock => RockCharacter,
+            MapCell.RangeBonus => RangeBonusCharacter,
+            MapCell.DamageBonus => DamageBonusCharacter,
+            _ => GroundCharacter,
+        };
+
         private void RequireOnTheGrid(int column, int row)
         {
             if (column < 0 || column >= Width || row < 0 || row >= Height)

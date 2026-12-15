@@ -24,7 +24,7 @@ public static partial class Program
         "  lobby-run  --seed <number> (--lobby <directory> --name <player> | --settings <file>)",
         "             [--policy <name>] [--creep <id>] [--players <number>] [--wait-seconds <number>]",
         "             " + RunContentUsage,
-        "             [--waves <number>] [--no-death]",
+        "             [--waves <number>] [--no-death] [--generated-map [--terrain <file>]]",
         string.Empty,
         "         Plays a whole run as one player of a lobby whose folder is",
         "         --lobby: each round is written there under the player's name,",
@@ -45,7 +45,7 @@ public static partial class Program
     private static int LobbyRun(Arguments arguments)
     {
         (string directory, string name) = LobbyOf(arguments);
-        RunContent content = ContentOf(arguments);
+        RunContent content = ContentOf(arguments, arguments.RequiredUnsigned("seed"));
         Run run = content.Fresh(arguments.RequiredUnsigned("seed"), ShapeOf(arguments));
         var lobby = new Lobby(run, name, arguments.Optional("players", Lobby.SmallestLobby, Lobby.SmallestLobby, MaximumPlayers));
         var folder = new LobbyFolder(directory);
@@ -93,7 +93,7 @@ public static partial class Program
     private static int LobbyScore(Arguments arguments)
     {
         (string directory, string name) = LobbyOf(arguments);
-        RunContent content = ContentOf(arguments);
+        RunContent content = ContentOf(arguments, null);
         Run run = content.Fresh(0, ShapeOf(arguments));
         var lobby = new Lobby(run, name, arguments.Optional("players", Lobby.SmallestLobby, Lobby.SmallestLobby, MaximumPlayers));
         IReadOnlyList<LobbyFile> files = new LobbyFolder(directory).Files();

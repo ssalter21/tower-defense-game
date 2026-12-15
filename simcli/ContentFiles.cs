@@ -107,6 +107,8 @@ internal static class RunContentFiles
     /// </remarks>
     public static ContentFile Field { get; } = new ContentFile("field", "field.txt", typeof(WaveScript));
 
+    public static ContentFile Terrain { get; } = new ContentFile("terrain", "terrain.txt", typeof(TerrainRules));
+
     /// <summary>The six, in the order the content is layered.</summary>
     public static IReadOnlyList<ContentFile> All { get; } =
         new[] { Map, Units, Upgrades, Rules, Defense, Field };

@@ -1,0 +1,143 @@
+# What a generated map is held to: the rules a seeded generator draws a board
+# under, and that a validator checks every board it hands back against.
+#
+# EVERY NUMBER HERE IS UNATTENDED AND AWAITS THE OWNER. Nobody has played a
+# generated board yet; these are starting figures chosen by an agent so that
+# the generator has something to be held to, and they are his to move.
+#
+# This file is not one of the drawn content files. Nothing here reaches
+# content/map.txt, which stays the board every golden and every committed run
+# is played on; a generated board is asked for by seed.
+#
+# Ranges are in thousandths of a hex, the unit content/units.txt authors range
+# in. Levels are the half-block steps content/map.txt writes as 'a' to 'i'.
+
+# ---------------------------------------------------------------------------
+# THE GRID
+
+#         size  width  height
+#
+# The shape of a generated board, in hexes: the shape of content/map.txt, odd-r
+# offset like it.
+
+size        19     13
+
+# ---------------------------------------------------------------------------
+# THE ROAD
+
+#         road  shortest  longest
+#
+# How many hexes the road runs, entrance and exit included. The committed board
+# runs 51. The road is one hex wide and never branches -- the loader asserts
+# that of every board however it was made -- and it ENTERS ON THE WEST EDGE AND
+# LEAVES ON THE EAST, which is a rule of the generator with no number to state.
+
+road        45     60
+
+#         road-step  levels
+#
+# The most two consecutive road hexes may differ in height. The slope rule
+# below already implies it; it is stated on its own because a road is where a
+# step is walked rather than looked at.
+
+road-step    1
+
+#         slope  levels
+#
+# The most any two touching hexes may differ in height, road or not.
+
+slope        1
+
+# ---------------------------------------------------------------------------
+# POCKETS
+
+#         pocket  range-milli-hex  cap
+#
+# A pocket is a hex a tower can stand on that reaches a lot of road. Its score
+# is how many road hexes a tower there reaches at the first number, with the
+# climb and the hills counted and a range hex's bonus added. The first number is
+# the commonest range among the towers a player can place outright -- the base
+# of every line in content/upgrades.txt -- and a test holds it to that. No hex a
+# tower can stand on may score above the cap; the generator turns every hex
+# that would into water, forest or rock, the best pockets first.
+
+pocket    1000      3
+
+# ---------------------------------------------------------------------------
+# HEIGHT
+
+#         relief  levels
+#
+# The least difference between the highest and the lowest hex of a board.
+
+relief       4
+
+#         ridge  range-milli-hex  hidden-road-hexes
+#
+# At least this many road hexes must be ones some buildable hex would reach at
+# the first number were a hill not in the way. It is not the pocket range: at
+# that range a tower reaches only the hexes touching it, and nothing stands
+# between a hex and its neighbour, so no hill could ever hide one. This is the
+# range the archer and the cleric shoot at.
+
+ridge     3200      3
+
+#         hills  fewest  most  longest
+#
+# How many hills the generator raises, and the longest crest one runs along, in
+# hexes. A hill falls one level per hex from its crest to the plain.
+
+hills        2      4      4
+
+# ---------------------------------------------------------------------------
+# BONUS HEXES
+
+#         bonus  fewest  most  top-pockets
+#
+# How many range and damage hexes a board marks. With two or more there is at
+# least one of each; no two touch; and none stands on a hex whose pocket score
+# before any water, forest, rock or bonus was placed is as high as the score of
+# the top-pockets'th best hex a tower can stand on.
+
+bonus        2      4      6
+
+# ---------------------------------------------------------------------------
+# WATER, FOREST AND ROCK
+
+#         water  margin  smallest-body
+#
+# Water lies no more than the margin above the lowest hex of the board, and
+# every body of it is at least this many touching hexes.
+
+water        1      2
+
+#         forest  smallest-clump
+#
+# Every clump of forest is at least this many touching hexes.
+
+forest       2
+
+#         rock  margin
+#
+# Rock stands no more than the margin below the highest hex of the board.
+
+rock         1
+
+#         scenery  forest-clumps  clump-size  lake-size  rocks
+#
+# What is placed beyond the pockets the cap removes: clumps of forest seeded
+# beside the road, one lake in the lowest ground, and single rocks on the
+# highest. Each is skipped where the board has no room for it.
+
+scenery      2      3      4      2
+
+# ---------------------------------------------------------------------------
+# RETRYING
+
+#         attempts  most
+#
+# A candidate board that breaks any rule above is thrown away and the next is
+# drawn from the next values of the seed's stream. A seed that has drawn this
+# many without one passing is refused outright.
+
+attempts   400

@@ -72,6 +72,8 @@ public static class RepoLayout
 
     public static string DefenseFile => InContent(RunContentFiles.Defense);
 
+    public static string TerrainFile => InContent(RunContentFiles.Terrain);
+
     /// <summary>
     /// The wave the canned field sends: a build phase's output rather
     /// than the skeleton's authored match, which is a distinction that file's

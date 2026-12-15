@@ -182,6 +182,16 @@ internal sealed class RunContent
     public RunContent Storing(IReadOnlyList<IReadOnlyList<RoundOrders>> stored) =>
         new RunContent(_map, Types, Ladder, _rules, _defense, _field, stored);
 
+    public RunContent OnGeneratedMap(TerrainRules terrain, ulong seed) =>
+        new RunContent(
+            MapGenerator.ForRun(terrain, _rules, seed),
+            Types,
+            Ladder,
+            _rules,
+            TowerLayout.Nothing,
+            _field,
+            _stored);
+
     /// <summary>
     /// The canned opponent's wave, refused unless it is a round's worth of
     /// orders rather than a match's.

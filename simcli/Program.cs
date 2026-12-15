@@ -107,15 +107,26 @@ public static partial class Program
     /// </remarks>
     private static readonly string[] RunOptions = RunContentFiles.All
         .Select(file => file.Option)
-        .Concat(new[] { ContentDirectoryOption, PoolDirectoryOption, "waves", "field-size", "no-death" })
+        .Concat(new[]
+        {
+            ContentDirectoryOption,
+            PoolDirectoryOption,
+            "waves",
+            "field-size",
+            "no-death",
+            RunContentFiles.Terrain.Option,
+            GeneratedMapOption,
+        })
         .ToArray();
+
+    private const string GeneratedMapOption = "generated-map";
 
     /// <summary>
     /// The options across every verb that are switches rather than pairs. Named
     /// here rather than beside each verb, because a switch that is a pair on one
     /// verb and a switch on another is an argument nobody can spell twice.
     /// </summary>
-    private static readonly string[] Switches = { "no-death", "per-run", StoreOption };
+    private static readonly string[] Switches = { "no-death", "per-run", StoreOption, GeneratedMapOption };
 
     /// <summary>
     /// The content every run verb takes, as an invocation writes it: a directory
@@ -127,7 +138,9 @@ public static partial class Program
         + Wrapped(RunContentFiles.All.Select(file => "--" + file.Option + " <file>"));
 
     private const string RunShapeUsage =
-        "[--" + PoolDirectoryOption + " <directory>] [--waves <number>] [--field-size <number>] [--no-death]";
+        "[--" + PoolDirectoryOption + " <directory>] [--waves <number>] [--field-size <number>] [--no-death]\n"
+        + UsageIndent
+        + "[--" + GeneratedMapOption + " [--terrain <file>]]";
 
     private static readonly string[] Usage =
     {
@@ -216,6 +229,21 @@ public static partial class Program
         string.Empty,
         "         The picture is of the PARSED map, so a file that will not load",
         "         produces the refusal and no picture at all.",
+        string.Empty,
+        "  map        --seed <number> (--content <directory> | --terrain <file> --rules <file>)",
+        string.Empty,
+        "         Prints the map a run with that seed is played on under",
+        "         --" + GeneratedMapOption + ", in the format map.txt is written in, so it",
+        "         can be saved, drawn with draw-map or read.",
+        string.Empty,
+        "  A generated map",
+        string.Empty,
+        ProseIndent + "--" + GeneratedMapOption + " plays a run on the map generated from the",
+        ProseIndent + "run's own seed under terrain.txt, in place of map.txt. Every",
+        ProseIndent + "player of a lobby who shares a seed shares the map. The canned",
+        ProseIndent + "field opens behind no wall on it, because defense.txt is drawn",
+        ProseIndent + "on map.txt. A command file does not say which map it was played",
+        ProseIndent + "on, so replaying one needs the same switch it was recorded with.",
         string.Empty,
         "  The shape of a run",
         string.Empty,
@@ -317,7 +345,7 @@ public static partial class Program
     {
         if (args.Length == 0)
         {
-            throw new UsageException("No verb. This program does one of ten things.");
+            throw new UsageException("No verb. This program does one of eleven things.");
         }
 
         switch (args[0])
@@ -381,6 +409,13 @@ public static partial class Program
             // picture depends on.
             case "draw-map":
                 return DrawMap(Arguments.Parse("draw-map", args, 1, new[] { "map", "out" }));
+
+            case "map":
+                return PrintMap(Arguments.Parse(
+                    "map",
+                    args,
+                    1,
+                    new[] { "seed", ContentDirectoryOption, RunContentFiles.Terrain.Option, RunContentFiles.Rules.Option }));
 
             default:
                 throw new UsageException($"'{args[0]}' is not a verb this program has.");
@@ -468,14 +503,19 @@ public static partial class Program
     private static int PlayRun(Arguments arguments)
     {
         string path = arguments.Required("commands");
-        RunContent content = ContentOf(arguments, out RoundFolder? folder, out StoredRounds? pool);
+        byte[] bytes = File.ReadAllBytes(path);
+        RunContent content = ContentOf(
+            arguments,
+            arguments.Given(GeneratedMapOption) ? CommandStream.FromBytes(Path.GetFileName(path), bytes).Seed : null,
+            out RoundFolder? folder,
+            out StoredRounds? pool);
 
         // The record's name in any message is the file's name and never its
         // path: the simulation is handed bytes and a label, and a label it
         // could open would be the seam the IL scan exists to keep shut.
         PlayedRun run = PlayedRun.Of(
             Path.GetFileName(path),
-            File.ReadAllBytes(path),
+            bytes,
             content,
             ShapeOf(arguments),
             pool);
@@ -526,7 +566,7 @@ public static partial class Program
     /// </remarks>
     private static int StoreRun(Arguments arguments)
     {
-        RunContent content = ContentOf(arguments, out RoundFolder? folder, out _);
+        RunContent content = ContentOf(arguments, arguments.RequiredUnsigned("seed"), out RoundFolder? folder, out _);
 
         if (folder is null)
         {
@@ -671,7 +711,7 @@ public static partial class Program
         (byte[] bytes, PlayedRun proof) = PlayedRun.Recorded(
             Path.GetFileName(script),
             File.ReadAllText(script),
-            ContentOf(arguments),
+            ContentOf(arguments, arguments.RequiredUnsigned("seed")),
             arguments.RequiredUnsigned("seed"),
             ShapeOf(arguments));
 
@@ -722,6 +762,20 @@ public static partial class Program
         return 0;
     }
 
+    private static int PrintMap(Arguments arguments)
+    {
+        ulong seed = arguments.RequiredUnsigned("seed");
+        HexMap map = MapGenerator.ForRun(
+            TerrainRules.Parse(TextOf(arguments, RunContentFiles.Terrain)),
+            Ruleset.Parse(TextOf(arguments, RunContentFiles.Rules)),
+            seed);
+
+        Console.Out.Write(
+            "// The map a run with seed " + seed.ToString(PlainText.Culture) + " is played on.\n" + map.ToText());
+
+        return 0;
+    }
+
     /// <summary>
     /// The scripted player a name asks for, or a refusal naming the ones this
     /// program has.
@@ -763,8 +817,8 @@ public static partial class Program
     /// than by a string spelled here -- so an option this reads is an option the
     /// verb takes and a file the layout tests look for.
     /// </remarks>
-    private static RunContent ContentOf(Arguments arguments) =>
-        ContentOf(arguments, out _, out _);
+    private static RunContent ContentOf(Arguments arguments, ulong? seed) =>
+        ContentOf(arguments, seed, out _, out _);
 
     /// <summary>
     /// The same, with the folder it drew its opponents out of and what that
@@ -780,6 +834,7 @@ public static partial class Program
     /// </remarks>
     private static RunContent ContentOf(
         Arguments arguments,
+        ulong? seed,
         out RoundFolder? folder,
         out StoredRounds? pool)
     {
@@ -790,6 +845,20 @@ public static partial class Program
             TextOf(arguments, RunContentFiles.Rules),
             TextOf(arguments, RunContentFiles.Defense),
             TextOf(arguments, RunContentFiles.Field));
+
+        if (arguments.Given(GeneratedMapOption))
+        {
+            if (seed is null)
+            {
+                throw new UsageException(
+                    $"'{arguments.Verb}' was asked for --{GeneratedMapOption} and plays no seed of its own. A "
+                    + "generated map is drawn from the run's seed, so a verb without one has no map to draw.");
+            }
+
+            content = content.OnGeneratedMap(
+                TerrainRules.Parse(TextOf(arguments, RunContentFiles.Terrain)),
+                seed.Value);
+        }
 
         folder = FolderOf(arguments);
         pool = ReadPool(folder, content);
