@@ -811,6 +811,10 @@ namespace View.Editor
         {
             ComposedRound round = root.Composing;
             HexMap map = round.Map;
+            UnitType best = null;
+            int bestColumn = 0;
+            int bestRow = 0;
+            int bestHidden = 0;
 
             foreach (UnitType type in round.Palette)
             {
@@ -818,31 +822,48 @@ namespace View.Editor
                 {
                     for (int column = 0; column < map.Width; column++)
                     {
-                        if (!round.Allows(BuildAction.Of(ActionKind.Place, type.Id, column, row)) || !HidesRoad(round, type, column, row))
+                        if (!round.Allows(BuildAction.Of(ActionKind.Place, type.Id, column, row)))
                         {
                             continue;
                         }
 
-                        root.Pointer.Open(column, row);
-                        root.Wheel.Settle();
+                        int hidden = RoadHidden(round, type, column, row);
 
-                        for (int index = 0; index < root.Wheel.Wedges.Count; index++)
+                        if (hidden > bestHidden)
                         {
-                            if (!root.Wheel.Wedges[index].Sells && root.Wheel.Wedges[index].Type.Id == type.Id)
-                            {
-                                root.Wheel.Hover(index);
-                                Debug.Log("UiPreviewCapture: the sight shot opens " + type.Label + " at " + column + "," + row);
-                                return;
-                            }
+                            best = type;
+                            bestColumn = column;
+                            bestRow = row;
+                            bestHidden = hidden;
                         }
                     }
                 }
             }
 
-            throw new InvalidOperationException("No affordable tower on this map has a hill between it and the road.");
+            if (best == null)
+            {
+                throw new InvalidOperationException("No affordable tower on this map has a hill between it and the road.");
+            }
+
+            root.Pointer.Open(bestColumn, bestRow);
+            root.Wheel.Settle();
+
+            for (int index = 0; index < root.Wheel.Wedges.Count; index++)
+            {
+                if (!root.Wheel.Wedges[index].Sells && root.Wheel.Wedges[index].Type.Id == best.Id)
+                {
+                    root.Wheel.Hover(index);
+                    Debug.Log(
+                        "UiPreviewCapture: the sight shot opens " + best.Label + " at " + bestColumn + "," + bestRow
+                        + " with " + bestHidden + " road hexes hidden");
+                    return;
+                }
+            }
+
+            throw new InvalidOperationException("The wheel at the hidden-road hex does not offer " + best.Label + ".");
         }
 
-        private static bool HidesRoad(ComposedRound round, UnitType type, int column, int row)
+        private static int RoadHidden(ComposedRound round, UnitType type, int column, int row)
         {
             HexMap map = round.Map;
             Hex from = Hex.FromOddRowOffset(column, row);
@@ -852,7 +873,7 @@ namespace View.Editor
 
             foreach (Hex step in map.Route)
             {
-                if (!Reach.Shoots(from, map.LevelAt(from), range, step, map.LevelAt(step)))
+                if (!SightedReach.InRange(map, from, range, step))
                 {
                     continue;
                 }
@@ -867,7 +888,7 @@ namespace View.Editor
                 }
             }
 
-            return hidden >= 2 && seen >= 2;
+            return seen >= 2 ? hidden : 0;
         }
 
         private static void OpenWheel(MatchRoot root, ShotSpec shot, int column, int row)

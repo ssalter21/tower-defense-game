@@ -178,11 +178,14 @@ namespace View
 
             if (Loop == null && Menu == null)
             {
-                OpenMenu(record.Seed, art, LaunchSettings.ForThisLaunch);
+                OpenMenu(RunSeeds.Fresh, art, LaunchSettings.ForThisLaunch);
             }
         }
 
-        public MainMenu OpenMenu(ulong seed, MatchArt art, LaunchSettings launch)
+        public MainMenu OpenMenu(ulong seed, MatchArt art, LaunchSettings launch) =>
+            OpenMenu(() => seed, art, launch);
+
+        public MainMenu OpenMenu(System.Func<ulong> seeds, MatchArt art, LaunchSettings launch)
         {
             if (Map == null)
             {
@@ -192,7 +195,7 @@ namespace View
 
             SoundDirector.Ensure().ApplyVolumes(launch);
             SoundDirector.Score(MusicPhase.Build);
-            Menu = MainMenu.Build(this, seed, art, launch);
+            Menu = MainMenu.Build(this, seeds, art, launch);
 
             return Menu;
         }

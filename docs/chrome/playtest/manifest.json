@@ -125,6 +125,42 @@
             "wave": 4,
             "png": "tower-review-earlier.png",
             "notes": "The look-back: every earlier wave of the run is a button press away, on this sheet and on the one at the end of the run."
+        },
+        {
+            "id": "sell-choice",
+            "label": "A generated board (seed 1), wave 1: the wheel on a tower just placed offers Sell with everything it cost back, hovered",
+            "state": "build-sell",
+            "candidate": "as-built",
+            "wave": 1,
+            "png": "sell-choice.png",
+            "notes": "Selling between rounds, chosen by the owner on 15 December 2026 (ADR-0077). The Sell wedge and its words are unattended placeholders (ADR-0078)."
+        },
+        {
+            "id": "bonus-range",
+            "label": "A generated board (seed 1): the wheel open on a range hex, its readout saying what the hex gives",
+            "state": "build-bonus",
+            "candidate": "as-built",
+            "wave": 1,
+            "png": "bonus-range.png",
+            "notes": "Range and damage hexes, chosen by the owner on 15 December 2026. The ring colours and the line are unattended placeholders (ADR-0078)."
+        },
+        {
+            "id": "bonus-damage",
+            "label": "A generated board (seed 1): the wheel open on a damage hex, its readout saying what the hex gives",
+            "state": "build-bonus",
+            "candidate": "as-built",
+            "wave": 1,
+            "png": "bonus-damage.png",
+            "notes": "The damage hex's ring and line, beside the range hex's."
+        },
+        {
+            "id": "sight-cut",
+            "label": "A generated board (seed 10): a tower's range preview, the road it covers marked with teal pips and the road a hill hides darkened and marked with struck-through red pips, drawn over the wheel",
+            "state": "build-sight",
+            "candidate": "as-built",
+            "wave": 1,
+            "png": "sight-cut.png",
+            "notes": "Hills block shots (ADR-0077); the preview asks the simulation's own sight rule, so a hidden road hex is not drawn as covered. The hex is the one on the board where a hill hides the most road from a tower the first round can afford; the pips and the darkening are unattended placeholders (ADR-0079)."
         }
     ]
 }

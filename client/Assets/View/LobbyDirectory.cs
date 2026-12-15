@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using Sim;
 
@@ -7,6 +8,8 @@ namespace View
 {
     public sealed class LobbyDirectory
     {
+        public const string SeedFileName = "lobby.seed";
+
         private const string Partial = ".partial";
 
         public LobbyDirectory(string path)
@@ -51,6 +54,52 @@ namespace View
             }
 
             return LobbyReading.Found(stage, files);
+        }
+
+        public ulong? Seed(Func<ulong> fresh)
+        {
+            if (fresh == null) throw new ArgumentNullException(nameof(fresh));
+
+            string path = System.IO.Path.Combine(Path, SeedFileName);
+            ulong? found = SeedIn(path);
+
+            if (found.HasValue)
+            {
+                return found;
+            }
+
+            string partial = path + "." + Guid.NewGuid().ToString("N") + Partial;
+
+            try
+            {
+                File.WriteAllText(partial, fresh().ToString(CultureInfo.InvariantCulture));
+                File.Move(partial, path);
+            }
+            catch (Exception lost) when (Unreachable(lost))
+            {
+            }
+            finally
+            {
+                TryDelete(partial);
+            }
+
+            return SeedIn(path);
+        }
+
+        private static ulong? SeedIn(string path)
+        {
+            byte[] bytes = Opened(path);
+
+            if (bytes == null)
+            {
+                return null;
+            }
+
+            string text = System.Text.Encoding.UTF8.GetString(bytes).Trim();
+
+            return ulong.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out ulong seed) && seed > 0
+                ? seed
+                : (ulong?)null;
         }
 
         public LobbyWrite Write(LobbyRound round)

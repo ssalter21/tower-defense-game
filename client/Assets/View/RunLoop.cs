@@ -811,7 +811,7 @@ namespace View
             }
 
             Proved = ProvedSession.Of(_decisions, _rounds, Run, _afresh);
-            ScriptPath = WrittenRun.Written(Proved, _directory);
+            ScriptPath = WrittenRun.Written(Proved, Run, _directory);
 
             Stored = ScriptPath == null
                 ? new string[0]

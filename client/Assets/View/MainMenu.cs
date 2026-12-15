@@ -24,7 +24,7 @@ namespace View
 
         private MatchRoot _root;
 
-        private ulong _seed;
+        private Func<ulong> _seeds;
 
         private MatchArt _art;
 
@@ -56,13 +56,19 @@ namespace View
 
         public Label TitleText { get; private set; }
 
+        public Label BoardText { get; private set; }
+
         public bool IsShown => _shown;
 
         private bool RunIsGoing => _root.Loop != null;
 
-        public static MainMenu Build(MatchRoot root, ulong seed, MatchArt art, LaunchSettings launch)
+        public static MainMenu Build(MatchRoot root, ulong seed, MatchArt art, LaunchSettings launch) =>
+            Build(root, () => seed, art, launch);
+
+        public static MainMenu Build(MatchRoot root, Func<ulong> seeds, MatchArt art, LaunchSettings launch)
         {
             if (root == null) throw new ArgumentNullException(nameof(root));
+            if (seeds == null) throw new ArgumentNullException(nameof(seeds));
             if (art == null) throw new ArgumentNullException(nameof(art));
             if (launch == null) throw new ArgumentNullException(nameof(launch));
 
@@ -71,7 +77,7 @@ namespace View
 
             var menu = host.AddComponent<MainMenu>();
             menu._root = root;
-            menu._seed = seed;
+            menu._seeds = seeds;
             menu._art = art;
             menu._launch = launch;
             menu.Assemble(host.AddComponent<UIDocument>());
@@ -82,7 +88,7 @@ namespace View
         public void StartRun()
         {
             Show(false);
-            _root.BeginRun(_seed, _launch.LobbyFolder, _art, generatedMap: true);
+            _root.BeginRun(_seeds(), _launch.LobbyFolder, _art, generatedMap: true);
         }
 
         public void StartLobbyRun()
@@ -96,8 +102,17 @@ namespace View
                 return;
             }
 
+            ulong? seed = new LobbyDirectory(seat.Folder).Seed(_seeds);
+
+            if (!seed.HasValue)
+            {
+                FollowLobby();
+
+                return;
+            }
+
             Show(false);
-            _root.BeginLobbyRun(_seed, seat, _art, generatedMap: true);
+            _root.BeginLobbyRun(seed.Value, seat, _art, generatedMap: true);
         }
 
         public void Pause()
@@ -117,6 +132,8 @@ namespace View
             LobbyButton.SetEnabled(problem == null);
             LobbyReason.text = problem ?? string.Empty;
             LobbyReason.style.display = problem == null ? DisplayStyle.None : DisplayStyle.Flex;
+            BoardText.text = going ? RunSeeds.Shown(_root.Loop.Run.Seed) : string.Empty;
+            BoardText.style.display = going ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         public void Resume() => Show(false);
@@ -236,10 +253,16 @@ namespace View
             QuitButton = AddButton(sheet, "Quit", QuitLabel, Quit, ButtonRole.Secondary);
             QuitButton.style.marginBottom = 0f;
 
-            Label mark = Unsigned.Quiet(Title + ", " + StartLabel + ", " + LobbyLabel + ", " + ResumeLabel + ", " + SettingsLabel + ", " + QuitLabel);
+            Label mark = Unsigned.Quiet(Title + ", " + StartLabel + ", " + LobbyLabel + ", " + ResumeLabel + ", " + SettingsLabel + ", " + QuitLabel + ", " + RunSeeds.BoardWord.Trim());
             mark.style.width = ChromeTheme.Size.Sheet;
             ChromeTheme.OverScene(mark);
             _column.Add(mark);
+
+            BoardText = ChromeTheme.Label(string.Empty, TextRole.Small, "Board");
+            BoardText.style.unityTextAlign = TextAnchor.MiddleCenter;
+            BoardText.style.marginTop = ChromeTheme.Space.S;
+            ChromeTheme.OverScene(BoardText);
+            _column.Add(BoardText);
 
             Settings = SettingsScreen.Build(_root.transform, _launch);
             Settings.Closed += () => Show(true);

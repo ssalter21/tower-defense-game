@@ -54,7 +54,7 @@
     { "id": "bonus-damage", "label": "A generated board (seed 1): the wheel open on a damage hex, its readout saying what the hex gives", "state": "build-bonus", "seed": 1, "wave": 1, "cell": "damage", "hover": 0,
       "notes": "The damage hex's ring and line, beside the range hex's." },
 
-    { "id": "sight-cut", "label": "A generated board (seed 1): a tower's range preview with the road a hill hides left out of it", "state": "build-sight", "seed": 1, "wave": 1,
-      "notes": "Hills block shots (ADR-0077); the preview asks the simulation's own sight rule, so a hidden road hex is not drawn as covered." }
+    { "id": "sight-cut", "label": "A generated board (seed 10): a tower's range preview, the road it covers marked with teal pips and the road a hill hides darkened and marked with struck-through red pips, drawn over the wheel", "state": "build-sight", "seed": 10, "wave": 1,
+      "notes": "Hills block shots (ADR-0077); the preview asks the simulation's own sight rule, so a hidden road hex is not drawn as covered. The hex is the one on the board where a hill hides the most road from a tower the first round can afford; the pips and the darkening are unattended placeholders (ADR-0079)." }
   ]
 }

@@ -11,7 +11,9 @@ namespace View
             Covers(map, Hex.FromOddRowOffset(column, row), RangeOf(map, rules, type, column, row), cell);
 
         public static bool Covers(HexMap map, Hex from, int rangeMilliHex, Hex cell) =>
-            Reach.Shoots(from, map.LevelAt(from), rangeMilliHex, cell, map.LevelAt(cell))
-            && Sight.Clear(map, from, cell);
+            InRange(map, from, rangeMilliHex, cell) && Sight.Clear(map, from, cell);
+
+        public static bool InRange(HexMap map, Hex from, int rangeMilliHex, Hex cell) =>
+            Reach.Shoots(from, map.LevelAt(from), rangeMilliHex, cell, map.LevelAt(cell));
     }
 }

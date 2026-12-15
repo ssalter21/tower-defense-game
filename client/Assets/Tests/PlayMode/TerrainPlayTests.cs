@@ -255,6 +255,126 @@ namespace Tests.PlayMode
             }
         }
 
+        [Test]
+        public void EveryRunStartedFromTheMenuDrawsAFreshSeedAndBoardAndThePauseMenuNamesIt()
+        {
+            MatchRoot first = MenuRun();
+            MatchRoot second = MenuRun();
+
+            Assert.That(second.Run.Seed, Is.Not.EqualTo(first.Run.Seed));
+            Assert.That(second.Map.ToText(), Is.Not.EqualTo(first.Map.ToText()));
+            Assert.That(first.Map.ToText(), Is.EqualTo(StreamingContent.GeneratedMap(first.Run.Seed).ToText()));
+
+            first.Menu.Pause();
+
+            Assert.That(first.Menu.BoardText.text, Is.EqualTo(RunSeeds.Shown(first.Run.Seed)));
+            Assert.That(first.Menu.BoardText.style.display.value, Is.EqualTo(UnityEngine.UIElements.DisplayStyle.Flex));
+        }
+
+        [UnityTest]
+        public IEnumerator ARunReplayedFromItsRecordGetsItsOwnBoardBack()
+        {
+            MatchRoot root = MenuRun();
+            RunLoop loop = root.Loop;
+            yield return null;
+
+            (int column, int row, int index) = Placeable(root);
+            UnitType placed = HexWheelChoices.At(root.Composing, column, row)[index].Type;
+            root.Composing.Do(BuildAction.Of(ActionKind.Place, placed.Id, column, row));
+
+            yield return PlayRound(root, loop);
+
+            byte[] record = WrittenRun.Record(root.Run, PlayedScript.Of(loop.Decisions));
+            CommandStream stream = CommandStream.FromBytes(WrittenRun.RecordName, record);
+
+            Assert.That(stream.Seed, Is.EqualTo(root.Run.Seed), "The record carries the run's own seed.");
+
+            MatchRoot again = GeneratedRun(stream.Seed, out _);
+
+            Assert.That(again.Map.ToText(), Is.EqualTo(root.Map.ToText()), "The seed in the record draws the board the run was played on.");
+
+            Run replayed = again.RunOn(stream.Seed);
+            stream.Replay(replayed);
+
+            Assert.That(replayed.Round, Is.EqualTo(root.Run.Round));
+            Assert.That(RunSummary.Outcome(replayed), Is.EqualTo(RunSummary.Outcome(root.Run)));
+            Assert.That(replayed.Board.TypeOn(column, row).Id, Is.EqualTo(placed.Id));
+        }
+
+        [Test]
+        public void EverySeatInALobbyFolderTakesTheSeedTheFirstOneWrote()
+        {
+            string folder = Scratch();
+            System.IO.Directory.CreateDirectory(folder);
+
+            Assert.That(new LobbyDirectory(folder).Seed(() => 11), Is.EqualTo(11UL));
+            Assert.That(new LobbyDirectory(folder).Seed(() => 22), Is.EqualTo(11UL), "A later seat plays the board the first one drew.");
+            Assert.That(new LobbyDirectory(System.IO.Path.Combine(folder, "missing")).Seed(() => 33), Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator TheWheelMarksTheRoadItCoversAndTheRoadAHillHides()
+        {
+            ulong seed = 0;
+            int column = 0;
+            int row = 0;
+            Hex hidden = default;
+            UnitType type = null;
+
+            for (ulong candidate = 1; candidate <= 20 && type == null; candidate++)
+            {
+                if (HiddenRoad(StreamingContent.GeneratedMap(candidate), out column, out row, out hidden, out type))
+                {
+                    seed = candidate;
+                }
+            }
+
+            MatchRoot root = GeneratedRun(seed, out _);
+            yield return null;
+
+            root.Pointer.Open(column, row);
+            root.Wheel.Hover(root.Wheel.Wedges.ToList().FindIndex(wedge => !wedge.Sells && wedge.Type.Id == type.Id));
+
+            Assert.That(root.Wheel.Hidden, Has.Member(hidden), "The road behind the hill is marked as hidden.");
+            Assert.That(root.Wheel.Hidden, Has.None.Matches<Hex>(cell => root.Wheel.Reach.Contains(cell)));
+            Assert.That(root.Wheel.HiddenRoadPips, Is.EqualTo(root.Wheel.Hidden.Count));
+
+            var route = new HashSet<Hex>(root.Map.Route);
+
+            Assert.That(root.Wheel.CoveredRoadPips, Is.EqualTo(root.Wheel.Reach.Count(route.Contains)));
+            Assert.That(root.Wheel.Hidden.All(route.Contains), Is.True, "Only road is marked hidden.");
+        }
+
+        [Test]
+        public void ABonusRingIsNeverUnderTheGroundOnAnySlope()
+        {
+            for (ulong seed = 1; seed <= 3; seed++)
+            {
+                MatchRoot root = GeneratedRun(seed, out _);
+                var heights = new GroundHeights(root.Floor.Skin.GetComponent<UnityEngine.MeshFilter>().sharedMesh);
+
+                foreach (UnityEngine.MeshRenderer ring in new[] { root.Floor.BonusMarks.Range, root.Floor.BonusMarks.Damage })
+                {
+                    foreach (UnityEngine.Vector3 vertex in ring.GetComponent<UnityEngine.MeshFilter>().sharedMesh.vertices)
+                    {
+                        float ground = heights.Highest(vertex, float.NegativeInfinity);
+
+                        Assert.That(ground, Is.GreaterThan(float.NegativeInfinity), "Every point of a ring is over the skin.");
+                        Assert.That(vertex.y - ground, Is.GreaterThanOrEqualTo(BonusMarks.Lift - 1e-4f), "Seed " + seed + ": no point of a ring is under the ground.");
+                    }
+                }
+            }
+        }
+
+        private MatchRoot MenuRun()
+        {
+            MatchRoot root = Playfield();
+            MainMenu menu = root.OpenMenu(RunSeeds.Fresh, TheMatchOnScreen.Art(), new LaunchSettings { LobbyFolder = Scratch() });
+            menu.StartRun();
+
+            return root;
+        }
+
         private MatchRoot GeneratedRun(ulong seed, out RunLoop loop)
         {
             MatchRoot root = Playfield();

@@ -80,6 +80,30 @@ namespace View
             return path;
         }
 
+        public const string RecordName = "run.commands";
+
+        public static string Written(ProvedSession proved, Run run, string directory)
+        {
+            if (run is null) throw new ArgumentNullException(nameof(run));
+
+            string path = Written(proved, directory);
+
+            if (path != null)
+            {
+                File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(path), RecordName), Record(run, proved.Script));
+            }
+
+            return path;
+        }
+
+        public static byte[] Record(Run run, string script)
+        {
+            if (run is null) throw new ArgumentNullException(nameof(run));
+            if (script is null) throw new ArgumentNullException(nameof(script));
+
+            return CommandStream.Of(run, CommandScript.Parse(FileName, script)).ToBytes();
+        }
+
         /// <summary>
         /// Puts the run's own rounds into a pool folder, so that what somebody
         /// played becomes somebody else's opponents.

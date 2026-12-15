@@ -1,5 +1,9 @@
 # 0078 — The client plays a generated board, and shows the ground, the bonus hexes, sight and selling
 
+> **Amended 15 December 2026 by [ADR-0079](0079-every-run-draws-its-own-board.md).** A menu run now draws a
+> fresh seed, a lobby shares one through its folder, a bonus ring stands clear of its slope and the wheel
+> marks the road a hill hides; the seed, ring and sight-cut faults below are answered there.
+
 **Taken on the owner's instruction, every choice below unattended and awaiting the owner.** On 15 December
 2026 Sam chose the five depth rules [ADR-0077](0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md)
 records, and the simulation has done them since. This is how the client shows and plays them. What a run is

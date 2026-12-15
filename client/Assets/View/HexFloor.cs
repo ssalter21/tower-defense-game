@@ -99,7 +99,7 @@ namespace View
             floor.Draw(map, tiles, settings);
             floor.Smooth(map, tiles, settings);
             floor.Scatter(map, scenery, settings, dressing);
-            floor.BonusMarks = BonusMarks.Build(host.transform, map);
+            floor.BonusMarks = BonusMarks.Build(host.transform, map, floor.Skin.GetComponent<MeshFilter>().sharedMesh);
 
             return floor;
         }
