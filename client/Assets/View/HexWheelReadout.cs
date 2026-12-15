@@ -75,7 +75,11 @@ namespace View
 
         public UnitType Showing { get; private set; }
 
-        public void Show(HexWheelWedge wedge)
+        public string Ground { get; private set; } = string.Empty;
+
+        public void Show(HexWheelWedge wedge) => Show(wedge, string.Empty);
+
+        public void Show(HexWheelWedge wedge, string ground)
         {
             if (wedge == null || wedge.Undesigned)
             {
@@ -87,6 +91,24 @@ namespace View
             Showing = wedge.Type;
             _body.Clear();
             _body.Add(Heading(wedge));
+
+            if (wedge.Sells)
+            {
+                Ground = string.Empty;
+                Flavour = string.Empty;
+                Effect = SellWords.Line(wedge.Refund);
+                _body.Add(EffectLine(Effect));
+                _card.style.display = DisplayStyle.Flex;
+
+                return;
+            }
+
+            Ground = ground ?? string.Empty;
+
+            if (Ground.Length > 0)
+            {
+                _body.Add(EffectLine(Ground));
+            }
 
             Flavour = FlavourWords.Of(wedge.Type);
 
@@ -121,6 +143,7 @@ namespace View
         public void Hide()
         {
             Showing = null;
+            Ground = string.Empty;
             Effect = string.Empty;
             Flavour = string.Empty;
             _body.Clear();

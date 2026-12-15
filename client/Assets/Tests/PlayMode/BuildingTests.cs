@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using Sim;
 using UnityEngine;
@@ -266,11 +267,13 @@ namespace Tests.PlayMode
             Climb(root, OverwatchId, FreeColumn, FreeRow);
             root.Pointer.Point(ScreenPointOf(root, FreeColumn, FreeRow));
 
-            Assert.That(root.Building.IsLit, Is.False, "An Overwatch is the top of its line and has nothing to offer.");
+            Assert.That(root.Building.IsLit, Is.True, "An Overwatch is the top of its line, and it can still be sold.");
 
             root.Pointer.Click(ScreenPointOf(root, FreeColumn, FreeRow));
 
-            Assert.That(root.Wheel.IsOpen, Is.False);
+            Assert.That(root.Wheel.IsOpen, Is.True);
+            Assert.That(root.Wheel.Wedges.Count, Is.EqualTo(1));
+            Assert.That(root.Wheel.Wedges[0].Sells, Is.True, "Its wheel offers the sale and nothing else.");
         }
 
         /// <summary>
@@ -403,9 +406,10 @@ namespace Tests.PlayMode
             Assert.That(rungs[0].Price, Is.EqualTo("40 gold"));
             Assert.That(rungs[0].Takeable, Is.True);
             Assert.That(
-                root.Wheel.Wedges.Count - rungs.Count,
+                root.Wheel.Wedges.Count(wedge => wedge.Undesigned),
                 Is.EqualTo(1),
                 "The capstone above the Ranger is held for by one wordless wedge.");
+            Assert.That(root.Wheel.Wedges.Last().Sells, Is.True, "And the Archer can be sold.");
         }
 
         [Test]
@@ -812,7 +816,7 @@ namespace Tests.PlayMode
 
             foreach (HexWheelWedge wedge in root.Wheel.Wedges)
             {
-                if (!wedge.Undesigned)
+                if (!wedge.Undesigned && !wedge.Sells)
                 {
                     designed.Add(wedge);
                 }

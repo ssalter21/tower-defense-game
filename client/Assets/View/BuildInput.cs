@@ -169,10 +169,12 @@ namespace View
                 return false;
             }
 
-            ActionKind kind = _round.StandingOn(_wheel.Column, _wheel.Row) is null ? ActionKind.Place : ActionKind.Upgrade;
+            ActionKind kind = wedge.Sells ? ActionKind.Sell
+                : _round.StandingOn(_wheel.Column, _wheel.Row) is null ? ActionKind.Place
+                : ActionKind.Upgrade;
 
             _round.Do(BuildAction.Of(kind, wedge.Type.Id, _wheel.Column, _wheel.Row));
-            SoundDirector.Play(wedge.Capstone ? Sound.Capstone : kind == ActionKind.Upgrade ? Sound.Upgrade : Sound.PlaceTower);
+            SoundDirector.Play(wedge.Capstone ? Sound.Capstone : kind == ActionKind.Place ? Sound.PlaceTower : Sound.Upgrade);
             _wheel.Close();
             Redraw();
 

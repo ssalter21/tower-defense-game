@@ -63,6 +63,8 @@ namespace View
 
         public MeshRenderer Skin { get; private set; }
 
+        public BonusMarks BonusMarks { get; private set; }
+
         /// <summary>The material a corridor cell is drawn with.</summary>
         public Material RoadMaterial { get; private set; }
 
@@ -97,6 +99,7 @@ namespace View
             floor.Draw(map, tiles, settings);
             floor.Smooth(map, tiles, settings);
             floor.Scatter(map, scenery, settings, dressing);
+            floor.BonusMarks = BonusMarks.Build(host.transform, map);
 
             return floor;
         }

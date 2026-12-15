@@ -100,6 +100,7 @@ $files = @(
     'wave.txt',
     'field.txt',
     'match.replay',
+    'terrain.txt',
     'dressing.txt'
 )
 

@@ -142,6 +142,8 @@ namespace View
         /// </remarks>
         public const string DressingFileName = "dressing.txt";
 
+        public const string TerrainFileName = "terrain.txt";
+
         /// <summary>
         /// Every content file the player has to be able to read, in the order a
         /// match needs them: the types first, because the defense and the wave
@@ -181,6 +183,7 @@ namespace View
             WaveFileName,
             FieldFileName,
             ReplayFileName,
+            TerrainFileName,
         };
 
         /// <summary>
@@ -330,6 +333,12 @@ namespace View
             Ruleset.ParseUtf8(RulesetFileName, Read(RulesetFileName));
 
         /// <summary>The defense, parsed against <paramref name="types"/>.</summary>
+        public static HexMap GeneratedMap(ulong seed) =>
+            MapGenerator.ForRun(ReadTerrain(), ReadRuleset(), seed);
+
+        public static TerrainRules ReadTerrain() =>
+            TerrainRules.ParseUtf8(TerrainFileName, Read(TerrainFileName));
+
         public static TowerLayout ReadDefense(UnitTypeTable types) =>
             TowerLayout.ParseUtf8(DefenseFileName, Read(DefenseFileName), types);
 

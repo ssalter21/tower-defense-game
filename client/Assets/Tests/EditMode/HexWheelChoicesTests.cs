@@ -67,11 +67,13 @@ namespace Tests.EditMode
 
             IReadOnlyList<HexWheelWedge> wedges = HexWheelChoices.Upgrades(round, ladder, column, row);
 
-            Assert.That(wedges, Has.Count.EqualTo(2));
+            Assert.That(wedges, Has.Count.EqualTo(3));
             Assert.That(wedges[0].Type.Id, Is.EqualTo(RangerId));
             Assert.That(wedges[1].Undesigned, Is.True);
             Assert.That(wedges[1].Word, Is.Empty);
             Assert.That(wedges[1].Price, Is.Empty);
+            Assert.That(wedges[2].Sells, Is.True, "The standing Archer can be sold for what it cost.");
+            Assert.That(wedges[2].Refund, Is.EqualTo(round.PriceOf(wedges[2].Type)));
         }
 
         [Test]
@@ -129,7 +131,7 @@ namespace Tests.EditMode
 
             IReadOnlyList<HexWheelWedge> wedges = HexWheelChoices.At(round, column, row);
 
-            IEnumerable<HexWheelWedge> rungs = wedges.Where(wedge => !wedge.Undesigned).ToList();
+            IEnumerable<HexWheelWedge> rungs = wedges.Where(wedge => !wedge.Undesigned && !wedge.Sells).ToList();
 
             Assert.That(rungs.Select(wedge => wedge.Type.Id), Is.EqualTo(new[] { RangerId, 26 }));
             Assert.That(rungs.All(wedge => wedge.Takeable), Is.True);
@@ -138,7 +140,8 @@ namespace Tests.EditMode
             round.Do(BuildAction.Of(ActionKind.Upgrade, RangerId, column, row));
             IReadOnlyList<HexWheelWedge> capstone = HexWheelChoices.At(round, column, row);
 
-            Assert.That(capstone, Has.Count.EqualTo(1));
+            Assert.That(capstone, Has.Count.EqualTo(2));
+            Assert.That(capstone[1].Sells, Is.True);
             Assert.That(capstone[0].Type.Id, Is.EqualTo(OverwatchId));
             Assert.That(capstone[0].Price, Is.EqualTo(RosterNames.CapstoneToken()));
             Assert.That(capstone[0].Refused, Is.True, "No token is banked on the opening round.");

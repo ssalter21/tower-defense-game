@@ -136,7 +136,11 @@ namespace View
 
         public float Opened => IsOpen ? Mathf.Clamp01((Time.unscaledTime - _openedAt) / OpenSeconds) : 0f;
 
-        public static HexWheel Build(Transform parent, Camera camera, HexMap map)
+        public Ruleset Rules { get; private set; }
+
+        public HexWheelReadout Card => _readout;
+
+        public static HexWheel Build(Transform parent, Camera camera, HexMap map, Ruleset rules = null)
         {
             if (parent == null) throw new ArgumentNullException(nameof(parent));
             if (map is null) throw new ArgumentNullException(nameof(map));
@@ -145,6 +149,7 @@ namespace View
             host.transform.SetParent(parent, worldPositionStays: false);
 
             var wheel = host.AddComponent<HexWheel>();
+            wheel.Rules = rules;
             wheel.Assemble(host.AddComponent<UIDocument>(), camera, map);
 
             return wheel;
@@ -267,7 +272,7 @@ namespace View
             }
             else
             {
-                _readout.Show(wedge);
+                _readout.Show(wedge, GroundWords.Of(_map.CellAt(Column, Row), Rules));
             }
 
             Follow();
@@ -656,13 +661,13 @@ namespace View
         {
             ClearReach();
 
-            if (wedge == null || wedge.Undesigned || wedge.Type.RangeMilliHex <= 0)
+            if (wedge == null || wedge.Undesigned || wedge.Sells || wedge.Type.RangeMilliHex <= 0)
             {
                 return;
             }
 
             Hex from = Hex.FromOddRowOffset(Column, Row);
-            int fromLevel = _map.LevelAt(Column, Row);
+            int range = SightedReach.RangeOf(_map, Rules, wedge.Type, Column, Row);
 
             for (int row = 0; row < _map.Height; row++)
             {
@@ -670,7 +675,7 @@ namespace View
                 {
                     Hex cell = Hex.FromOddRowOffset(column, row);
 
-                    if (Sim.Reach.Shoots(from, fromLevel, wedge.Type.RangeMilliHex, cell, _map.LevelAt(column, row)))
+                    if (SightedReach.Covers(_map, from, range, cell))
                     {
                         _reach.Add(cell);
                         _reached.Add(cell);

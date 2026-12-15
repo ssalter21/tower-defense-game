@@ -200,17 +200,36 @@ namespace View
         public void ReturnToMenu() => SceneManager.LoadScene(gameObject.scene.name);
 
         public RunLoop BeginRun(ulong seed, string directory, MatchArt art) =>
-            BeginRun(seed, directory, art, seat: null);
+            BeginRun(seed, directory, art, seat: null, generatedMap: false);
 
-        public RunLoop BeginLobbyRun(ulong seed, LobbySeat seat, MatchArt art)
+        public RunLoop BeginRun(ulong seed, string directory, MatchArt art, bool generatedMap) =>
+            BeginRun(seed, directory, art, seat: null, generatedMap);
+
+        public RunLoop BeginLobbyRun(ulong seed, LobbySeat seat, MatchArt art, bool generatedMap = false)
         {
             if (seat == null) throw new System.ArgumentNullException(nameof(seat));
 
-            return BeginRun(seed, seat.Folder, art, seat);
+            return BeginRun(seed, seat.Folder, art, seat, generatedMap);
         }
 
-        private RunLoop BeginRun(ulong seed, string directory, MatchArt art, LobbySeat seat)
+        public bool PlaysGeneratedMap { get; private set; }
+
+        private (TileSet Tiles, SceneryModels Scenery, DressingSettings Settings, SkySettings Sky) _builtWith;
+
+        private RunLoop BeginRun(ulong seed, string directory, MatchArt art, LobbySeat seat, bool generatedMap)
         {
+            if (generatedMap && Loop == null)
+            {
+                Build(
+                    StreamingContent.GeneratedMap(seed),
+                    _builtWith.Tiles,
+                    _builtWith.Scenery,
+                    _builtWith.Settings,
+                    BoardDressing.Empty,
+                    _builtWith.Sky);
+                PlaysGeneratedMap = true;
+            }
+
             if (Map == null)
             {
                 throw new System.InvalidOperationException(
@@ -288,7 +307,7 @@ namespace View
                         rules,
                         types,
                         ladder,
-                        StreamingContent.ReadDefense(types),
+                        PlaysGeneratedMap ? TowerLayout.Nothing : StreamingContent.ReadDefense(types),
                         StreamingContent.ReadField(types))
                     .Storing(Pool(types).ByStage),
                 seed);
@@ -347,7 +366,7 @@ namespace View
 
             Composing = round;
             Building = BuildBoard.Build(transform, round, art, RoutePath.For(Map), TileMesh, Map, Floor);
-            Wheel = HexWheel.Build(transform, CameraRig.Camera, Map);
+            Wheel = HexWheel.Build(transform, CameraRig.Camera, Map, round.Rules);
             Wave = WaveBar.Build(transform, round);
             Pointer = BuildInput.Build(
                 transform,
@@ -684,6 +703,7 @@ namespace View
             ClearPlayfield();
 
             Map = map;
+            _builtWith = (tiles, scenery, settings, sky);
 
             // Kept across a rebuild rather than made again. It is handed to
             // BuildBoard, which outlives this call, so a fresh mesh here would

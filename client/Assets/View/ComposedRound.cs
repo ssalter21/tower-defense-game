@@ -66,6 +66,8 @@ namespace View
 
         private readonly Board _standing;
 
+        private readonly Ruleset _rules;
+
         private readonly WaveScript _carried;
 
         private readonly UnitType[] _palette;
@@ -98,9 +100,11 @@ namespace View
             CostTable costs,
             UnitTypeTable types,
             HexMap map,
-            Board board)
+            Board board,
+            Ruleset rules = null)
         {
             Wave = wave;
+            _rules = rules ?? StreamingContent.ReadRuleset();
             _capstoneTokens = capstoneTokens;
             _carried = carried ?? throw new ArgumentNullException(nameof(carried));
             _ladder = ladder ?? throw new ArgumentNullException(nameof(ladder));
@@ -146,7 +150,8 @@ namespace View
                 run.Costs,
                 run.Types,
                 run.Map,
-                run.Board);
+                run.Board,
+                run.Rules);
         }
 
         /// <summary>Which round of the run this is.</summary>
@@ -156,6 +161,8 @@ namespace View
         public HexMap Map => _map;
 
         public UpgradeLadder Ladder => _ladder;
+
+        public Ruleset Rules => _rules;
 
         /// <summary>
         /// What has been composed so far. What a commit hands to
@@ -494,6 +501,8 @@ namespace View
         /// </summary>
         public UnitType StandingOn(int column, int row) => Board.TypeOn(column, row);
 
+        public int RefundOn(int column, int row) => Board.PlacementOn(column, row)?.Gold ?? 0;
+
         /// <summary>
         /// Whether the rules would accept <paramref name="action"/> as the next
         /// thing this round does.
@@ -614,7 +623,7 @@ namespace View
         /// </summary>
         private Build Resolve(BuildPhase phase) =>
             phase.Resolve(
-                Wave, _carried, _ladder, _opening, _capstoneTokens, _costs, _types, _map, _standing);
+                Wave, _carried, _ladder, _opening, _capstoneTokens, _costs, _types, _map, _rules, _standing);
 
         /// <summary>
         /// Whether a wave would resolve on this phase's actions. The wave half

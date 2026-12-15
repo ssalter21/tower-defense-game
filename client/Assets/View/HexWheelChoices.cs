@@ -36,7 +36,22 @@ namespace View
             Outward = Nothing;
         }
 
+        private HexWheelWedge(UnitType type, int refund, bool takeable)
+        {
+            Type = type ?? throw new ArgumentNullException(nameof(type));
+            Word = SellWords.Sell;
+            Price = SellWords.Refund(refund);
+            Refund = refund;
+            Sells = true;
+            Takeable = takeable;
+            Outward = Nothing;
+        }
+
         public UnitType Type { get; }
+
+        public bool Sells { get; }
+
+        public int Refund { get; }
 
         public string Word { get; }
 
@@ -55,6 +70,9 @@ namespace View
         public IReadOnlyList<HexWheelWedge> Outward { get; }
 
         public static HexWheelWedge Unfilled() => new HexWheelWedge();
+
+        public static HexWheelWedge Selling(UnitType standing, int refund, bool takeable) =>
+            new HexWheelWedge(standing, refund, takeable);
     }
 
     public static class HexWheelChoices
@@ -113,20 +131,12 @@ namespace View
 
             if (!(standing is null))
             {
-                foreach (UpgradeEdge edge in round.Ladder.Edges)
-                {
-                    if (edge.From == standing.Id)
-                    {
-                        return true;
-                    }
-                }
-
-                return false;
+                return true;
             }
 
             foreach (UnitType root in round.Palette)
             {
-                if (Footing.Of(map, root, column, row).Possible)
+                if (Footing.Of(map, round.Rules, root, column, row).Possible)
                 {
                     return true;
                 }
@@ -207,6 +217,11 @@ namespace View
             {
                 wedges.Add(HexWheelWedge.Unfilled());
             }
+
+            wedges.Add(HexWheelWedge.Selling(
+                standing,
+                round.RefundOn(column, row),
+                round.Allows(BuildAction.Of(ActionKind.Sell, standing.Id, column, row))));
 
             return wedges;
         }

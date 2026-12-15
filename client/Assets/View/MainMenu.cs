@@ -82,7 +82,7 @@ namespace View
         public void StartRun()
         {
             Show(false);
-            _root.BeginRun(_seed, _launch.LobbyFolder, _art);
+            _root.BeginRun(_seed, _launch.LobbyFolder, _art, generatedMap: true);
         }
 
         public void StartLobbyRun()
@@ -97,7 +97,7 @@ namespace View
             }
 
             Show(false);
-            _root.BeginLobbyRun(_seed, seat, _art);
+            _root.BeginLobbyRun(_seed, seat, _art, generatedMap: true);
         }
 
         public void Pause()

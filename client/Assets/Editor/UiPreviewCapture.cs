@@ -233,6 +233,8 @@ namespace View.Editor
 
             public bool towers;
 
+            public int seed;
+
             public string notes;
         }
 
@@ -364,8 +366,8 @@ namespace View.Editor
             root.Build(record.Map, MatchSceneBuilder.Tiles(), MatchSceneBuilder.Scenery(), MatchSceneBuilder.Dressing());
 
             RunLoop loop = OpensOnTheWrapper(shot) ? null
-                : IsLobby(shot) ? root.BeginLobbyRun(record.Seed, LobbySeatFor(shot), MatchSceneBuilder.Art())
-                : root.BeginRun(record.Seed, RunFolder(shot), MatchSceneBuilder.Art());
+                : IsLobby(shot) ? root.BeginLobbyRun(SeedOf(shot, record), LobbySeatFor(shot), MatchSceneBuilder.Art(), shot.seed > 0)
+                : root.BeginRun(SeedOf(shot, record), RunFolder(shot), MatchSceneBuilder.Art(), shot.seed > 0);
 
             Camera camera = root.CameraRig.Camera;
             camera.backgroundColor = SceneFraming.BackgroundColor;
@@ -716,6 +718,20 @@ namespace View.Editor
                     loop.Watch(attacking: false);
                     return;
 
+                case "build-sell":
+                    Place(root, shot, out int soldColumn, out int soldRow);
+                    OpenWheel(root, shot, soldColumn, soldRow);
+                    root.Wheel.Hover(SellWedge(root));
+                    return;
+
+                case "build-bonus":
+                    OpenOn(root, shot, shot.cell == "damage" ? MapCell.DamageBonus : MapCell.RangeBonus);
+                    return;
+
+                case "build-sight":
+                    OpenBehindAHill(root);
+                    return;
+
                 case "build-wheel":
                     if (!string.IsNullOrWhiteSpace(shot.place))
                     {
@@ -754,6 +770,104 @@ namespace View.Editor
                 towers.RegisterCallback<GeometryChangedEvent>(_ =>
                     loop.Sheet.Sections.scrollOffset = new Vector2(0f, Mathf.Max(0f, towers.layout.y - ChromeTheme.Size.ButtonHeightLarge)));
             }
+        }
+
+        private static ulong SeedOf(ShotSpec shot, ReplayBundle record) =>
+            shot.seed > 0 ? (ulong)shot.seed : record.Seed;
+
+        private static int SellWedge(MatchRoot root)
+        {
+            for (int index = 0; index < root.Wheel.Wedges.Count; index++)
+            {
+                if (root.Wheel.Wedges[index].Sells)
+                {
+                    return index;
+                }
+            }
+
+            throw new InvalidOperationException("The wheel on the placed tower offers no sale.");
+        }
+
+        private static void OpenOn(MatchRoot root, ShotSpec shot, MapCell kind)
+        {
+            HexMap map = root.Map;
+
+            for (int row = 0; row < map.Height; row++)
+            {
+                for (int column = 0; column < map.Width; column++)
+                {
+                    if (map.CellAt(column, row) == kind && HexWheelChoices.Opens(root.Composing, column, row))
+                    {
+                        OpenWheel(root, shot, column, row);
+                        return;
+                    }
+                }
+            }
+
+            throw new InvalidOperationException("No " + kind + " hex opens the wheel on this map.");
+        }
+
+        private static void OpenBehindAHill(MatchRoot root)
+        {
+            ComposedRound round = root.Composing;
+            HexMap map = round.Map;
+
+            foreach (UnitType type in round.Palette)
+            {
+                for (int row = 0; row < map.Height; row++)
+                {
+                    for (int column = 0; column < map.Width; column++)
+                    {
+                        if (!round.Allows(BuildAction.Of(ActionKind.Place, type.Id, column, row)) || !HidesRoad(round, type, column, row))
+                        {
+                            continue;
+                        }
+
+                        root.Pointer.Open(column, row);
+                        root.Wheel.Settle();
+
+                        for (int index = 0; index < root.Wheel.Wedges.Count; index++)
+                        {
+                            if (!root.Wheel.Wedges[index].Sells && root.Wheel.Wedges[index].Type.Id == type.Id)
+                            {
+                                root.Wheel.Hover(index);
+                                Debug.Log("UiPreviewCapture: the sight shot opens " + type.Label + " at " + column + "," + row);
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+
+            throw new InvalidOperationException("No affordable tower on this map has a hill between it and the road.");
+        }
+
+        private static bool HidesRoad(ComposedRound round, UnitType type, int column, int row)
+        {
+            HexMap map = round.Map;
+            Hex from = Hex.FromOddRowOffset(column, row);
+            int range = SightedReach.RangeOf(map, round.Rules, type, column, row);
+            int hidden = 0;
+            int seen = 0;
+
+            foreach (Hex step in map.Route)
+            {
+                if (!Reach.Shoots(from, map.LevelAt(from), range, step, map.LevelAt(step)))
+                {
+                    continue;
+                }
+
+                if (Sight.Clear(map, from, step))
+                {
+                    seen++;
+                }
+                else
+                {
+                    hidden++;
+                }
+            }
+
+            return hidden >= 2 && seen >= 2;
         }
 
         private static void OpenWheel(MatchRoot root, ShotSpec shot, int column, int row)

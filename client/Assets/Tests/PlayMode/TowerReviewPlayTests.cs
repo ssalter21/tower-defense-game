@@ -208,7 +208,7 @@ namespace Tests.PlayMode
                 {
                     UnitType type = roots[placed % roots.Count];
 
-                    if (!Footing.Of(root.Map, type, column, row).Possible)
+                    if (!Footing.Of(root.Map, StreamingContent.ReadRuleset(), type, column, row).Possible)
                     {
                         continue;
                     }

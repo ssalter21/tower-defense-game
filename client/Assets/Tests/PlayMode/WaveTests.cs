@@ -900,7 +900,8 @@ namespace Tests.PlayMode
                 CostTable.From(rules, types),
                 types,
                 StreamingContent.ReadMap(),
-                Board.Empty);
+                Board.Empty,
+                rules);
         }
 
         private static UnitTypeTable Types() => StreamingContent.ReadUnitTypes();
@@ -945,6 +946,7 @@ namespace Tests.PlayMode
                 CostTable.From(StreamingContent.ReadRuleset(), types),
                 types,
                 StreamingContent.ReadMap(),
+                StreamingContent.ReadRuleset(),
                 Board.Empty);
         }
 

@@ -89,6 +89,8 @@ $declaration = @'
   2  client/Assets/Tests/PlayMode/SimPluginTests.cs
   6  client/Assets/Tests/PlayMode/SoundTriggerTests.cs
   5  client/Assets/Tests/PlayMode/StoredPoolTests.cs
+  8  client/Assets/Tests/PlayMode/TerrainPlayTests.cs
+  3  client/Assets/Tests/PlayMode/TowerReviewPlayTests.cs
   6  client/Assets/Tests/PlayMode/TowerScoreTests.cs
  21  client/Assets/Tests/PlayMode/WaveTests.cs
   4  client/Assets/Tests/PlayMode/WheelPlayTests.cs

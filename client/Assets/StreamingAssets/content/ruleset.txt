@@ -194,3 +194,21 @@ health        800
 # compute: the rules themselves are exposed completely and always.
 
 snapshot       10        25
+
+# ---------------------------------------------------------------------------
+# THE BOARD
+
+#         vantage  range-milli-hex  damage-percent
+#
+# What a bonus hex gives the tower standing on it. A map marks a range hex R
+# and a damage hex D, and both are ground a tower may be built on like any
+# other. The first number is added to the attack range of a tower on an R hex,
+# in thousandths of a hex, so 1000 is one hex further; it reaches its shots
+# and nothing else, so an aura, a sweep or a blast keeps its own radius. The
+# second is added to every roll a tower on a D hex deals, in percent, rounded
+# down after the one roll a shot makes, so 25 turns a roll of 10 into 12.
+#
+# BOTH ARE UNATTENDED VALUES AWAITING THE OWNER. Nobody has played a board
+# with these hexes on it yet; they are starting figures for him to move.
+
+vantage      1000       25

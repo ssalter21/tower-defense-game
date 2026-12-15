@@ -126,6 +126,18 @@ namespace Tests.PlayMode
         /// </remarks>
         private const string TheFold = "3 waves survived, 0 of 800 health left, 0 dealt over 4 rounds";
 
+        private string ScratchWithNoPool()
+        {
+            string pool = System.IO.Path.Combine(Scratch(), StreamingContent.PoolFolderName);
+
+            if (System.IO.Directory.Exists(pool))
+            {
+                System.IO.Directory.Delete(pool, recursive: true);
+            }
+
+            return Scratch();
+        }
+
         /// <summary>
         /// The whole of that line: the terminal's prefix, the folds, and the
         /// ending named by its enum member.
@@ -165,7 +177,7 @@ namespace Tests.PlayMode
         public void TheSessionIsProvedAndWrittenAndReplaysToTheSameOutcome()
         {
             MatchRoot root = Playfield();
-            RunLoop loop = root.BeginRun(TheMatchOnScreen.Seed, Scratch(), TheMatchOnScreen.Art());
+            RunLoop loop = root.BeginRun(TheMatchOnScreen.Seed, ScratchWithNoPool(), TheMatchOnScreen.Art());
 
             Play(root, loop);
 
@@ -358,7 +370,7 @@ namespace Tests.PlayMode
         public void TheEndFrameSaysWhatTheRunCameTo()
         {
             MatchRoot root = Playfield();
-            RunLoop loop = root.BeginRun(TheMatchOnScreen.Seed, Scratch(), TheMatchOnScreen.Art());
+            RunLoop loop = root.BeginRun(TheMatchOnScreen.Seed, ScratchWithNoPool(), TheMatchOnScreen.Art());
 
             Play(root, loop);
             loop.Header.Follow();
