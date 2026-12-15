@@ -398,6 +398,7 @@ public class DerivationTests
         bonus 25
         health 800
         snapshot 10 25
+        vantage 1000 25
         """;
 
     private const string FingerprintWave = "order  0  1  3  0";
@@ -1375,6 +1376,7 @@ public class DerivationTests
                 CostTable.From(rules, types),
                 types,
                 map,
+                rules,
                 Board.Empty);
 
         fingerprint = fingerprint.Add(composed.Wave.Count, composed.Wave.TotalUnits);
@@ -1411,6 +1413,7 @@ public class DerivationTests
                 CostTable.From(rules, types),
                 types,
                 map,
+                rules,
                 Board.Empty);
 
         return fingerprint.Add(carried.Spent, carried.Wave.TotalUnits);

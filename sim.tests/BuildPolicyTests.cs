@@ -109,6 +109,8 @@ public class BuildPolicyTests
     /// <summary>How many opponents a round of them is resolved against.</summary>
     private const int FieldSize = 2;
 
+    private static readonly Ruleset Rules = TheRuleset.Committed();
+
     [Fact]
     public void The_defense_takes_half_the_purse_and_what_it_declines_to_spend_banks()
     {
@@ -573,7 +575,7 @@ public class BuildPolicyTests
         {
             for (int column = 0; column < map.Width; column++)
             {
-                if (!board.IsFree(column, row) || !Footing.Of(map, type, column, row).Possible)
+                if (!board.IsFree(column, row) || !Footing.Of(map, Rules, type, column, row).Possible)
                 {
                     continue;
                 }
@@ -646,7 +648,7 @@ public class BuildPolicyTests
             {
                 for (int column = 0; column < map.Width; column++)
                 {
-                    if (!board.IsFree(column, row) || !Footing.Of(map, type, column, row).Possible)
+                    if (!board.IsFree(column, row) || !Footing.Of(map, Rules, type, column, row).Possible)
                     {
                         continue;
                     }
@@ -720,7 +722,7 @@ public class BuildPolicyTests
     /// </summary>
     private static int Reached(HexMap map, Board board)
     {
-        TowerCoverage coverage = TowerCoverage.For(map, board.Layout());
+        TowerCoverage coverage = TowerCoverage.For(map, Rules, board.Layout());
         int reached = 0;
 
         for (int step = 0; step < map.Route.Count; step++)

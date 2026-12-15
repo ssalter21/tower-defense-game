@@ -190,8 +190,8 @@ public class RoleTests
 
         Assert.Equal(65, types.ById(Shade).SightingPercent);
 
-        TowerCoverage full = TowerCoverage.For(map, layout);
-        TowerCoverage sighted = TowerCoverage.For(map, layout, types.ById(Shade).SightingPercent);
+        TowerCoverage full = TowerCoverage.For(map, TheRuleset.Committed(), layout);
+        TowerCoverage sighted = TowerCoverage.For(map, TheRuleset.Committed(), layout, types.ById(Shade).SightingPercent);
 
         int shadeAcquiredAt = FirstAcquired(Shade, out Fix64 shadeAt, out int shadeFirstCovered);
         int scoutAcquiredAt = FirstAcquired(SkeletonScout, out Fix64 scoutAt, out _);

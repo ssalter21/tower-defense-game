@@ -207,7 +207,7 @@ public class RecordNegativeTests
     public void A_cell_byte_that_is_not_a_cell_refuses()
     {
         ReplayBundle good = TheMatch.Bundle();
-        byte[] bytes = RecordBytes.With(good.ToBytes(), RecordBytes.BundleCellsOffset, 7);
+        byte[] bytes = RecordBytes.With(good.ToBytes(), RecordBytes.BundleCellsOffset, (byte)MapCell.DamageBonus + 1);
 
         ContentException thrown = Assert.Throws<ContentException>(() => ReplayBundle.FromBytes(bytes));
 

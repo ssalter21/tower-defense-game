@@ -15,7 +15,7 @@ namespace Sim
             RequireUnfinished();
 
             Build build = phase.Resolve(
-                Round + 1, Carrying, Ladder, Purse, CapstoneTokens, Costs, Types, Map, Board);
+                Round + 1, Carrying, Ladder, Purse, CapstoneTokens, Costs, Types, Map, Rules, Board);
 
             return RoundOrders.Of(build.Board.Layout(), build.Wave);
         }
@@ -44,7 +44,7 @@ namespace Sim
             }
 
             Build build = phase.Resolve(
-                Round + 1, Carrying, Ladder, Purse, CapstoneTokens, Costs, Types, Map, Board);
+                Round + 1, Carrying, Ladder, Purse, CapstoneTokens, Costs, Types, Map, Rules, Board);
             RoundOrders orders = RoundOrders.Of(build.Board.Layout(), build.Wave);
 
             RequireUnfinished();

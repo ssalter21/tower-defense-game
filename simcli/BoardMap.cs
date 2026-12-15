@@ -70,6 +70,10 @@ internal static class BoardMap
 
     private const char RockCharacter = '^';
 
+    private const char RangeBonusCharacter = 'R';
+
+    private const char DamageBonusCharacter = 'D';
+
     /// <summary>
     /// How wide one hex is: its character, and the two spaces separating it from
     /// the hex to its left.
@@ -293,6 +297,8 @@ internal static class BoardMap
         MapCell.Water => WaterCharacter,
         MapCell.Forest => ForestCharacter,
         MapCell.Rock => RockCharacter,
+        MapCell.RangeBonus => RangeBonusCharacter,
+        MapCell.DamageBonus => DamageBonusCharacter,
         _ => GroundCharacter,
     };
 }

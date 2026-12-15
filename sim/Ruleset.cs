@@ -37,7 +37,7 @@ namespace Sim
         /// Names this ruleset and its field layout inside the hash. The digit is
         /// the layout version: moving, adding or removing a field bumps it.
         /// </summary>
-        private const string HashLabel = "ruleset/4";
+        private const string HashLabel = "ruleset/5";
 
         /// <summary>The <see cref="InterestCapGold"/> that means no ceiling at all.</summary>
         public const int NoInterestCeiling = 0;
@@ -49,6 +49,8 @@ namespace Sim
         /// inside a 64-bit integer.
         /// </summary>
         private const int MaximumFactor = 1000000;
+
+        private const int MaximumRangeBonusMilliHex = 100000;
 
         /// <summary>
         /// Every rule the file states, in the order the content hash folds them.
@@ -97,6 +99,10 @@ namespace Sim
                 "snapshot",
                 new Column(Field.FreeSnapshotsPerRun, "the free snapshot count", 0, int.MaxValue),
                 new Column(Field.SnapshotPriceGold, "the snapshot price", 0, int.MaxValue)),
+            Rule.Numbers(
+                "vantage",
+                new Column(Field.RangeBonusMilliHex, "the range bonus", 0, MaximumRangeBonusMilliHex),
+                new Column(Field.DamageBonusPercent, "the damage bonus", 0, 1000)),
         };
 
         /// <summary>
@@ -147,6 +153,8 @@ namespace Sim
             HealthPoolGold,
             FreeSnapshotsPerRun,
             SnapshotPriceGold,
+            RangeBonusMilliHex,
+            DamageBonusPercent,
 
             /// <summary>How many of them there are. Not one of them.</summary>
             Count,
@@ -208,6 +216,10 @@ namespace Sim
 
         /// <summary>What a snapshot costs in gold once the free ones are spent.</summary>
         public int SnapshotPriceGold => _values[(int)Field.SnapshotPriceGold];
+
+        public int RangeBonusMilliHex => _values[(int)Field.RangeBonusMilliHex];
+
+        public int DamageBonusPercent => _values[(int)Field.DamageBonusPercent];
 
         /// <summary>
         /// The content hash: a fold over every parsed integer, in field order.

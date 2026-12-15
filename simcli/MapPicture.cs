@@ -102,6 +102,10 @@ internal static class MapPicture
 
     private const string RockFill = "#a39d92";
 
+    private const string RangeBonusFill = "#e6d36a";
+
+    private const string DamageBonusFill = "#e39a7a";
+
     /// <summary>The whole picture, as the bytes of an <c>.svg</c> file.</summary>
     public static string ToSvg(HexMap map)
     {
@@ -310,6 +314,8 @@ internal static class MapPicture
         MapCell.Water => WaterFill,
         MapCell.Forest => ForestFill,
         MapCell.Rock => RockFill,
+        MapCell.RangeBonus => RangeBonusFill,
+        MapCell.DamageBonus => DamageBonusFill,
         _ when MapCells.IsCorridor(cell) => RouteByTier[level],
         _ => GroundByTier[level],
     };

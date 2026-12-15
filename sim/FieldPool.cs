@@ -381,9 +381,9 @@ namespace Sim
                 // this round built.
                 Build built = BuildPhase
                     .Of()
-                    .With(CoverThenUpgradeBot.Decide(map, types, costs, ladder, board, purse, tokens))
+                    .With(CoverThenUpgradeBot.Decide(map, rules, types, costs, ladder, board, purse, tokens))
                     .Resolve(
-                        round + 1, WaveScript.Nothing, ladder, share, tokens, costs, types, map, board);
+                        round + 1, WaveScript.Nothing, ladder, share, tokens, costs, types, map, rules, board);
 
                 board = built.Board;
                 tokens -= built.CapstoneTokensSpent;

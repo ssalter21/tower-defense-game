@@ -24,11 +24,16 @@ namespace Sim
         Forest = 5,
 
         Rock = 6,
+
+        RangeBonus = 7,
+
+        DamageBonus = 8,
     }
 
     public static class MapCells
     {
-        public static bool IsBuildable(MapCell cell) => cell == MapCell.Ground;
+        public static bool IsBuildable(MapCell cell) =>
+            cell == MapCell.Ground || cell == MapCell.RangeBonus || cell == MapCell.DamageBonus;
 
         public static bool IsCorridor(MapCell cell) =>
             cell == MapCell.Route || cell == MapCell.Spawn || cell == MapCell.Exit;
@@ -43,7 +48,9 @@ namespace Sim
     /// The map is authored as one row of characters per line because that is
     /// diffable and an agent can write it. <c>.</c> is ground, <c>#</c> is
     /// corridor, <c>S</c> is the entrance and <c>E</c> the exit, and <c>~</c>,
-    /// <c>T</c> and <c>^</c> are water, forest and rock. Every other
+    /// <c>T</c> and <c>^</c> are water, forest and rock, which nothing may be
+    /// built on, and <c>R</c> and <c>D</c> are ground giving a tower standing
+    /// there a range or a damage bonus. Every other
     /// character is a load error -- including every digit, which is how this
     /// file stays free of numbers without needing the decimal-point rule the
     /// numeric data files carry.
@@ -171,6 +178,10 @@ namespace Sim
         private const char ForestCharacter = 'T';
 
         private const char RockCharacter = '^';
+
+        private const char RangeBonusCharacter = 'R';
+
+        private const char DamageBonusCharacter = 'D';
 
         /// <summary>The letter the ground level is written with; the rest follow it.</summary>
         private const char FirstLevelCharacter = 'a';
@@ -372,7 +383,7 @@ namespace Sim
 
         private static MapCell ReadCellByte(string source, int width, int index, byte value)
         {
-            if (value > (byte)MapCell.Rock)
+            if (value > (byte)MapCell.DamageBonus)
             {
                 throw new ContentException(
                     source,
@@ -382,8 +393,8 @@ namespace Sim
                     + " at column "
                     + ((index % width) + 1).ToString(CultureInfo.InvariantCulture)
                     + ". A cell byte is 0 for ground, 1 for corridor, 2 for the entrance, 3 for the "
-                    + "exit, 4 for water, 5 for forest or 6 for rock, and a byte outside that range is "
-                    + "refused rather than read as ground.");
+                    + "exit, 4 for water, 5 for forest, 6 for rock, 7 for a range bonus or 8 for a damage "
+                    + "bonus, and a byte outside that range is refused rather than read as ground.");
             }
 
             return (MapCell)value;
@@ -898,6 +909,12 @@ namespace Sim
                     case RockCharacter:
                         return MapCell.Rock;
 
+                    case RangeBonusCharacter:
+                        return MapCell.RangeBonus;
+
+                    case DamageBonusCharacter:
+                        return MapCell.DamageBonus;
+
                     default:
                         throw new ContentException(
                             source,
@@ -918,9 +935,13 @@ namespace Sim
                             + WaterCharacter
                             + "' for water, '"
                             + ForestCharacter
-                            + "' for forest or '"
+                            + "' for forest, '"
                             + RockCharacter
-                            + "' for rock, and nothing else -- a digit least of all, because this "
+                            + "' for rock, '"
+                            + RangeBonusCharacter
+                            + "' for a range bonus or '"
+                            + DamageBonusCharacter
+                            + "' for a damage bonus, and nothing else -- a digit least of all, because this "
                             + "file holds no numbers.");
                 }
             }

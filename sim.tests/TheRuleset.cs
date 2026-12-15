@@ -29,6 +29,7 @@ public static class TheRuleset
         bonus 25
         health 800
         snapshot 10 25
+        vantage 1000 25
         """;
 
     /// <summary>The committed file, as text.</summary>

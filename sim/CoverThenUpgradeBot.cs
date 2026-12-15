@@ -127,14 +127,14 @@ namespace Sim
             }
 
             return Decide(
-                run.Map, run.Types, run.Costs, run.Ladder, run.Board, run.Purse, run.CapstoneTokens);
+                run.Map, run.Rules, run.Types, run.Costs, run.Ladder, run.Board, run.Purse, run.CapstoneTokens);
         }
 
         /// <summary>
         /// The same rule, over a board and a purse that belong to no run.
         /// </summary>
         /// <remarks>
-        /// Everything the rule reads, named one by one. A run holds all seven
+        /// Everything the rule reads, named one by one. A run holds all eight
         /// and hands them over; the canned field pool holds a board and a purse
         /// of its own and no run at all, and a wall built by a second copy of
         /// this rule is a wall that can disagree with the one a player builds.
@@ -148,6 +148,7 @@ namespace Sim
         /// <param name="capstoneTokens">How many capstone tokens the round holds, all of them spendable.</param>
         public static IReadOnlyList<BuildAction> Decide(
             HexMap map,
+            Ruleset rules,
             UnitTypeTable types,
             CostTable costs,
             UpgradeLadder ladder,
@@ -158,6 +159,11 @@ namespace Sim
             if (map is null)
             {
                 throw new ArgumentNullException(nameof(map));
+            }
+
+            if (rules is null)
+            {
+                throw new ArgumentNullException(nameof(rules));
             }
 
             if (types is null)
@@ -187,7 +193,7 @@ namespace Sim
 
             UnitType[] byPrice = ByPrice(types, costs);
             UnitType[] placeable = Placeable(byPrice, ladder);
-            bool[] covered = CoveredBy(map, board);
+            bool[] covered = CoveredBy(map, rules, board);
             var actions = new List<BuildAction>();
             int left = BudgetOf(purse);
             int spare = capstoneTokens;
@@ -203,7 +209,7 @@ namespace Sim
             // only way anything does.
             while (true)
             {
-                (UnitType? type, int column, int row) = BestValue(map, board, placeable, costs, covered);
+                (UnitType? type, int column, int row) = BestValue(map, rules, board, placeable, costs, covered);
 
                 if (type is null)
                 {
@@ -224,7 +230,7 @@ namespace Sim
 
                 actions.Add(BuildAction.Of(ActionKind.Place, type.Id, column, row));
                 board = board.Place(type, column, row);
-                Reach(covered, map, type, column, row);
+                Reach(covered, map, rules, type, column, row);
                 left -= price;
             }
 
@@ -238,7 +244,7 @@ namespace Sim
             while (true)
             {
                 (UnitType? type, ActionKind kind, int column, int row) =
-                    BestBuy(map, board, placeable, byPrice, costs, ladder);
+                    BestBuy(map, rules, board, placeable, byPrice, costs, ladder);
 
                 if (type is null)
                 {
@@ -268,7 +274,7 @@ namespace Sim
             // cell the gold would then have scored differently.
             while (spare > 0)
             {
-                (UnitType? into, int column, int row) = BestCapstone(map, board, byPrice, ladder);
+                (UnitType? into, int column, int row) = BestCapstone(map, rules, board, byPrice, ladder);
 
                 if (into is null)
                 {
@@ -305,6 +311,7 @@ namespace Sim
         /// </remarks>
         private static (UnitType? Type, int Column, int Row) BestValue(
             HexMap map,
+            Ruleset rules,
             Board board,
             UnitType[] byPrice,
             CostTable costs,
@@ -318,7 +325,7 @@ namespace Sim
 
             for (int index = 0; index < byPrice.Length; index++)
             {
-                (int column, int row, int gained) = Best(map, board, byPrice[index], covered);
+                (int column, int row, int gained) = Best(map, rules, board, byPrice[index], covered);
                 int price = costs.PriceOf(Purchase.Unit(byPrice[index].Id));
 
                 if (gained * bestPrice > bestGained * price)
@@ -347,6 +354,7 @@ namespace Sim
         /// </remarks>
         private static (int Column, int Row, int Gained) Best(
             HexMap map,
+            Ruleset rules,
             Board board,
             UnitType type,
             bool[] covered)
@@ -359,12 +367,12 @@ namespace Sim
             {
                 for (int column = 0; column < map.Width; column++)
                 {
-                    if (!board.IsFree(column, row) || !Footing.Of(map, type, column, row).Possible)
+                    if (!board.IsFree(column, row) || !Footing.Of(map, rules, type, column, row).Possible)
                     {
                         continue;
                     }
 
-                    int gained = Gained(map, type, column, row, covered);
+                    int gained = Gained(map, rules, type, column, row, covered);
 
                     if (gained > best)
                     {
@@ -402,6 +410,7 @@ namespace Sim
         /// </remarks>
         private static (UnitType? Type, ActionKind Kind, int Column, int Row) BestBuy(
             HexMap map,
+            Ruleset rules,
             Board board,
             UnitType[] placeable,
             UnitType[] byPrice,
@@ -431,12 +440,12 @@ namespace Sim
                 {
                     for (int column = 0; column < map.Width; column++)
                     {
-                        if (!board.IsFree(column, row) || !Footing.Of(map, type, column, row).Possible)
+                        if (!board.IsFree(column, row) || !Footing.Of(map, rules, type, column, row).Possible)
                         {
                             continue;
                         }
 
-                        long damage = DamageOverRoute(map, type, column, row);
+                        long damage = DamageOverRoute(map, rules, type, column, row);
 
                         if (damage * bestGold > bestDamage * gold)
                         {
@@ -478,7 +487,7 @@ namespace Sim
                         continue;
                     }
 
-                    long damage = DamageOverRoute(map, into, placement.Column, placement.Row);
+                    long damage = DamageOverRoute(map, rules, into, placement.Column, placement.Row);
 
                     if (damage * bestGold > bestDamage * gold)
                     {
@@ -533,6 +542,7 @@ namespace Sim
         /// </remarks>
         private static (UnitType? Type, int Column, int Row) BestCapstone(
             HexMap map,
+            Ruleset rules,
             Board board,
             UnitType[] byPrice,
             UpgradeLadder ladder)
@@ -547,7 +557,7 @@ namespace Sim
             {
                 Placement placement = board.Placements[index];
                 long standingDamage = DamageOverRoute(
-                    map, placement.Type, placement.Column, placement.Row);
+                    map, rules, placement.Type, placement.Column, placement.Row);
                 long standingTicks = placement.Type.CooldownTicks;
 
                 for (int other = 0; other < byPrice.Length; other++)
@@ -564,7 +574,7 @@ namespace Sim
                         continue;
                     }
 
-                    long damage = DamageOverRoute(map, into, placement.Column, placement.Row);
+                    long damage = DamageOverRoute(map, rules, into, placement.Column, placement.Row);
 
                     if (damage * standingTicks <= standingDamage * ticks)
                     {
@@ -603,18 +613,19 @@ namespace Sim
         /// doubled alike, so the factor cancels out of the comparison and the
         /// middle is never halved into an integer that rounds.
         /// </remarks>
-        private static long DamageOverRoute(HexMap map, UnitType type, int column, int row) =>
-            (long)(type.DamageMin + type.DamageMax) * type.Targets * Reaching(map, type, column, row);
+        private static long DamageOverRoute(HexMap map, Ruleset rules, UnitType type, int column, int row) =>
+            (long)(type.DamageMin + type.DamageMax) * type.Targets * Reaching(map, rules, type, column, row);
 
         /// <summary>How many route hexes a type standing on this cell reaches, covered or not.</summary>
-        private static int Reaching(HexMap map, UnitType type, int column, int row)
+        private static int Reaching(HexMap map, Ruleset rules, UnitType type, int column, int row)
         {
             Hex hex = Hex.FromOddRowOffset(column, row);
+            int range = Footing.RangeOf(map, rules, type, column, row);
             int reaching = 0;
 
             for (int step = 0; step < map.Route.Count; step++)
             {
-                if (Footing.Reaches(map, hex, type.RangeMilliHex, map.Route[step]))
+                if (Footing.Reaches(map, hex, range, map.Route[step]))
                 {
                     reaching++;
                 }
@@ -693,7 +704,7 @@ namespace Sim
         }
 
         /// <summary>Which route hexes the board already reaches, one flag per step of the route.</summary>
-        private static bool[] CoveredBy(HexMap map, Board board)
+        private static bool[] CoveredBy(HexMap map, Ruleset rules, Board board)
         {
             var covered = new bool[map.Route.Count];
 
@@ -701,7 +712,7 @@ namespace Sim
             {
                 Placement placement = board.Placements[index];
 
-                Reach(covered, map, placement.Type, placement.Column, placement.Row);
+                Reach(covered, map, rules, placement.Type, placement.Column, placement.Row);
             }
 
             return covered;
@@ -711,14 +722,15 @@ namespace Sim
         /// How many unreached route hexes a type standing on this cell would
         /// reach: <see cref="Reaching"/> narrowed to the steps nothing covers yet.
         /// </summary>
-        private static int Gained(HexMap map, UnitType type, int column, int row, bool[] covered)
+        private static int Gained(HexMap map, Ruleset rules, UnitType type, int column, int row, bool[] covered)
         {
             Hex hex = Hex.FromOddRowOffset(column, row);
+            int range = Footing.RangeOf(map, rules, type, column, row);
             int gained = 0;
 
             for (int step = 0; step < map.Route.Count; step++)
             {
-                if (!covered[step] && Footing.Reaches(map, hex, type.RangeMilliHex, map.Route[step]))
+                if (!covered[step] && Footing.Reaches(map, hex, range, map.Route[step]))
                 {
                     gained++;
                 }
@@ -728,13 +740,14 @@ namespace Sim
         }
 
         /// <summary>Marks every route hex a type standing on this cell reaches.</summary>
-        private static void Reach(bool[] covered, HexMap map, UnitType type, int column, int row)
+        private static void Reach(bool[] covered, HexMap map, Ruleset rules, UnitType type, int column, int row)
         {
             Hex hex = Hex.FromOddRowOffset(column, row);
+            int range = Footing.RangeOf(map, rules, type, column, row);
 
             for (int step = 0; step < map.Route.Count; step++)
             {
-                covered[step] = covered[step] || Footing.Reaches(map, hex, type.RangeMilliHex, map.Route[step]);
+                covered[step] = covered[step] || Footing.Reaches(map, hex, range, map.Route[step]);
             }
         }
     }

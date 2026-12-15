@@ -84,7 +84,7 @@ public class DefenseTests
         // Column 4, row 1 is corridor on the committed map. A tower there would
         // be a wall, and a wall is how mazing gets in.
         ContentException thrown = Assert.Throws<ContentException>(
-            () => TowerCoverage.For(TheMatch.Map(), TowerLayout.Parse("tower 3 4 1", TheMatch.Types())));
+            () => TowerCoverage.For(TheMatch.Map(), TheRuleset.Committed(), TowerLayout.Parse("tower 3 4 1", TheMatch.Types())));
 
         Assert.Contains("corridor cell", thrown.Message, StringComparison.Ordinal);
     }
@@ -93,7 +93,7 @@ public class DefenseTests
     public void A_tower_off_the_edge_of_the_map_refuses_to_load()
     {
         Assert.Throws<ContentException>(
-            () => TowerCoverage.For(TheMatch.Map(), TowerLayout.Parse("tower 3 40 40", TheMatch.Types())));
+            () => TowerCoverage.For(TheMatch.Map(), TheRuleset.Committed(), TowerLayout.Parse("tower 3 40 40", TheMatch.Types())));
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class DefenseTests
         // enough from the route to be out of range of all of it -- which is a
         // fact about that map and not a reason to leave the check unobserved.
         ContentException thrown = Assert.Throws<ContentException>(
-            () => TowerCoverage.For(RoomToMissTheRoute, TowerLayout.Parse("tower 3 4 5", TheMatch.Types())));
+            () => TowerCoverage.For(RoomToMissTheRoute, TheRuleset.Committed(), TowerLayout.Parse("tower 3 4 5", TheMatch.Types())));
 
         Assert.Contains("cannot reach", thrown.Message, StringComparison.Ordinal);
         Assert.Equal(1, thrown.Line);
@@ -126,9 +126,9 @@ public class DefenseTests
         // column and row. Nothing here has a source file to point into, and the
         // answers do not invent one -- what comes back is a clause, and each
         // caller supplies its own subject and its own exception.
-        Footing offMap = Footing.Of(map, bolt, 40, 40);
-        Footing corridor = Footing.Of(map, bolt, 4, 1);
-        Footing sound = Footing.Of(map, standing.Type, standing.Column, standing.Row);
+        Footing offMap = Footing.Of(map, TheRuleset.Committed(), bolt, 40, 40);
+        Footing corridor = Footing.Of(map, TheRuleset.Committed(), bolt, 4, 1);
+        Footing sound = Footing.Of(map, TheRuleset.Committed(), standing.Type, standing.Column, standing.Row);
 
         Assert.False(offMap.Possible);
         Assert.Contains("off a", offMap.Fault, StringComparison.Ordinal);
@@ -147,7 +147,7 @@ public class DefenseTests
         // grid and is ground -- a possible position -- and no part of the route
         // is within a bolt's three hexes of it. A caller reading a file refuses
         // that; a caller reading a player's decision may not.
-        Footing footing = Footing.Of(RoomToMissTheRoute, TheMatch.Types().ById(3), 4, 5);
+        Footing footing = Footing.Of(RoomToMissTheRoute, TheRuleset.Committed(), TheMatch.Types().ById(3), 4, 5);
 
         Assert.True(footing.Possible);
         Assert.False(footing.ReachesRoute);
@@ -168,7 +168,7 @@ public class DefenseTests
             .Place(types.ById(3), 1, 1)
             .Layout();
 
-        var coverage = TowerCoverage.For(RoomToMissTheRoute, built);
+        var coverage = TowerCoverage.For(RoomToMissTheRoute, TheRuleset.Committed(), built);
 
         Assert.Equal(0, coverage.IntervalCount(1));
         Assert.False(coverage.Covers(1, Fix64.Zero));
@@ -187,13 +187,13 @@ public class DefenseTests
         // Zero, because a placement carries no line. The refusal survives the
         // absence of one; only the reason changes.
         ContentException corridor = Assert.Throws<ContentException>(
-            () => TowerCoverage.For(TheMatch.Map(), Board.Empty.Place(types.ById(3), 4, 1).Layout()));
+            () => TowerCoverage.For(TheMatch.Map(), TheRuleset.Committed(), Board.Empty.Place(types.ById(3), 4, 1).Layout()));
 
         Assert.Contains("corridor cell", corridor.Message, StringComparison.Ordinal);
         Assert.Equal(0, corridor.Line);
 
         ContentException offMap = Assert.Throws<ContentException>(
-            () => TowerCoverage.For(TheMatch.Map(), Board.Empty.Place(types.ById(3), 40, 40).Layout()));
+            () => TowerCoverage.For(TheMatch.Map(), TheRuleset.Committed(), Board.Empty.Place(types.ById(3), 40, 40).Layout()));
 
         Assert.Contains("off a", offMap.Message, StringComparison.Ordinal);
         Assert.Equal(0, offMap.Line);
@@ -204,7 +204,7 @@ public class DefenseTests
     {
         UnitTypeTable types = TheMatch.Types();
         TowerLayout layout = TheMatch.Layout(types);
-        var coverage = TowerCoverage.For(TheMatch.Map(), layout);
+        var coverage = TowerCoverage.For(TheMatch.Map(), TheRuleset.Committed(), layout);
 
         for (int tower = 0; tower < layout.Count; tower++)
         {
@@ -226,7 +226,7 @@ public class DefenseTests
         // the assertion that stops that being true by accident after a retune.
         UnitTypeTable types = TheMatch.Types();
         TowerLayout layout = TheMatch.Layout(types);
-        var coverage = TowerCoverage.For(TheMatch.Map(), layout);
+        var coverage = TowerCoverage.For(TheMatch.Map(), TheRuleset.Committed(), layout);
 
         for (int tower = 0; tower < layout.Count; tower++)
         {
@@ -249,7 +249,7 @@ public class DefenseTests
     {
         UnitTypeTable types = TheMatch.Types();
         TowerLayout layout = TheMatch.Layout(types);
-        var coverage = TowerCoverage.For(TheMatch.Map(), layout);
+        var coverage = TowerCoverage.For(TheMatch.Map(), TheRuleset.Committed(), layout);
 
         // Whatever the first tower's first stretch is, a point inside it is in
         // range and a point a whole hex before it is not. Two comparisons on a

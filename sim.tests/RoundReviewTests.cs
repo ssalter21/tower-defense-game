@@ -353,7 +353,7 @@ public class RoundReviewTests
 
                 TowerLayout alone = Board.Empty.Place(shooter, column, row).Layout();
 
-                if (TowerCoverage.For(map, alone).IntervalCount(0) > 0)
+                if (TowerCoverage.For(map, TheRuleset.Committed(), alone).IntervalCount(0) > 0)
                 {
                     continue;
                 }

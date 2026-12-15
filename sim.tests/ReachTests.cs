@@ -265,11 +265,11 @@ public class ReachTests
         UnitTypeTable types = UnitTypeTable.Parse("reach units", AWalkerAndATowerAtOneHex);
         HexMap map = HexMap.Parse("reach map", ACellBesideTheCorridorAndBelowIt);
 
-        Footing footing = Footing.Of(map, types.ById(3), 1, 1);
+        Footing footing = Footing.Of(map, TheRuleset.Committed(), types.ById(3), 1, 1);
 
         Assert.True(footing.Sound);
 
-        TowerCoverage coverage = TowerCoverage.For(map, TowerLayout.Parse("tower 3 1 1", types));
+        TowerCoverage coverage = TowerCoverage.For(map, TheRuleset.Committed(), TowerLayout.Parse("tower 3 1 1", types));
 
         Assert.True(coverage.Covers(0, Fix64.FromInt(1)));
     }
@@ -284,6 +284,7 @@ public class ReachTests
         // so they are one run.
         TowerCoverage flat = TowerCoverage.For(
             HexMap.Parse("flat map", TheSameBoardOnTheFlat),
+            TheRuleset.Committed(),
             TowerLayout.Parse("reach defense", defense, types));
 
         Assert.Equal(1, flat.IntervalCount(0));
@@ -294,6 +295,7 @@ public class ReachTests
         // cells either side of the ridge untouched.
         TowerCoverage ridged = TowerCoverage.For(
             HexMap.Parse("ridge map", RidgeAcrossTheCorridor),
+            TheRuleset.Committed(),
             TowerLayout.Parse("reach defense", defense, types));
 
         Assert.Equal(2, ridged.IntervalCount(0));

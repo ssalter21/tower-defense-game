@@ -529,7 +529,7 @@ namespace Sim
         /// <para>
         /// The decision is checked against this run's upgrade ladder, this run's
         /// board and map, and this run's purse -- by
-        /// <see cref="BuildPhase.Resolve(int, WaveScript, UpgradeLadder, Purse, int, CostTable, UnitTypeTable, HexMap, Board)"/>,
+        /// <see cref="BuildPhase.Resolve(int, WaveScript, UpgradeLadder, Purse, int, CostTable, UnitTypeTable, HexMap, Ruleset, Board)"/>,
         /// which is the surface a stored command stream is validated against
         /// too, so there is one implementation of the rules and not two.
         /// </para>
@@ -581,7 +581,7 @@ namespace Sim
             }
 
             Build build = phase.Resolve(
-                Round + 1, Carrying, Ladder, Purse, CapstoneTokens, Costs, Types, Map, Board);
+                Round + 1, Carrying, Ladder, Purse, CapstoneTokens, Costs, Types, Map, Rules, Board);
             RoundOrders orders = RoundOrders.Of(build.Board.Layout(), build.Wave);
 
             RequireUnfinished();

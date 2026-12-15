@@ -66,12 +66,12 @@ public class UnbuildableGroundTests
     {
         HexMap map = HexMap.Parse("wild map", RoadThroughTheWilds);
         byte[] cells = map.ToCellBytes();
-        cells[0] = (byte)MapCell.Rock + 1;
+        cells[0] = (byte)MapCell.DamageBonus + 1;
 
         ContentException thrown = Assert.Throws<ContentException>(
             () => HexMap.FromCells("inlined", map.Width, map.Height, cells, map.ToLevelBytes()));
 
-        Assert.Contains("6 for rock", thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("8 for a damage", thrown.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public class UnbuildableGroundTests
     {
         HexMap map = HexMap.Parse("wild map", RoadThroughTheWilds);
 
-        Footing footing = Footing.Of(map, TheMatch.Types().ById(Soldier), column, row);
+        Footing footing = Footing.Of(map, TheRuleset.Committed(), TheMatch.Types().ById(Soldier), column, row);
 
         Assert.False(footing.Possible);
         Assert.False(footing.Sound);
@@ -106,7 +106,7 @@ public class UnbuildableGroundTests
     {
         HexMap map = HexMap.Parse("wild map", RoadThroughTheWilds);
 
-        Assert.True(Footing.Of(map, TheMatch.Types().ById(Soldier), 3, 2).Sound);
+        Assert.True(Footing.Of(map, TheRuleset.Committed(), TheMatch.Types().ById(Soldier), 3, 2).Sound);
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public class UnbuildableGroundTests
         UnitTypeTable types = TheMatch.Types();
 
         ContentException thrown = Assert.Throws<ContentException>(
-            () => TowerCoverage.For(map, TowerLayout.Parse("wild defense", "tower 11 1 2", types)));
+            () => TowerCoverage.For(map, TheRuleset.Committed(), TowerLayout.Parse("wild defense", "tower 11 1 2", types)));
 
         Assert.Contains("forest", thrown.Message, StringComparison.Ordinal);
     }
@@ -140,7 +140,7 @@ public class UnbuildableGroundTests
         HexMap map = HexMap.Parse("wild map", RoadThroughTheWilds);
 
         IReadOnlyList<BuildAction> actions = CoverThenUpgradeBot.Decide(
-            map, run.Types, run.Costs, run.Ladder, Board.Empty, Purse.Holding(1000), 0);
+            map, run.Rules, run.Types, run.Costs, run.Ladder, Board.Empty, Purse.Holding(1000), 0);
 
         Assert.Contains(actions, action => action.Kind == ActionKind.Place);
 
@@ -193,5 +193,6 @@ public class UnbuildableGroundTests
             run.Costs,
             run.Types,
             map,
+            run.Rules,
             Board.Empty);
 }

@@ -397,6 +397,7 @@ namespace Sim
             CostTable costs,
             UnitTypeTable types,
             HexMap map,
+            Ruleset rules,
             Board board)
         {
             if (carried is null)
@@ -429,6 +430,11 @@ namespace Sim
                 throw new ArgumentNullException(nameof(map));
             }
 
+            if (rules is null)
+            {
+                throw new ArgumentNullException(nameof(rules));
+            }
+
             if (board is null)
             {
                 throw new ArgumentNullException(nameof(board));
@@ -453,7 +459,7 @@ namespace Sim
             for (int index = 0; index < _actions.Length; index++)
             {
                 (built, left, tokens) =
-                    Applied(_actions[index], wave, built, left, tokens, costs, types, map, ladder);
+                    Applied(_actions[index], wave, built, left, tokens, costs, types, map, rules, ladder);
             }
 
             // What the board cost, taken off the purse the actions left rather
@@ -657,6 +663,7 @@ namespace Sim
             CostTable costs,
             UnitTypeTable types,
             HexMap map,
+            Ruleset rules,
             UpgradeLadder ladder)
         {
             string naming = Naming(action, wave);
@@ -680,7 +687,7 @@ namespace Sim
                         + "it is not a tier, it is a second row at a higher price.");
                 }
 
-                Footing footing = Footing.Of(map, type, action.Column, action.Row);
+                Footing footing = Footing.Of(map, rules, type, action.Column, action.Row);
 
                 if (!footing.Possible)
                 {

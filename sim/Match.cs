@@ -147,6 +147,8 @@ namespace Sim
         /// <summary>Thousandths of a hex. Speeds are authored in them.</summary>
         private const int MilliHexPerHex = 1000;
 
+        private const int PercentOfARoll = 100;
+
         /// <summary>Tenths of a hex, for the lateral offsets below.</summary>
         private const int LateralDenominator = 10;
 
@@ -235,6 +237,8 @@ namespace Sim
         private readonly int[] _leakedRaisedByOrder;
 
         private readonly Tower[] _towers;
+
+        private readonly int[] _shotPercentByTower;
 
         private Creep[] _creeps;
 
@@ -382,7 +386,7 @@ namespace Sim
             _layout = layout ?? throw new ArgumentNullException(nameof(layout));
             _wave = wave ?? throw new ArgumentNullException(nameof(wave));
 
-            _coverage = TowerCoverage.For(map, layout);
+            _coverage = TowerCoverage.For(map, rules, layout);
             _dice = new Pcg32(seed);
             Map = map;
             Seed = seed;
@@ -446,12 +450,13 @@ namespace Sim
 
             for (int index = 0; index < _sightings.Length; index++)
             {
-                _sightedCoverages[index] = TowerCoverage.For(map, layout, _sightings[index]);
+                _sightedCoverages[index] = TowerCoverage.For(map, rules, layout, _sightings[index]);
             }
 
             _walkersRaise = walkersRaise;
 
             _towers = new Tower[layout.Count];
+            _shotPercentByTower = new int[layout.Count];
             _targetsPerTower = 1;
 
             bool towersPulse = false;
@@ -463,6 +468,11 @@ namespace Sim
                 RequireResolvable(standing);
 
                 towersPulse = towersPulse || standing.Bubble.IsAnAura;
+
+                PlacedTower placed = layout.Towers[index];
+                _shotPercentByTower[index] = map.CellAt(placed.Column, placed.Row) == MapCell.DamageBonus
+                    ? PercentOfARoll + rules.DamageBonusPercent
+                    : PercentOfARoll;
 
                 if (standing.Targets > _targetsPerTower)
                 {
@@ -1736,7 +1746,8 @@ namespace Sim
         {
             // The one and only draw. Once per shot, on the one stream, whether
             // or not the shot is going to land on anything.
-            int damage = _dice.NextInRange(type.DamageMin, type.DamageMax + 1);
+            int damage = (int)((long)_dice.NextInRange(type.DamageMin, type.DamageMax + 1)
+                * _shotPercentByTower[tower] / PercentOfARoll);
             _shotsFired++;
 
             events?.TowerFired(_towers[tower].Id, targetId);

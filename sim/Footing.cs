@@ -79,11 +79,16 @@ namespace Sim
         public string Fault => _fault ?? string.Empty;
 
         /// <summary>What a map says about one cell, for one type of tower.</summary>
-        public static Footing Of(HexMap map, UnitType type, int column, int row)
+        public static Footing Of(HexMap map, Ruleset rules, UnitType type, int column, int row)
         {
             if (map is null)
             {
                 throw new ArgumentNullException(nameof(map));
+            }
+
+            if (rules is null)
+            {
+                throw new ArgumentNullException(nameof(rules));
             }
 
             if (type is null)
@@ -131,10 +136,11 @@ namespace Sim
             }
 
             Hex hex = Hex.FromOddRowOffset(column, row);
+            int range = RangeOf(map, rules, type, column, row);
 
             for (int step = 0; step < map.Route.Count; step++)
             {
-                if (Reaches(map, hex, type.RangeMilliHex, map.Route[step]))
+                if (Reaches(map, hex, range, map.Route[step]))
                 {
                     return new Footing(true, true, null);
                 }
@@ -144,7 +150,7 @@ namespace Sim
                 true,
                 false,
                 "which cannot reach any part of the route: its range is "
-                + type.RangeMilliHex.ToString(CultureInfo.InvariantCulture)
+                + range.ToString(CultureInfo.InvariantCulture)
                 + " thousandths of a hex, and no corridor cell is that close once the climb to it "
                 + "is counted. A tower that can never fire is what a mistyped coordinate looks "
                 + "like, and it would otherwise present as a balance problem.");
@@ -171,6 +177,28 @@ namespace Sim
         /// </remarks>
         internal static bool Reaches(HexMap map, Hex from, int rangeMilliHex, Hex cell) =>
             Reach.Shoots(from, map.LevelAt(from), rangeMilliHex, cell, map.LevelAt(cell));
+
+        public static int RangeOf(HexMap map, Ruleset rules, UnitType type, int column, int row)
+        {
+            if (map is null)
+            {
+                throw new ArgumentNullException(nameof(map));
+            }
+
+            if (rules is null)
+            {
+                throw new ArgumentNullException(nameof(rules));
+            }
+
+            if (type is null)
+            {
+                throw new ArgumentNullException(nameof(type));
+            }
+
+            return map.CellAt(column, row) == MapCell.RangeBonus
+                ? type.RangeMilliHex + rules.RangeBonusMilliHex
+                : type.RangeMilliHex;
+        }
 
         private static string UnbuildableName(MapCell cell) => cell switch
         {
