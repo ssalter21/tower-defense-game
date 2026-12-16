@@ -72,8 +72,8 @@ because it is finished, at that stage, forever.
 
 **A run is ten waves.** A round is one build phase plus the wave after it.
 
-**Health is a pool denominated in gold, and a leaked creep costs health equal to its cost, one for one.** Gold
-cannot repair it. Damage taken in a round is the field average, not the sum. Zero health ends the run — a flag,
+**Health is a pool denominated in gold, and a leaked creep costs health equal to its cost times the share of its
+own health it has left, rounded up** ([ADR-0080](adr/0080-a-wounded-leak-costs-its-remaining-share.md)). Gold cannot repair it. Damage taken in a round is the field average, not the sum. Zero health ends the run — a flag,
 not a rule, so a scripted run can be played in no-death mode. **A run is scored the way Opus Magnum scores
 a solution: several metrics, each a position on the lobby's curve, never added into one number** *(designed,
 not built)*. The offense is one of the metrics. What a player is shown is every player's bar with their own

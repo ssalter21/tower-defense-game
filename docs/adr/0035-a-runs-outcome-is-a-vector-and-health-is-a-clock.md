@@ -1,5 +1,9 @@
 # 0035 — A run's outcome is a vector, and health is a clock denominated in gold
 
+> **Amended 15 December 2026 by [ADR-0080](0080-a-wounded-leak-costs-its-remaining-share.md).** A leaked
+> creep costs its price scaled by the health it has left, so "one for one" below holds only for an unhurt
+> creep.
+
 A run records one pair per round — what its wave got past the field, and what the field's waves got past its
 defense, both priced in gold. Health, waves survived, how the run ended and every score are folds over that
 vector, computed in `RunOutcome` and carried nowhere else.

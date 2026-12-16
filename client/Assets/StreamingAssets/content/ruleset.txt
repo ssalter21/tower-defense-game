@@ -128,14 +128,14 @@ purse         100
 #         bonus  percent
 #
 # The performance bonus, as a share of what a wave got past the field. Leak cost
-# dealt is priced in gold -- a leaked creep costs its own price, one for one --
-# so this row says what one point of health damage pays. A wave that deals
+# dealt is priced in gold -- a leaked creep costs its price scaled by the health
+# it has left -- so this row says what one point of health damage pays. A wave that deals
 # eighteen times as much is paid eighteen times as much, which is the whole of
 # the rule: gold is earned for the damage a wave does and for nothing else.
 #
-# IT IS NOT CAPPED, AND WHAT BOUNDS IT IS THE WAVE. Leak cost sums price times
-# leaked over a wave's own orders, so a round can deal at most the full price of
-# the wave it sent -- every creep leaking against every opponent. That number is
+# IT IS NOT CAPPED, AND WHAT BOUNDS IT IS THE WAVE. No leaked creep costs more
+# than its price, so a round can deal at most the full price of the wave it
+# sent -- every creep leaking unhurt against every opponent. That number is
 # computable from a stored decision without playing anything, which is what lets
 # the load walk fold a stored stream at a real ceiling instead of admitting
 # everything.
@@ -157,8 +157,8 @@ bonus          25
 #         health  gold
 #
 # The pool a run starts with, denominated in gold. A leaked creep costs health
-# equal to its cost, one for one, so the exchange rate is legible without a
-# table. Gold cannot repair it -- the pool is a clock.
+# equal to its cost times the share of its own health it has left, rounded up,
+# so an unhurt one costs its price. Gold cannot repair it -- the pool is a clock.
 #
 # 800 IS A DECISION AND NOT A MEASUREMENT. It stood at 1500 across three
 # separate measurements, and nothing was ever touched to make a demo end more

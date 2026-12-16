@@ -16,7 +16,7 @@ namespace View
 
         public const string SpeedLabel = "Speed";
 
-        public const string LeakLabel = "Leak";
+        public const string LeakLabel = "Max leak";
 
         public const string BountyLabel = "Bounty";
 
