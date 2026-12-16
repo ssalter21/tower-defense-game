@@ -32,7 +32,7 @@ block under it.
 | Over seeds 0 to 99 | Before | After |
 |---|---|---|
 | Bare road steps | 1409 | 0 |
-| Climbs along a road, middle board | about 18 | about 6 |
+| Climbs along a road, middle board | 20 | 5 |
 | Boards whose road spans 3 levels or more | 98 | 49 |
 | Candidates drawn for a board, middle and most | 1 and 7 | 11 and 77 of 400 |
 
