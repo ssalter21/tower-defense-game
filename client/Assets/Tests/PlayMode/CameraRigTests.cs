@@ -144,6 +144,24 @@ namespace Tests.PlayMode
         /// frame, and stops there rather than at the pivot.
         /// </summary>
         [Test]
+        public void OneWheelNotchMovesTheCameraAFifthOfItsDistance()
+        {
+            OrbitCameraRig rig = BuildPlayfield().CameraRig;
+            float framed = rig.Distance;
+
+            Assert.That(
+                UnityEngine.InputSystem.InputSystem.settings.scrollDeltaBehavior,
+                Is.EqualTo(UnityEngine.InputSystem.InputSettings.ScrollDeltaBehavior.UniformAcrossAllPlatforms),
+                "The dolly rate is per notch, so a notch has to report one.");
+
+            rig.Scroll(1f);
+            rig.Settle(10f);
+
+            Assert.That(rig.Distance, Is.LessThan(framed * 0.82f), "One notch has to be plain to see.");
+            Assert.That(rig.Distance, Is.GreaterThan(framed * 0.7f), "And not throw the camera at the board.");
+        }
+
+        [Test]
         public void DollyingGoesInCloseAndStopsShortOfThePivot()
         {
             MatchRoot root = BuildPlayfield();

@@ -150,6 +150,37 @@ namespace Tests.PlayMode
             Assert.That(root.Wheel.Card.Ground, Is.Empty, "Plain ground says nothing about itself.");
         }
 
+        [UnityTest]
+        public IEnumerator PointingAtABonusHexNamesItBesideIt()
+        {
+            MatchRoot root = GeneratedRun(SomeSeed, out _);
+            yield return null;
+
+            foreach (MapCell kind in new[] { MapCell.RangeBonus, MapCell.DamageBonus })
+            {
+                (int column, int row) = First(root.Map, kind);
+                UnityEngine.Vector3 world = HexGeometry.ToWorld(column, row, root.Map.LevelAt(column, row));
+                UnityEngine.Vector2 point = root.CameraRig.Camera.WorldToScreenPoint(world);
+
+                root.Pointer.Point(point);
+
+                BonusHover hover = root.Pointer.Bonus;
+
+                Assert.That(hover.IsShown, Is.True, kind + " says nothing under the pointer.");
+                Assert.That((hover.Column, hover.Row), Is.EqualTo((column, row)));
+                Assert.That(hover.Title.text, Is.EqualTo(ChromeTheme.Caps(GroundWords.NameOf(kind))));
+                Assert.That(hover.Amount.text, Is.EqualTo(GroundWords.AmountOf(kind, root.Composing.Rules)));
+
+                Assert.That(root.Pointer.Open(column, row), Is.True);
+                Assert.That(hover.IsShown, Is.False, "The wheel says it once it is open.");
+                root.Pointer.Dismiss();
+            }
+
+            (int plainColumn, int plainRow) = FirstOpenable(root, MapCell.Ground);
+
+            Assert.That(root.Pointer.Bonus.Show(plainColumn, plainRow), Is.False, "Plain ground has nothing to say.");
+        }
+
         [Test]
         public void SellingOnTheWheelRefundsEverythingAndTakesTheTowerOff()
         {

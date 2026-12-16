@@ -154,6 +154,24 @@
             "notes": "The damage hex's ring and line, beside the range hex's."
         },
         {
+            "id": "hover-range",
+            "label": "A generated board (seed 1): the pointer on a range hex, the hex filled with its colour and a card beside it saying what it gives",
+            "state": "build-bonus-hover",
+            "candidate": "as-built",
+            "wave": 1,
+            "png": "hover-range.png",
+            "notes": "Sam, 16 December 2026: the highlighted hexes did not say what they were. The words are placeholders."
+        },
+        {
+            "id": "hover-damage",
+            "label": "A generated board (seed 1): the pointer on a damage hex, the same card in the damage colour",
+            "state": "build-bonus-hover",
+            "candidate": "as-built",
+            "wave": 1,
+            "png": "hover-damage.png",
+            "notes": "The damage hex beside the range hex."
+        },
+        {
             "id": "sight-cut",
             "label": "A generated board (seed 10): a tower's range preview, the road it covers marked with teal pips and the road a hill hides darkened and marked with struck-through red pips, drawn over the wheel",
             "state": "build-sight",

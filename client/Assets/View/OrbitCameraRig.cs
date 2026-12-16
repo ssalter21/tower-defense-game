@@ -54,6 +54,8 @@ namespace View
         private float _pitch;
         private float _distance;
 
+        private float _scrollLeft;
+
         private Vector3 _framedPivot;
         private float _framedDistance;
 
@@ -253,6 +255,27 @@ namespace View
         /// </summary>
         public void Dolly(float steps) => PointAt(_yaw, _pitch, _distance * Mathf.Exp(-steps));
 
+        public void Scroll(float notches)
+        {
+            float steps = notches * SceneFraming.CameraDollyPerScrollUnit;
+            _scrollLeft = _scrollLeft * steps < 0f ? steps : _scrollLeft + steps;
+        }
+
+        public void Settle(float seconds)
+        {
+            if (_scrollLeft == 0f)
+            {
+                return;
+            }
+
+            float step = Mathf.Abs(_scrollLeft) < 0.001f
+                ? _scrollLeft
+                : _scrollLeft * (1f - Mathf.Exp(-SceneFraming.CameraScrollSettlePerSecond * Mathf.Max(seconds, 0f)));
+
+            _scrollLeft -= step;
+            Dolly(step);
+        }
+
         /// <summary>
         /// Moves the pivot. <paramref name="step"/> is read as right, up and
         /// forward, where forward is the heading the camera is looking along
@@ -298,6 +321,7 @@ namespace View
             _easeFromYaw = _yaw;
             _easeFromPitch = _pitch;
             _easeFromDistance = _distance;
+            _scrollLeft = 0f;
         }
 
         /// <summary>
@@ -411,9 +435,11 @@ namespace View
 
                 if (scroll != 0f)
                 {
-                    Dolly(scroll * SceneFraming.CameraDollyPerScrollUnit);
+                    Scroll(scroll);
                 }
             }
+
+            Settle(Time.unscaledDeltaTime);
 
             Keyboard keyboard = Keyboard.current;
 

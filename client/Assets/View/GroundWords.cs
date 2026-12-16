@@ -39,6 +39,20 @@ namespace View
             }
         }
 
+        public static string NameOf(MapCell cell) =>
+            cell == MapCell.RangeBonus ? RangeHex : cell == MapCell.DamageBonus ? DamageHex : string.Empty;
+
+        public static string AmountOf(MapCell cell, Ruleset rules) =>
+            cell == MapCell.RangeBonus ? "+" + Hexes(rules.RangeBonusMilliHex) + " range"
+            : cell == MapCell.DamageBonus
+                ? "+" + rules.DamageBonusPercent.ToString(CultureInfo.InvariantCulture) + "% damage"
+                : string.Empty;
+
+        public static string Hover(MapCell cell) =>
+            cell == MapCell.RangeBonus ? "Any tower you build on this hex shoots further."
+            : cell == MapCell.DamageBonus ? "Any tower you build on this hex hits harder."
+            : string.Empty;
+
         private static string Hexes(int milliHex)
         {
             string count = (milliHex / 1000f).ToString("0.#", CultureInfo.InvariantCulture);

@@ -92,12 +92,14 @@ namespace View
         public const float CameraOrbitDegreesPerPixel = 0.2f;
 
         /// <summary>
-        /// Exponential dolly steps per unit of scroll. Platforms disagree
-        /// wildly about what one wheel notch reports — 120 on Windows, single
-        /// digits elsewhere — so this is a feel number rather than a derived
-        /// one, and it is here to be changed in one line.
+        /// Exponential dolly steps per unit of scroll. The input package
+        /// reports one unit per wheel notch on every platform, so a notch moves
+        /// the camera about a fifth of its distance. A feel number, here to be
+        /// changed in one line.
         /// </summary>
-        public const float CameraDollyPerScrollUnit = 0.006f;
+        public const float CameraDollyPerScrollUnit = 0.25f;
+
+        public const float CameraScrollSettlePerSecond = 20f;
 
         /// <summary>
         /// How far one second of a held flight key moves the pivot, as a

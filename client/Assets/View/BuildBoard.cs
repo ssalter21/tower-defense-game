@@ -177,6 +177,9 @@ namespace View
             LitColumn = column;
             LitRow = row;
 
+            Color bonus = BonusMarks.ColourOf(_map.CellAt(column, row));
+            ViewMaterials.Paint(_lightMaterial, bonus.a > 0f ? bonus : MatchTuning.BuildLightColor);
+
             _light.transform.localPosition =
                 HexGeometry.ToWorld(column, row, _map.LevelAt(column, row))
                 + (Vector3.up * MatchTuning.BuildLightHeight);

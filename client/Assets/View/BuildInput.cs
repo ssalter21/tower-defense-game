@@ -30,6 +30,8 @@ namespace View
 
         public HexWheel Wheel => _wheel;
 
+        public BonusHover Bonus { get; private set; }
+
         public static BuildInput Build(
             Transform parent,
             ComposedRound round,
@@ -56,6 +58,7 @@ namespace View
             input._wave = wave;
             input._camera = camera;
             input._otherChrome = otherChrome;
+            input.Bonus = BonusHover.Build(host.transform, camera, round.Map, round.Rules);
 
             wheel.Keep(otherChrome == null ? 0f : RunHeader.BarHeight, WaveBar.BarHeight);
             wave.Changed += input.Redraw;
@@ -67,6 +70,7 @@ namespace View
         {
             if (_wheel.IsOpen)
             {
+                Bonus.Hide();
                 _wheel.Hover(_wheel.WedgeAt(screenPoint));
                 _board.Lit(_wheel.Column, _wheel.Row);
 
@@ -77,9 +81,12 @@ namespace View
             {
                 _lit = None;
                 _board.Unlit();
+                Bonus.Hide();
 
                 return;
             }
+
+            Bonus.Show(column, row);
 
             var cell = new Vector2Int(column, row);
 
@@ -143,6 +150,7 @@ namespace View
                 return false;
             }
 
+            Bonus.Hide();
             _wave.Close();
             _wheel.Open(column, row, wedges);
             _board.Lit(column, row);
@@ -239,6 +247,11 @@ namespace View
 
         private void OnDisable()
         {
+            if (Bonus != null)
+            {
+                Bonus.Hide();
+            }
+
             if (_wheel != null)
             {
                 _wheel.Close();

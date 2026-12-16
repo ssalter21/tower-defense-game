@@ -54,6 +54,12 @@
     { "id": "bonus-damage", "label": "A generated board (seed 1): the wheel open on a damage hex, its readout saying what the hex gives", "state": "build-bonus", "seed": 1, "wave": 1, "cell": "damage", "hover": 0,
       "notes": "The damage hex's ring and line, beside the range hex's." },
 
+    { "id": "hover-range", "label": "A generated board (seed 1): the pointer on a range hex, the hex filled with its colour and a card beside it saying what it gives", "state": "build-bonus-hover", "seed": 1, "wave": 1, "cell": "range",
+      "notes": "Sam, 16 December 2026: the highlighted hexes did not say what they were. The words are placeholders." },
+
+    { "id": "hover-damage", "label": "A generated board (seed 1): the pointer on a damage hex, the same card in the damage colour", "state": "build-bonus-hover", "seed": 1, "wave": 1, "cell": "damage",
+      "notes": "The damage hex beside the range hex." },
+
     { "id": "sight-cut", "label": "A generated board (seed 10): a tower's range preview, the road it covers marked with teal pips and the road a hill hides darkened and marked with struck-through red pips, drawn over the wheel", "state": "build-sight", "seed": 10, "wave": 1,
       "notes": "Hills block shots (ADR-0077); the preview asks the simulation's own sight rule, so a hidden road hex is not drawn as covered. The hex is the one on the board where a hill hides the most road from a tower the first round can afford; the pips and the darkening are unattended placeholders (ADR-0079)." }
   ]

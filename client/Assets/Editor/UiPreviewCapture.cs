@@ -728,6 +728,10 @@ namespace View.Editor
                     OpenOn(root, shot, shot.cell == "damage" ? MapCell.DamageBonus : MapCell.RangeBonus);
                     return;
 
+                case "build-bonus-hover":
+                    HoverOn(root, shot.cell == "damage" ? MapCell.DamageBonus : MapCell.RangeBonus);
+                    return;
+
                 case "build-sight":
                     OpenBehindAHill(root);
                     return;
@@ -805,6 +809,26 @@ namespace View.Editor
             }
 
             throw new InvalidOperationException("No " + kind + " hex opens the wheel on this map.");
+        }
+
+        private static void HoverOn(MatchRoot root, MapCell kind)
+        {
+            HexMap map = root.Map;
+
+            for (int row = 0; row < map.Height; row++)
+            {
+                for (int column = 0; column < map.Width; column++)
+                {
+                    if (map.CellAt(column, row) == kind)
+                    {
+                        root.Building.Lit(column, row);
+                        root.Pointer.Bonus.Show(column, row);
+                        return;
+                    }
+                }
+            }
+
+            throw new InvalidOperationException("No " + kind + " hex on this map.");
         }
 
         private static void OpenBehindAHill(MatchRoot root)
