@@ -170,7 +170,7 @@ namespace Sim
                 "A scripted player was pointed at a roster whose type id "
                 + typeId.ToString(CultureInfo.InvariantCulture)
                 + " costs nothing to send. Every purchasable thing carries a price, because a leak charges "
-                + "health equal to what the creep cost one for one -- so a free creep is one a purse buys "
+                + "health in proportion to what the creep cost -- so a free creep is one a purse buys "
                 + "without bound and a defense concedes for free, and there is no share of a purse to "
                 + "divide by its price.");
         }

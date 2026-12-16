@@ -275,8 +275,8 @@ namespace Sim
         /// only a resolved round has.
         /// </para>
         /// <para>
-        /// <b>The ceiling is finite because leak cost is.</b> A leak costs its
-        /// creep's price one for one, so a round deals at most the full price of
+        /// <b>The ceiling is finite because leak cost is.</b> A leak costs at most
+        /// its creep's price, so a round deals at most the full price of
         /// the wave it sent -- <see cref="WaveScript.FullPrice"/>, which a
         /// stored decision yields without playing anything.
         /// </para>
@@ -441,7 +441,7 @@ namespace Sim
                 throw new SimulationException(
                     "A bonus was asked for on "
                     + leakCostDealt.ToString(CultureInfo.InvariantCulture)
-                    + " gold of leak cost. A leak costs its creep's price one for one and a price is "
+                    + " gold of leak cost. A leak costs a share of its creep's price and a price is "
                     + "never negative, so a figure below zero is a subtraction somebody performed twice "
                     + "-- and the bonus is proportional to it, so it would be a wave charged for "
                     + "attacking.");

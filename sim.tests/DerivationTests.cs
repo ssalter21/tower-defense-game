@@ -345,6 +345,7 @@ public class DerivationTests
         // a different pair and the same answer.
         (14u, 0xDB1DD323BF7FC763UL),
         (15u, 0x7AF27D7112DBB725UL),
+        (16u, 0x6C0A59082A397B9DUL),
     };
 
     /// <summary>

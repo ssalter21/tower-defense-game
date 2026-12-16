@@ -87,7 +87,7 @@ namespace Sim
     /// </para>
     /// <para>
     /// <b>Health is denominated in gold and cannot be repaired.</b> A leaked
-    /// creep costs its price one for one, so underbuilding a defense to fund an
+    /// creep costs its price scaled by the health it has left, so underbuilding a defense to fund an
     /// offense <i>is</i> spending health, and the exchange rate is legible
     /// without a table. What a round costs is the field's <b>average</b> rather
     /// than its sum, so ten opponents' leaks do not kill everybody at once. The
@@ -993,7 +993,9 @@ namespace Sim
         /// for them separately would mean playing the pairing twice.
         /// </para>
         /// <para>
-        /// <b>A leaked creep costs what it cost to send, one for one</b>, so
+        /// <b>A leaked creep costs what it cost to send, scaled by the share of
+        /// its health it still had at the exit and rounded up</b> (see
+        /// <c>docs/adr/0080-a-wounded-leak-costs-its-remaining-share.md</c>), so
         /// what got past is the wave's own orders read off the cost table -- and
         /// <b>a body nobody sent is charged at the price of the row it was
         /// raised as</b>. A spawner puts bodies on the corridor that no order
@@ -1024,19 +1026,18 @@ namespace Sim
         internal static (int LeakCost, int Bounty) Scored(Match match, WaveScript wave, CostTable costs)
         {
             MatchResult result = match.Resolve();
-            IReadOnlyList<int> leaked = match.LeakedByOrder;
-            IReadOnlyList<int> raised = match.LeakedRaisedByOrder;
+            IReadOnlyList<LeakedBody> leaked = match.LeakedBodies;
             long cost = 0;
 
             for (int index = 0; index < leaked.Count; index++)
             {
-                UnitType type = wave.Orders[index].Type;
+                LeakedBody body = leaked[index];
+                UnitType type = wave.Orders[body.OrderIndex].Type;
+                UnitType? priced = body.Raised ? type.Raises : type;
 
-                cost += costs.PriceOf(Purchase.Unit(type.Id), leaked[index]);
-
-                if (type.Raises is UnitType puts)
+                if (priced is not null)
                 {
-                    cost += costs.PriceOf(Purchase.Unit(puts.Id), raised[index]);
+                    cost += body.CostAt(costs.PriceOf(Purchase.Unit(priced.Id)));
                 }
             }
 

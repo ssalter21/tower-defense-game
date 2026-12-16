@@ -216,9 +216,10 @@ namespace Sim
 
         /// <summary>
         /// One entry per wave order: how many of its units reached the exit. A
-        /// total is not enough to price a leak, because what a leak costs is
-        /// what the thing that leaked cost -- so what is counted is which order
-        /// walked past, and the order is what carries the type.
+        /// total is not enough to price a leak, because what a leak costs starts
+        /// from what the thing that leaked cost -- so what is counted is which
+        /// order walked past, and the order is what carries the type. The share
+        /// of health each body kept is on <see cref="LeakedBodies"/>.
         /// </summary>
         private readonly int[] _leakedByOrder;
 
@@ -227,14 +228,16 @@ namespace Sim
         /// units reached the exit.
         /// </summary>
         /// <remarks>
-        /// <b>Counted apart because it is priced apart.</b> A leak charges what
-        /// the thing that leaked cost, and nobody sent a raised body -- what it
+        /// <b>Counted apart because it is priced apart.</b> A leak charges from
+        /// what the thing that leaked cost, and nobody sent a raised body -- what it
         /// is worth is the price of the row that was raised, which the order's
         /// own type does not carry. The order still says which row that is: a
         /// raised body's lineage is the order that released the body that raised
         /// it, and the table refuses a second generation.
         /// </remarks>
         private readonly int[] _leakedRaisedByOrder;
+
+        private readonly List<LeakedBody> _leakedBodies = new List<LeakedBody>();
 
         private readonly Tower[] _towers;
 
@@ -836,6 +839,8 @@ namespace Sim
         /// </summary>
         public IReadOnlyList<int> LeakedRaisedByOrder => _leakedRaisedByOrder;
 
+        public IReadOnlyList<LeakedBody> LeakedBodies => _leakedBodies;
+
         /// <summary>How many creeps have been killed so far.</summary>
         public int Killed => _killed;
 
@@ -1267,6 +1272,8 @@ namespace Sim
                     {
                         _leakedByOrder[creep.OrderIndex]++;
                     }
+
+                    _leakedBodies.Add(new LeakedBody(creep.Id, creep.OrderIndex, creep.Raised, creep.Hp, creep.Type.MaxHp));
 
                     events?.CreepLeaked(creep.Id);
                 }

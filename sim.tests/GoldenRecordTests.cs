@@ -640,7 +640,7 @@ public class GoldenRecordTests
             stream.Commands,
             command => command.Actions.Any(action => action.Kind == ActionKind.Sell));
 
-        Assert.Equal(committed.Header.SimVersion, stream.Header.SimVersion);
+        Assert.Equal(15u, stream.Header.SimVersion);
         Assert.Equal(committed.Header.ContentHash, stream.Header.ContentHash);
         Assert.Equal(committed.RulesetHash, stream.RulesetHash);
         Assert.Equal(committed.LadderHash, stream.LadderHash);
@@ -648,14 +648,12 @@ public class GoldenRecordTests
         Assert.Equal(committed.Commands, stream.Commands);
 
         Assert.True(
-            stream.Header.SimVersion == SimulationVersion.Current,
+            stream.Header.SimVersion < SimulationVersion.Current,
             "content/golden/command-3.commands is stamped with simulation version "
             + stream.Header.SimVersion.ToString(CultureInfo.InvariantCulture)
-            + " and this build is "
-            + SimulationVersion.Current.ToString(CultureInfo.InvariantCulture)
-            + ". The sell moved the command format and no behaviour, so this stream was frozen as "
-            + "the committed run's own decisions and still replays; once the simulation version moves, "
-            + "it is retired at the replay gate like version 2's and this assertion becomes that one.");
+            + ", which this build still claims. ADR-0080 charged a wounded leak only its remaining share "
+            + "of its price, so a stream recorded before it replays into different health and income -- "
+            + "and the simulation version is the only gate that can say so.");
     }
 
     [Theory]

@@ -72,10 +72,10 @@ public static class TheRun
     /// </para>
     /// <para>
     /// <b>This player runs out of health, and that is the point.</b> #179 moved
-    /// the pool from 1500 to 800 and this run reaches zero in its fourth round,
+    /// the pool from 1500 to 800 and this run reaches zero in its seventh round,
     /// so the death flag is live here rather than inert. What it does is
     /// truncate: <see cref="TheCommittedRunWithoutDeath"/> is this vector with
-    /// six more rounds after it and every shared round identical to the gold.
+    /// three more rounds after it and every shared round identical to the gold.
     /// That is a stronger statement of what the scenario theory is for than the
     /// old one -- the flag used to be provably not-a-second-lifecycle only
     /// because nothing ever reached it.
@@ -83,33 +83,36 @@ public static class TheRun
     /// </remarks>
     public static IReadOnlyList<RoundOutcome> TheCommittedRun => new[]
     {
-        new RoundOutcome(36, 239, 0),
-        new RoundOutcome(129, 229, 0),
-        new RoundOutcome(302, 205, 0),
-        new RoundOutcome(398, 216, 0),
+        new RoundOutcome(29, 215, 0),
+        new RoundOutcome(113, 194, 0),
+        new RoundOutcome(261, 158, 0),
+        new RoundOutcome(273, 156, 0),
+        new RoundOutcome(422, 57, 0),
+        new RoundOutcome(558, 18, 0),
+        new RoundOutcome(911, 18, 0),
     };
 
     /// <summary>
-    /// The same player over the same content with the death flag off: the four
-    /// rounds above, unchanged, and the six the pool did not survive.
+    /// The same player over the same content with the death flag off: the seven
+    /// rounds above, unchanged, and the three the pool did not survive.
     /// </summary>
     /// <remarks>
     /// Written down for the reason the vector above is, and held against it
     /// round for round. A flag that changed a number rather than only stopping
-    /// the loop would show up as a disagreement in the first four.
+    /// the loop would show up as a disagreement in the first seven.
     /// </remarks>
     public static IReadOnlyList<RoundOutcome> TheCommittedRunWithoutDeath => new[]
     {
-        new RoundOutcome(36, 239, 0),
-        new RoundOutcome(129, 229, 0),
-        new RoundOutcome(302, 205, 0),
-        new RoundOutcome(398, 216, 0),
-        new RoundOutcome(602, 155, 0),
-        new RoundOutcome(810, 51, 0),
-        new RoundOutcome(1204, 51, 0),
-        new RoundOutcome(1712, 55, 0),
-        new RoundOutcome(2294, 46, 0),
-        new RoundOutcome(3007, 44, 0),
+        new RoundOutcome(29, 215, 0),
+        new RoundOutcome(113, 194, 0),
+        new RoundOutcome(261, 158, 0),
+        new RoundOutcome(273, 156, 0),
+        new RoundOutcome(422, 57, 0),
+        new RoundOutcome(558, 18, 0),
+        new RoundOutcome(911, 18, 0),
+        new RoundOutcome(1274, 20, 0),
+        new RoundOutcome(1687, 17, 0),
+        new RoundOutcome(2244, 16, 0),
     };
 
     /// <summary>What that run had left of the pool when it stopped: none of it.</summary>

@@ -120,7 +120,7 @@ namespace Sim
                     who
                     + " is recorded as having dealt "
                     + leakCostDealt.ToString(CultureInfo.InvariantCulture)
-                    + " in leak cost. A leak costs its creep's price one for one, and a price is never "
+                    + " in leak cost. A leak costs a share of its creep's price, and a price is never "
                     + "negative, so a round below zero is a subtraction somebody performed twice.");
             }
 
