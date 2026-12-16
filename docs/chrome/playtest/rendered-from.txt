@@ -31,6 +31,7 @@ picture  effect-overgrowth.png           59E884B9D85DCA90
 picture  effect-shield-wall.png          59E884B9D85DCA90
 picture  hover-damage.png                59E884B9D85DCA90
 picture  hover-range.png                 59E884B9D85DCA90
+picture  hover-tower.png                 59E884B9D85DCA90
 picture  replay-resumed.png              59E884B9D85DCA90
 picture  sell-choice.png                 59E884B9D85DCA90
 picture  sight-cut.png                   59E884B9D85DCA90

@@ -728,6 +728,12 @@ namespace View.Editor
                     OpenOn(root, shot, shot.cell == "damage" ? MapCell.DamageBonus : MapCell.RangeBonus);
                     return;
 
+                case "build-range-hover":
+                    Place(root, shot, out int rangedColumn, out int rangedRow);
+                    root.Building.Lit(rangedColumn, rangedRow);
+                    root.Pointer.Range.Show(rangedColumn, rangedRow);
+                    return;
+
                 case "build-bonus-hover":
                     HoverOn(root, shot.cell == "damage" ? MapCell.DamageBonus : MapCell.RangeBonus);
                     return;

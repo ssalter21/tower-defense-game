@@ -413,6 +413,55 @@ public class MapGeneratorTests
     }
 
     [Fact]
+    public void RoadRamp_is_refused_where_the_road_climbs_on_a_bend()
+    {
+        HexMap bend = HexMap.Parse("bend", "S#...\n.##E.\n\naaaaa\nabbba\n");
+        HexMap straight = HexMap.Parse("straight", "S###E\n.....\n\naabbb\naabbb\n");
+
+        Assert.Contains(TerrainConstraint.RoadRamp, MapGenerator.Check(Terrain(), TheRuleset.Committed(), bend));
+        Assert.DoesNotContain(TerrainConstraint.RoadRamp, MapGenerator.Check(Terrain(), TheRuleset.Committed(), straight));
+    }
+
+    [Fact]
+    public void RoadRamp_is_refused_where_one_hex_would_climb_both_ways()
+    {
+        HexMap dip = HexMap.Parse("dip", "S###E\n.....\n\nbbabb\nbbabb\n");
+
+        Assert.Contains(TerrainConstraint.RoadRamp, MapGenerator.Check(Terrain(), TheRuleset.Committed(), dip));
+    }
+
+    [Fact]
+    public void RoadVerge_is_refused_where_ground_beside_the_road_stands_above_it()
+    {
+        HexMap banked = HexMap.Parse("banked", "S###E\n.....\n\naaaaa\naabaa\n");
+        HexMap level = HexMap.Parse("level", "S###E\n.....\n\naaaaa\naaaaa\n");
+
+        Assert.Contains(TerrainConstraint.RoadVerge, MapGenerator.Check(Terrain(), TheRuleset.Committed(), banked));
+        Assert.DoesNotContain(TerrainConstraint.RoadVerge, MapGenerator.Check(Terrain(), TheRuleset.Committed(), level));
+    }
+
+    [Fact]
+    public void WaterBank_is_refused_where_a_lake_or_the_road_beside_it_steps()
+    {
+        HexMap lake = HexMap.Parse("lake", "S###E\n.....\n.~~..\n\naaaaa\naaaaa\naabaa\n");
+        HexMap shore = HexMap.Parse("shore", "S###E\n.~~..\n\nbbbbb\naaaaa\n");
+        HexMap flat = HexMap.Parse("flat", "S###E\n.~~..\n\naaaaa\naaaaa\n");
+
+        Assert.Contains(TerrainConstraint.WaterBank, MapGenerator.Check(Terrain(), TheRuleset.Committed(), lake));
+        Assert.Contains(TerrainConstraint.WaterBank, MapGenerator.Check(Terrain(), TheRuleset.Committed(), shore));
+        Assert.DoesNotContain(TerrainConstraint.WaterBank, MapGenerator.Check(Terrain(), TheRuleset.Committed(), flat));
+    }
+
+    [Fact]
+    public void Generated_roads_still_climb()
+    {
+        int climbing = Generated.Count(generated =>
+            generated.Map.Route.Select(step => generated.Map.LevelAt(step)).Distinct().Count() > 2);
+
+        Assert.InRange(climbing, Generated.Length / 2, Generated.Length);
+    }
+
+    [Fact]
     public void The_cover_then_upgrade_bot_plays_a_whole_canned_run_legally_on_generated_maps()
     {
         TerrainRules terrain = Terrain();
@@ -667,6 +716,39 @@ public class MapGeneratorTests
             if (Math.Abs(map.LevelAt(map.Route[step]) - map.LevelAt(map.Route[step - 1])) > terrain.SteepestRoadStep)
             {
                 broken.Add("road step at " + step);
+            }
+        }
+
+        for (int step = 0; step < map.Route.Count; step++)
+        {
+            int here = map.LevelAt(map.Route[step]);
+            int[] beside = new[] { step - 1, step + 1 }.Where(other => other >= 0 && other < map.Route.Count).ToArray();
+            int above = beside.Count(other => map.LevelAt(map.Route[other]) > here);
+            bool straight = beside.Length == 2
+                && map.Route[step - 1].Q + map.Route[step + 1].Q == 2 * map.Route[step].Q
+                && map.Route[step - 1].R + map.Route[step + 1].R == 2 * map.Route[step].R;
+
+            if (above == 2 || (above == 1 && !straight))
+            {
+                broken.Add("road climbs without a ramp at " + step);
+            }
+        }
+
+        for (int index = 0; index < count; index++)
+        {
+            int[] roads = Neighbours(map, index).Where(neighbour => MapCells.IsCorridor(CellOf(map, neighbour))).ToArray();
+
+            if (!MapCells.IsCorridor(CellOf(map, index)) && roads.Length > 0 && roads.All(road => levels[road] != levels[index]))
+            {
+                broken.Add("verge off the road at " + index);
+            }
+
+            if (CellOf(map, index) == MapCell.Water
+                && (roads.Any(road => levels[road] != levels[index])
+                    || Neighbours(map, index).Any(neighbour =>
+                        CellOf(map, neighbour) == MapCell.Water && levels[neighbour] != levels[index])))
+            {
+                broken.Add("stepped water at " + index);
             }
         }
 

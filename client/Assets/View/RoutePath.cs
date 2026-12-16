@@ -76,10 +76,23 @@ namespace View
                 // board rather than through it. The corridor's tier changes sit
                 // on straight runs, so consecutive points differ by at most one
                 // step and the line between them is the ramp a creep climbs.
-                points[index] = HexGeometry.ToWorld(map.Route[index], map.LevelAt(map.Route[index]));
+                points[index] = HexGeometry.ToWorld(map.Route[index], map.LevelAt(map.Route[index]))
+                    + (Vector3.up * RampRise(map, map.Route[index]));
             }
 
             return new RoutePath(points);
+        }
+
+        private static float RampRise(HexMap map, Hex at)
+        {
+            Hex.ToOddRowOffset(at, out int column, out int row);
+
+            switch (RoadTiling.For(map, column, row).Piece)
+            {
+                case TilePiece.StraightHalfRamp: return HexGeometry.LevelStep * 0.5f;
+                case TilePiece.StraightRamp: return HexGeometry.LevelStep;
+                default: return 0f;
+            }
         }
 
         /// <summary>

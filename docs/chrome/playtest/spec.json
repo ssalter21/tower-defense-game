@@ -60,6 +60,9 @@
     { "id": "hover-damage", "label": "A generated board (seed 1): the pointer on a damage hex, the same card in the damage colour", "state": "build-bonus-hover", "seed": 1, "wave": 1, "cell": "damage",
       "notes": "The damage hex beside the range hex." },
 
+    { "id": "hover-tower", "label": "A generated board (seed 1): the pointer on a standing Archer, its range drawn over the board with no wheel open", "state": "build-range-hover", "seed": 1, "wave": 1, "place": "Archer",
+      "notes": "Sam, 16 December 2026: I want to see the tower range on hover. The marks are the wheel's own." },
+
     { "id": "sight-cut", "label": "A generated board (seed 10): a tower's range preview, the road it covers marked with teal pips and the road a hill hides darkened and marked with struck-through red pips, drawn over the wheel", "state": "build-sight", "seed": 10, "wave": 1,
       "notes": "Hills block shots (ADR-0077); the preview asks the simulation's own sight rule, so a hidden road hex is not drawn as covered. The hex is the one on the board where a hill hides the most road from a tower the first round can afford; the pips and the darkening are unattended placeholders (ADR-0079)." }
   ]

@@ -1,5 +1,8 @@
 # 0077 — The ground decides where a tower stands and what it sees, a tower sells for what it cost, and a game is played on a map drawn from its seed
 
+> **Amended 16 December 2026 by [ADR-0081](0081-a-generated-road-climbs-only-where-a-ramp-can-stand.md).** The
+> generator holds a board to three more rules, so the road climbs only on ramps, and the water margin is 0.
+
 **Taken on the owner's instruction, every value below unattended and awaiting the owner.** Sam played the build
 on 14 December 2026 and said: "I think the game lacks depths. It seems I can just cluster some towers in
 pockets and it's very efficient... I think we might need to create some rules for aesthetic terrain and

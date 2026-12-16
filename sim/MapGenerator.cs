@@ -22,6 +22,9 @@ namespace Sim
         WaterBodies,
         ForestClumps,
         RockHigh,
+        RoadRamp,
+        RoadVerge,
+        WaterBank,
     }
 
     public static class MapGenerator
@@ -130,6 +133,21 @@ namespace Sim
             if (!Graded(levels, around, terrain.SteepestSlope))
             {
                 failed.Add(TerrainConstraint.Slope);
+            }
+
+            if (!Ramped(map))
+            {
+                failed.Add(TerrainConstraint.RoadRamp);
+            }
+
+            if (!Verged(kinds, levels, around))
+            {
+                failed.Add(TerrainConstraint.RoadVerge);
+            }
+
+            if (!Banked(kinds, levels, around))
+            {
+                failed.Add(TerrainConstraint.WaterBank);
             }
 
             int[] scores = PocketScores(terrain, rules, map);
@@ -384,6 +402,8 @@ namespace Sim
 
         private static int Larger(int a, int b) => a > b ? a : b;
 
+        private static int Smaller(int a, int b) => a < b ? a : b;
+
         private static void Sort(List<int> items, Func<int, int, bool> before)
         {
             for (int index = 1; index < items.Count; index++)
@@ -457,6 +477,100 @@ namespace Sim
             return true;
         }
 
+        private static bool Ramped(HexMap map)
+        {
+            for (int step = 0; step < map.Route.Count; step++)
+            {
+                int here = map.LevelAt(map.Route[step]);
+                bool climbsBack = step > 0 && map.LevelAt(map.Route[step - 1]) > here;
+                bool climbsOn = step + 1 < map.Route.Count && map.LevelAt(map.Route[step + 1]) > here;
+
+                if ((climbsBack && climbsOn) || ((climbsBack || climbsOn) && !Straight(map.Route, step)))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static bool Straight(IReadOnlyList<Hex> route, int step) =>
+            step > 0
+            && step + 1 < route.Count
+            && route[step - 1].DistanceTo(route[step + 1]) == 2
+            && OppositeEdges(route[step - 1], route[step], route[step + 1]);
+
+        private static bool OppositeEdges(Hex before, Hex at, Hex after)
+        {
+            for (int direction = 0; direction < Hex.DirectionCount; direction++)
+            {
+                if (at.Neighbour(direction) == after)
+                {
+                    return at.Neighbour((direction + (Hex.DirectionCount / 2)) % Hex.DirectionCount) == before;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool Verged(byte[] kinds, byte[] levels, int[][] around)
+        {
+            for (int index = 0; index < kinds.Length; index++)
+            {
+                if (MapCells.IsCorridor((MapCell)kinds[index]))
+                {
+                    continue;
+                }
+
+                bool beside = false;
+                bool level = false;
+
+                foreach (int neighbour in around[index])
+                {
+                    if (MapCells.IsCorridor((MapCell)kinds[neighbour]))
+                    {
+                        beside = true;
+                        level |= levels[neighbour] == levels[index];
+                    }
+                }
+
+                if (beside && !level)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static bool Banked(byte[] kinds, byte[] levels, int[][] around)
+        {
+            for (int index = 0; index < kinds.Length; index++)
+            {
+                if (kinds[index] == (byte)MapCell.Water && !LiesLevel(index, kinds, levels, around))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static bool LiesLevel(int index, byte[] kinds, byte[] levels, int[][] around)
+        {
+            foreach (int neighbour in around[index])
+            {
+                bool joins = kinds[neighbour] == (byte)MapCell.Water || MapCells.IsCorridor((MapCell)kinds[neighbour]);
+
+                if (joins && levels[neighbour] != levels[index])
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         private static int RangeAt(HexMap map, Ruleset rules, int rangeMilliHex, int column, int row) =>
             map.CellAt(column, row) == MapCell.RangeBonus ? rangeMilliHex + rules.RangeBonusMilliHex : rangeMilliHex;
 
@@ -489,6 +603,7 @@ namespace Sim
             }
 
             byte[] levels = Levels(terrain, dice);
+            Grade(terrain, road, levels);
             var kinds = new byte[width * height];
 
             for (int step = 0; step < road.Count; step++)
@@ -670,6 +785,115 @@ namespace Sim
             }
         }
 
+        private static void Grade(TerrainRules terrain, List<int> road, byte[] levels)
+        {
+            var route = new Hex[road.Count];
+
+            for (int step = 0; step < road.Count; step++)
+            {
+                route[step] = Hex.FromOddRowOffset(road[step] % terrain.Width, road[step] / terrain.Width);
+            }
+
+            int[] graded = GradedRoad(route, road, levels);
+
+            for (int index = 0; index < levels.Length; index++)
+            {
+                Hex at = Hex.FromOddRowOffset(index % terrain.Width, index / terrain.Width);
+                int least = 0;
+                int most = HexMap.LevelCount - 1;
+
+                for (int step = 0; step < route.Length; step++)
+                {
+                    int slack = Larger(at.DistanceTo(route[step]) - 1, 0) * terrain.SteepestSlope;
+                    least = Larger(least, graded[step] - slack);
+                    most = Smaller(most, graded[step] + slack);
+                }
+
+                levels[index] = (byte)Larger(least, Smaller(levels[index], most));
+            }
+
+            for (int step = 0; step < road.Count; step++)
+            {
+                levels[road[step]] = (byte)graded[step];
+            }
+        }
+
+        private static int[] GradedRoad(Hex[] route, List<int> road, byte[] wanted)
+        {
+            const int Levels = HexMap.LevelCount;
+            const int States = Levels * 2;
+            const int Never = int.MaxValue / 2;
+            var cost = new int[route.Length][];
+            var from = new int[route.Length][];
+
+            for (int step = 0; step < route.Length; step++)
+            {
+                cost[step] = new int[States];
+                from[step] = new int[States];
+                bool straight = Straight(route, step);
+                bool straightBefore = step > 0 && Straight(route, step - 1);
+
+                for (int state = 0; state < States; state++)
+                {
+                    int level = state / 2;
+                    bool climbsBack = state % 2 == 1;
+                    int best = step == 0 && !climbsBack ? 0 : Never;
+
+                    if (step > 0 && climbsBack && straight && level + 1 < Levels)
+                    {
+                        for (int before = (level + 1) * 2; before < (level + 2) * 2; before++)
+                        {
+                            Cheaper(cost[step - 1], before, ref best, ref from[step][state]);
+                        }
+                    }
+
+                    if (step > 0 && !climbsBack)
+                    {
+                        Cheaper(cost[step - 1], level * 2, ref best, ref from[step][state]);
+                        Cheaper(cost[step - 1], (level * 2) + 1, ref best, ref from[step][state]);
+
+                        if (level > 0 && straightBefore)
+                        {
+                            Cheaper(cost[step - 1], (level - 1) * 2, ref best, ref from[step][state]);
+                        }
+                    }
+
+                    cost[step][state] = best >= Never ? Never : best + Magnitude(level - wanted[road[step]]);
+                }
+            }
+
+            int last = 0;
+            int least = Never;
+
+            for (int state = 0; state < States; state++)
+            {
+                if (cost[route.Length - 1][state] < least)
+                {
+                    least = cost[route.Length - 1][state];
+                    last = state;
+                }
+            }
+
+            var graded = new int[route.Length];
+
+            for (int step = route.Length - 1; step >= 0; step--)
+            {
+                graded[step] = last / 2;
+                last = from[step][last];
+            }
+
+            return graded;
+        }
+
+        private static void Cheaper(int[] cost, int state, ref int best, ref int from)
+        {
+            if (cost[state] < best)
+            {
+                best = cost[state];
+                from = state;
+            }
+        }
+
         private static int Lowest(byte[] levels)
         {
             int lowest = int.MaxValue;
@@ -778,7 +1002,7 @@ namespace Sim
                     {
                         _kinds[index] = (byte)MapCell.Rock;
                     }
-                    else if (!(IsLow(index) && Grow(index, MapCell.Water, _terrain.SmallestWaterBody, IsLow))
+                    else if (!(HoldsWater(index) && Grow(index, MapCell.Water, _terrain.SmallestWaterBody, HoldsWater))
                         && !Grow(index, MapCell.Forest, _terrain.SmallestForestClump, Anywhere))
                     {
                         return false;
@@ -804,11 +1028,11 @@ namespace Sim
 
                 if (_terrain.LakeSize > 0)
                 {
-                    int seed = Pick(index => _levels[index] == _lowest);
+                    int seed = Pick(HoldsWater);
 
                     if (seed >= 0)
                     {
-                        Grow(seed, MapCell.Water, Larger(_terrain.LakeSize, _terrain.SmallestWaterBody), IsLow);
+                        Grow(seed, MapCell.Water, Larger(_terrain.LakeSize, _terrain.SmallestWaterBody), HoldsWater);
                     }
                 }
 
@@ -879,6 +1103,8 @@ namespace Sim
             private static bool Anywhere(int index) => true;
 
             private bool IsLow(int index) => _levels[index] <= _lowest + _terrain.WaterMargin;
+
+            private bool HoldsWater(int index) => IsLow(index) && LiesLevel(index, _kinds, _levels, _around);
 
             private bool IsHigh(int index) => _levels[index] >= _highest - _terrain.RockMargin;
 

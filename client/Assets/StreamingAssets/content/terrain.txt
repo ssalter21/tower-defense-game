@@ -42,6 +42,11 @@ road        45     60
 
 road-step    1
 
+# THE ROAD CLIMBS ONLY ON A STRAIGHT HEX, and a hex climbs one way at most,
+# because the only ramp the tiles have is a straight one: a climb anywhere else
+# is a bare step. Every other hex beside the road is level with a road hex it
+# touches. Neither rule has a number to state.
+
 #         slope  levels
 #
 # The most any two touching hexes may differ in height, road or not.
@@ -107,9 +112,10 @@ bonus        2      4      6
 #         water  margin  smallest-body
 #
 # Water lies no more than the margin above the lowest hex of the board, and
-# every body of it is at least this many touching hexes.
+# every body of it is at least this many touching hexes. A body is flat, and it
+# lies level with every road hex it touches.
 
-water        1      2
+water        0      2
 
 #         forest  smallest-clump
 #

@@ -181,6 +181,72 @@ namespace Tests.PlayMode
             Assert.That(root.Pointer.Bonus.Show(plainColumn, plainRow), Is.False, "Plain ground has nothing to say.");
         }
 
+        [UnityTest]
+        public IEnumerator PointingAtAStandingTowerShowsItsRange()
+        {
+            MatchRoot root = GeneratedRun(SomeSeed, out _);
+            yield return null;
+
+            (int column, int row, int index) = Placeable(root);
+
+            Assert.That(root.Pointer.Range.Show(column, row), Is.False, "Nothing stands there yet.");
+
+            root.Pointer.Open(column, row);
+            root.Wheel.Hover(index);
+
+            Hex[] previewed = root.Wheel.Reach.ToArray();
+
+            root.Pointer.Choose(index);
+
+            UnityEngine.Camera camera = root.CameraRig.Camera;
+            UnityEngine.Vector3 foot = HexGeometry.ToWorld(column, row, root.Map.LevelAt(column, row));
+
+            foreach (float height in new[] { 0f, RangeHover.BodyHeight })
+            {
+                root.Pointer.Range.Hide();
+                root.Pointer.Point(camera.WorldToScreenPoint(foot + (UnityEngine.Vector3.up * height)));
+
+                Assert.That(root.Pointer.Range.IsShown, Is.True, "Nothing shown pointing " + height + " up the tower.");
+                Assert.That((root.Pointer.Range.Column, root.Pointer.Range.Row), Is.EqualTo((column, row)));
+                Assert.That(root.Pointer.Range.Marks.Covered, Is.EquivalentTo(previewed));
+            }
+
+            root.Pointer.Open(column, row);
+
+            Assert.That(root.Pointer.Range.IsShown, Is.False, "The wheel draws its own.");
+        }
+
+        [Test]
+        public void NoGeneratedRoadStepsWithoutARamp()
+        {
+            foreach (ulong seed in new ulong[] { 1, 2, 3, 4, 5, 6, 7, 8 })
+            {
+                HexMap map = StreamingContent.GeneratedMap(seed);
+
+                for (int step = 1; step < map.Route.Count; step++)
+                {
+                    int before = map.LevelAt(map.Route[step - 1]);
+                    int after = map.LevelAt(map.Route[step]);
+
+                    if (before == after)
+                    {
+                        continue;
+                    }
+
+                    Hex lower = before < after ? map.Route[step - 1] : map.Route[step];
+                    Hex higher = before < after ? map.Route[step] : map.Route[step - 1];
+                    Hex.ToOddRowOffset(lower, out int column, out int row);
+                    TileChoice tile = RoadTiling.For(map, column, row);
+
+                    Assert.That(tile.Piece, Is.EqualTo(TilePiece.StraightHalfRamp), "Seed " + seed + " step " + step);
+                    Assert.That(
+                        lower.Neighbour((RoadTiling.RampHighEdge + tile.Rotation) % Hex.DirectionCount),
+                        Is.EqualTo(higher),
+                        "Seed " + seed + " step " + step + " ramps the wrong way.");
+                }
+            }
+        }
+
         [Test]
         public void SellingOnTheWheelRefundsEverythingAndTakesTheTowerOff()
         {

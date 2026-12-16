@@ -54,10 +54,6 @@ namespace View
 
         private const float SeeThroughFill = 0.4f;
 
-        private const float ReachFill = 0.14f;
-
-        private const float RouteReachFill = 0.42f;
-
         private const float ReachOverWheel = 0.4f;
 
         private const float GlowWidth = 7f;
@@ -65,12 +61,6 @@ namespace View
         private const float StarSize = 30f;
 
         private const float MarkerFill = 0.22f;
-
-        private const float HiddenFill = 0.5f;
-
-        private const float PipRadius = 7f;
-
-        private const float PipRing = 2.5f;
 
         private readonly List<HexWheelWedge> _wedges = new List<HexWheelWedge>();
 
@@ -82,23 +72,7 @@ namespace View
 
         private readonly List<Vector2[]> _covered = new List<Vector2[]>();
 
-        private readonly List<Hex> _reach = new List<Hex>();
-
-        private readonly HashSet<Hex> _reached = new HashSet<Hex>();
-
-        private readonly HashSet<Hex> _route = new HashSet<Hex>();
-
-        private readonly List<Vector2[]> _reachCorners = new List<Vector2[]>();
-
-        private readonly List<Hex> _hidden = new List<Hex>();
-
-        private readonly List<Vector2[]> _hiddenCorners = new List<Vector2[]>();
-
-        private readonly List<Vector2> _coveredPips = new List<Vector2>();
-
-        private readonly List<Vector2> _hiddenPips = new List<Vector2>();
-
-        private static int[] _edgeOfDirection;
+        private ReachMarks _marks;
 
         private Camera _camera;
 
@@ -142,13 +116,13 @@ namespace View
 
         public int CoveredCount => _covered.Count;
 
-        public IReadOnlyList<Hex> Reach => _reach;
+        public IReadOnlyList<Hex> Reach => _marks.Covered;
 
-        public IReadOnlyList<Hex> Hidden => _hidden;
+        public IReadOnlyList<Hex> Hidden => _marks.Hidden;
 
-        public int CoveredRoadPips => _coveredPips.Count;
+        public int CoveredRoadPips => _marks.CoveredRoadPips;
 
-        public int HiddenRoadPips => _hiddenPips.Count;
+        public int HiddenRoadPips => _marks.HiddenRoadPips;
 
         public VisualElement Readout => _readout.Card;
 
@@ -230,7 +204,7 @@ namespace View
             _wedges.Clear();
             _wedges.AddRange(wedges);
 
-            ClearReach();
+            _marks.Clear();
             _readout.Hide();
             DrawLabels();
             Follow();
@@ -251,7 +225,7 @@ namespace View
             _labelAt.Clear();
             _rootLabels.Clear();
             _covered.Clear();
-            ClearReach();
+            _marks.Clear();
             _readout.Hide();
             _face.Clear();
             _face.style.display = DisplayStyle.None;
@@ -284,7 +258,14 @@ namespace View
 
             HexWheelWedge wedge = hovered == Outside ? null : _wedges[hovered];
 
-            FindReach(wedge);
+            if (wedge == null || wedge.Undesigned || wedge.Sells)
+            {
+                _marks.Clear();
+            }
+            else
+            {
+                _marks.Find(wedge.Type, Rules, Column, Row);
+            }
 
             if (wedge == null)
             {
@@ -388,7 +369,7 @@ namespace View
             }
 
             FindCovered();
-            CornersOfReach();
+            _marks.Project(ToPanel);
             PlaceReadout();
             _face.MarkDirtyRepaint();
             _marker.MarkDirtyRepaint();
@@ -465,6 +446,7 @@ namespace View
         {
             _camera = camera;
             _map = map;
+            _marks = new ReachMarks(map);
             _panel = RuntimePanel.Settings("Hex wheel panel");
             _panel.sortingOrder = PanelSortingOrder;
 
@@ -493,11 +475,6 @@ namespace View
 
             _readout = new HexWheelReadout();
             document.rootVisualElement.Add(_readout.Card);
-
-            foreach (Hex step in map.Route)
-            {
-                _route.Add(step);
-            }
         }
 
         private Vector2 ToPanel(Vector3 world) =>
@@ -670,124 +647,6 @@ namespace View
             return new Vector2(Mathf.Cos(radians) * radius, Mathf.Sin(radians) * radius);
         }
 
-        private void ClearReach()
-        {
-            _reach.Clear();
-            _reached.Clear();
-            _reachCorners.Clear();
-            _hidden.Clear();
-            _hiddenCorners.Clear();
-            _coveredPips.Clear();
-            _hiddenPips.Clear();
-        }
-
-        private void FindReach(HexWheelWedge wedge)
-        {
-            ClearReach();
-
-            if (wedge == null || wedge.Undesigned || wedge.Sells || wedge.Type.RangeMilliHex <= 0)
-            {
-                return;
-            }
-
-            Hex from = Hex.FromOddRowOffset(Column, Row);
-            int range = SightedReach.RangeOf(_map, Rules, wedge.Type, Column, Row);
-
-            for (int row = 0; row < _map.Height; row++)
-            {
-                for (int column = 0; column < _map.Width; column++)
-                {
-                    Hex cell = Hex.FromOddRowOffset(column, row);
-
-                    if (!SightedReach.InRange(_map, from, range, cell))
-                    {
-                        continue;
-                    }
-
-                    if (Sight.Clear(_map, from, cell))
-                    {
-                        _reach.Add(cell);
-                        _reached.Add(cell);
-                    }
-                    else if (_route.Contains(cell))
-                    {
-                        _hidden.Add(cell);
-                    }
-                }
-            }
-        }
-
-        private void CornersOfReach()
-        {
-            _reachCorners.Clear();
-            _hiddenCorners.Clear();
-            _coveredPips.Clear();
-            _hiddenPips.Clear();
-
-            foreach (Hex cell in _reach)
-            {
-                _reachCorners.Add(CornersOf(cell));
-
-                if (_route.Contains(cell))
-                {
-                    _coveredPips.Add(ToPanel(HexGeometry.ToWorld(cell, _map.LevelAt(cell))));
-                }
-            }
-
-            foreach (Hex cell in _hidden)
-            {
-                _hiddenCorners.Add(CornersOf(cell));
-                _hiddenPips.Add(ToPanel(HexGeometry.ToWorld(cell, _map.LevelAt(cell))));
-            }
-        }
-
-        private Vector2[] CornersOf(Hex cell)
-        {
-            Vector3 middle = HexGeometry.ToWorld(cell, _map.LevelAt(cell));
-            var corners = new Vector2[6];
-
-            for (int corner = 0; corner < corners.Length; corner++)
-            {
-                corners[corner] = ToPanel(middle + HexGeometry.Corner(corner));
-            }
-
-            return corners;
-        }
-
-        private static int[] EdgeOfDirection()
-        {
-            if (_edgeOfDirection != null)
-            {
-                return _edgeOfDirection;
-            }
-
-            var edges = new int[Hex.DirectionCount];
-            var origin = new Hex(0, 0);
-            Vector3 middle = HexGeometry.ToWorld(origin);
-
-            for (int direction = 0; direction < Hex.DirectionCount; direction++)
-            {
-                Vector3 toward = HexGeometry.ToWorld(origin.Neighbour(direction)) - middle;
-                float best = float.MinValue;
-
-                for (int corner = 0; corner < 6; corner++)
-                {
-                    Vector3 edge = HexGeometry.Corner(corner) + HexGeometry.Corner((corner + 1) % 6);
-                    float along = (toward.x * edge.x) + (toward.z * edge.z);
-
-                    if (along > best)
-                    {
-                        best = along;
-                        edges[direction] = corner;
-                    }
-                }
-            }
-
-            _edgeOfDirection = edges;
-
-            return edges;
-        }
-
         private void FindCovered()
         {
             _covered.Clear();
@@ -841,8 +700,8 @@ namespace View
             float rootOuter = RootOuterRadius(count);
             float outer = OuterRadius;
 
-            DrawReachFill(painter);
-            DrawReachEdge(painter, 1f);
+            _marks.DrawFill(painter);
+            _marks.DrawEdge(painter, 1f);
             DrawShadow(painter, outer);
 
             for (int index = 0; index < count; index++)
@@ -860,7 +719,7 @@ namespace View
                 DrawSpoke(painter, Hovered, span, rootOuter, true);
             }
 
-            DrawReachEdge(painter, ReachOverWheel);
+            _marks.DrawEdge(painter, ReachOverWheel);
 
             painter.strokeColor = ChromeTheme.Palette.Gold;
             painter.lineWidth = 2.5f;
@@ -871,7 +730,7 @@ namespace View
                 painter.Stroke();
             }
 
-            DrawRoadPips(painter);
+            _marks.DrawPips(painter);
         }
 
         private void DrawSpoke(Painter2D painter, int index, float span, float rootOuter, bool hovered)
@@ -949,62 +808,6 @@ namespace View
             painter.Stroke();
         }
 
-        private void DrawReachFill(Painter2D painter)
-        {
-            painter.fillColor = ChromeTheme.Fade(ChromeTheme.Palette.InkSolid, HiddenFill);
-
-            foreach (Vector2[] corners in _hiddenCorners)
-            {
-                Outline(painter, corners);
-                painter.Fill();
-            }
-
-            for (int index = 0; index < _reach.Count; index++)
-            {
-                painter.fillColor = ChromeTheme.Fade(ChromeTheme.Palette.Mine, _route.Contains(_reach[index]) ? RouteReachFill : ReachFill);
-                Outline(painter, _reachCorners[index]);
-                painter.Fill();
-            }
-        }
-
-        private void DrawReachEdge(Painter2D painter, float strength)
-        {
-            if (_reach.Count == 0)
-            {
-                return;
-            }
-
-            int[] edges = EdgeOfDirection();
-
-            for (int pass = 0; pass < 2; pass++)
-            {
-                Color line = pass == 0 ? ChromeTheme.Palette.InkSolid : ChromeTheme.Palette.Mine;
-                painter.strokeColor = ChromeTheme.Fade(line, strength);
-                painter.lineWidth = pass == 0 ? 5f : 2.5f;
-                painter.lineCap = LineCap.Round;
-                painter.BeginPath();
-
-                for (int index = 0; index < _reach.Count; index++)
-                {
-                    Vector2[] corners = _reachCorners[index];
-
-                    for (int direction = 0; direction < Hex.DirectionCount; direction++)
-                    {
-                        if (_reached.Contains(_reach[index].Neighbour(direction)))
-                        {
-                            continue;
-                        }
-
-                        int corner = edges[direction];
-                        painter.MoveTo(corners[corner]);
-                        painter.LineTo(corners[(corner + 1) % 6]);
-                    }
-                }
-
-                painter.Stroke();
-            }
-        }
-
         private static void Outline(Painter2D painter, Vector2[] corners)
         {
             painter.BeginPath();
@@ -1050,40 +853,6 @@ namespace View
             painter.Stroke();
 
             DrawAnchor(painter);
-        }
-
-        private void DrawRoadPips(Painter2D painter)
-        {
-            foreach (Vector2 pip in _coveredPips)
-            {
-                painter.fillColor = ChromeTheme.Palette.Mine;
-                Circle(painter, pip, PipRadius);
-                painter.Fill();
-
-                painter.strokeColor = ChromeTheme.Palette.InkSolid;
-                painter.lineWidth = PipRing;
-                Circle(painter, pip, PipRadius);
-                painter.Stroke();
-            }
-
-            foreach (Vector2 pip in _hiddenPips)
-            {
-                painter.fillColor = ChromeTheme.Palette.InkSolid;
-                Circle(painter, pip, PipRadius + PipRing);
-                painter.Fill();
-
-                painter.strokeColor = ChromeTheme.Palette.Danger;
-                painter.lineWidth = PipRing;
-                painter.lineCap = LineCap.Round;
-                Circle(painter, pip, PipRadius);
-                painter.Stroke();
-
-                Vector2 slash = new Vector2(PipRadius, -PipRadius) * 0.7071f;
-                painter.BeginPath();
-                painter.MoveTo(pip - slash);
-                painter.LineTo(pip + slash);
-                painter.Stroke();
-            }
         }
 
         private void DrawAnchor(Painter2D painter)

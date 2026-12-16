@@ -32,6 +32,8 @@ namespace View
 
         public BonusHover Bonus { get; private set; }
 
+        public RangeHover Range { get; private set; }
+
         public static BuildInput Build(
             Transform parent,
             ComposedRound round,
@@ -59,6 +61,7 @@ namespace View
             input._camera = camera;
             input._otherChrome = otherChrome;
             input.Bonus = BonusHover.Build(host.transform, camera, round.Map, round.Rules);
+            input.Range = RangeHover.Build(host.transform, camera, round.Map, round.Rules, round.StandingOn);
 
             wheel.Keep(otherChrome == null ? 0f : RunHeader.BarHeight, WaveBar.BarHeight);
             wave.Changed += input.Redraw;
@@ -71,6 +74,7 @@ namespace View
             if (_wheel.IsOpen)
             {
                 Bonus.Hide();
+                Range.Hide();
                 _wheel.Hover(_wheel.WedgeAt(screenPoint));
                 _board.Lit(_wheel.Column, _wheel.Row);
 
@@ -82,11 +86,13 @@ namespace View
                 _lit = None;
                 _board.Unlit();
                 Bonus.Hide();
+                Range.Hide();
 
                 return;
             }
 
             Bonus.Show(column, row);
+            Range.Show(column, row);
 
             var cell = new Vector2Int(column, row);
 
@@ -151,6 +157,7 @@ namespace View
             }
 
             Bonus.Hide();
+            Range.Hide();
             _wave.Close();
             _wheel.Open(column, row, wedges);
             _board.Lit(column, row);
@@ -206,7 +213,8 @@ namespace View
         }
 
         public bool TryPick(Vector2 screenPoint, out int column, out int row) =>
-            HexPicking.TryPick(_camera, screenPoint, _round.Map, out column, out row);
+            Range.TryPickTower(screenPoint, out column, out row)
+            || HexPicking.TryPick(_camera, screenPoint, _round.Map, out column, out row);
 
         private void Update()
         {
@@ -250,6 +258,11 @@ namespace View
             if (Bonus != null)
             {
                 Bonus.Hide();
+            }
+
+            if (Range != null)
+            {
+                Range.Hide();
             }
 
             if (_wheel != null)

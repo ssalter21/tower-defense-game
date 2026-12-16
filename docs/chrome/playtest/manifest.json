@@ -172,6 +172,15 @@
             "notes": "The damage hex beside the range hex."
         },
         {
+            "id": "hover-tower",
+            "label": "A generated board (seed 1): the pointer on a standing Archer, its range drawn over the board with no wheel open",
+            "state": "build-range-hover",
+            "candidate": "as-built",
+            "wave": 1,
+            "png": "hover-tower.png",
+            "notes": "Sam, 16 December 2026: I want to see the tower range on hover. The marks are the wheel's own."
+        },
+        {
             "id": "sight-cut",
             "label": "A generated board (seed 10): a tower's range preview, the road it covers marked with teal pips and the road a hill hides darkened and marked with struck-through red pips, drawn over the wheel",
             "state": "build-sight",

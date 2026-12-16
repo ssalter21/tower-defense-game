@@ -144,6 +144,8 @@ namespace View
         /// <summary>What turns a click into a build action.</summary>
         public BuildInput Pointer { get; private set; }
 
+        public RangeHover Ranges { get; private set; }
+
         public MainMenu Menu { get; private set; }
 
         private void Awake()
@@ -463,6 +465,8 @@ namespace View
             }
 
             Controls = PlaybackControls.Build(transform, Playback);
+            Ranges = RangeHover.Build(transform, CameraRig.Camera, Map, match.Rules, StandingIn(match.Layout));
+            Ranges.FollowPointer(Controls.Document);
             SoundDirector.Score(MusicPhase.Watch);
 
             if (!resume.HasValue)
@@ -612,9 +616,11 @@ namespace View
         public void EndMatch()
         {
             SoundDirector.Score(MusicPhase.Build);
+            Retire(Ranges);
             Retire(Controls);
             Retire(MatchView);
 
+            Ranges = null;
             Controls = null;
             Playback = null;
             MatchView = null;
@@ -628,6 +634,18 @@ namespace View
         }
 
         /// <summary>Every cell a layout stands a tower on.</summary>
+        private static System.Func<int, int, UnitType> StandingIn(TowerLayout layout)
+        {
+            var standing = new System.Collections.Generic.Dictionary<(int, int), UnitType>();
+
+            for (int index = 0; index < layout.Count; index++)
+            {
+                standing[(layout.Towers[index].Column, layout.Towers[index].Row)] = layout.Towers[index].Type;
+            }
+
+            return (column, row) => standing.TryGetValue((column, row), out UnitType type) ? type : null;
+        }
+
         private static System.Collections.Generic.IEnumerable<(int Column, int Row)> Standing(TowerLayout layout)
         {
             for (int index = 0; index < layout.Count; index++)
