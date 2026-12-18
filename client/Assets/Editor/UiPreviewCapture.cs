@@ -366,6 +366,7 @@ namespace View.Editor
             root.Build(record.Map, MatchSceneBuilder.Tiles(), MatchSceneBuilder.Scenery(), MatchSceneBuilder.Dressing());
 
             RunLoop loop = OpensOnTheWrapper(shot) ? null
+                : IsPuzzle(shot) ? root.BeginPuzzle(PuzzleFor(shot), MatchSceneBuilder.Art())
                 : IsLobby(shot) ? root.BeginLobbyRun(SeedOf(shot, record), LobbySeatFor(shot), MatchSceneBuilder.Art(), shot.seed > 0)
                 : root.BeginRun(SeedOf(shot, record), RunFolder(shot), MatchSceneBuilder.Art(), shot.seed > 0);
 
@@ -391,6 +392,10 @@ namespace View.Editor
             if (loop == null)
             {
                 OpenWrapper(shot, root, record.Seed);
+            }
+            else if (IsPuzzle(shot))
+            {
+                ApplyPuzzle(shot, root, loop);
             }
             else
             {
@@ -606,7 +611,141 @@ namespace View.Editor
         }
 
         private static bool OpensOnTheWrapper(ShotSpec shot) =>
-            shot.state == "menu" || shot.state == "settings" || shot.state == "pause";
+            shot.state == "menu" || shot.state == "settings" || shot.state == "pause" || shot.state == "puzzle-list";
+
+        private static bool IsPuzzle(ShotSpec shot) => shot.state.StartsWith("puzzle-", StringComparison.Ordinal) && shot.state != "puzzle-list";
+
+        private const string PuzzlePlayer = "ana";
+
+        private static string PuzzleFolder()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "UiPreviewCapture-puzzles");
+
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+
+            return PuzzleShelf.SolutionsIn(folder);
+        }
+
+        private static PuzzleEntry PuzzleFor(ShotSpec shot)
+        {
+            int id = Math.Max(1, shot.seed);
+            string folder = PuzzleFolder();
+            var found = PuzzleShelf.Texts(PuzzleShelf.Directory).First(text => text.Source == Puzzle.FileNameOf(id));
+            PuzzleEntry entry = PuzzleEntry.Of(found.Source, found.Text, found.Par, PuzzleShelf.Content(), folder, PuzzlePlayer);
+
+            if (shot.state == "puzzle-solved")
+            {
+                Directory.CreateDirectory(folder);
+                BuildPhase par = entry.ParAnswer;
+                File.WriteAllText(Path.Combine(folder, PuzzleSolution.FileNameOf(id, "ben")), PuzzleSolution.Of(entry.Puzzle, "ben", par).ToText());
+                File.WriteAllText(Path.Combine(folder, PuzzleSolution.FileNameOf(id, "cy")), PuzzleSolution.Of(entry.Puzzle, "cy", Worse(entry, par, 1)).ToText());
+                File.WriteAllText(Path.Combine(folder, PuzzleSolution.FileNameOf(id, "dee")), PuzzleSolution.Of(entry.Puzzle, "dee", Worse(entry, par, 2)).ToText());
+            }
+
+            entry.ReadBest();
+
+            return entry;
+        }
+
+        private static LaunchSettings PuzzleLaunch()
+        {
+            string lobby = Path.GetDirectoryName(PuzzleFolder());
+            var launch = new LaunchSettings { LobbyFolder = lobby };
+            string folder = PuzzleShelf.SolutionsIn(lobby);
+            string player = PuzzleShelf.PlayerOf(launch);
+            PuzzleContent content = PuzzleShelf.Content();
+            var texts = PuzzleShelf.Texts(PuzzleShelf.Directory);
+
+            for (int index = 0; index < 3; index++)
+            {
+                PuzzleEntry entry = PuzzleEntry.Of(texts[index].Source, texts[index].Text, texts[index].Par, content, folder, player);
+                BuildPhase answer = index == 1 || entry.Puzzle.Kind == PuzzleKind.Break ? entry.ParAnswer : Worse(entry, entry.ParAnswer, index);
+                entry.Record(entry.Round.Judge(answer));
+            }
+
+            return launch;
+        }
+
+        private static BuildPhase Worse(PuzzleEntry entry, BuildPhase par, int steps)
+        {
+            Run run = entry.Round.Fresh();
+            ComposedRound round = ComposedRound.For(run);
+            round.HoldAgainst(entry.Setup);
+            round.Adopt(par);
+
+            for (int step = 0; step < steps; step++)
+            {
+                BuildAction? extra = Extra(round);
+
+                if (extra == null)
+                {
+                    break;
+                }
+
+                round.Do(extra.Value);
+            }
+
+            return round.Phase;
+        }
+
+        private static BuildAction? Extra(ComposedRound round)
+        {
+            foreach (UnitType tower in round.Palette)
+            {
+                for (int row = 0; row < round.Map.Height; row++)
+                {
+                    for (int column = 0; column < round.Map.Width; column++)
+                    {
+                        BuildAction place = BuildAction.Of(ActionKind.Place, tower.Id, column, row);
+
+                        if (round.Allows(place))
+                        {
+                            return place;
+                        }
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private static void ApplyPuzzle(ShotSpec shot, MatchRoot root, RunLoop loop)
+        {
+            loop.Header.DismissCelebration();
+
+            switch (shot.state)
+            {
+                case "puzzle-build":
+                    break;
+
+                case "puzzle-break-sent":
+                    root.Wave.Open(0);
+                    root.Wave.Choose(root.Composing.Sendable(0)[0]);
+                    root.Wave.Increase(0);
+                    root.Wave.Increase(0);
+                    root.Wave.Close();
+                    break;
+
+                case "puzzle-solved":
+                    root.Composing.Adopt(loop.Puzzle.ParAnswer);
+                    loop.Press();
+                    loop.Press();
+                    loop.Sheet.Follow();
+                    break;
+
+                case "puzzle-failed":
+                    loop.Press();
+                    loop.Press();
+                    loop.Sheet.Follow();
+                    break;
+
+                default:
+                    throw new InvalidDataException("No puzzle state called '" + shot.state + "'.");
+            }
+        }
 
         private static string RunFolder(ShotSpec shot) =>
             shot.state == "over" ? EmptiedOverFolder() : Path.GetTempPath();
@@ -628,11 +767,19 @@ namespace View.Editor
             MainMenu menu = root.OpenMenu(
                 seed,
                 MatchSceneBuilder.Art(),
-                shot.state == "pause" ? new LaunchSettings { LobbyFolder = Path.GetTempPath() } : new LaunchSettings());
+                shot.state == "pause" ? new LaunchSettings { LobbyFolder = Path.GetTempPath() }
+                : shot.state == "puzzle-list" ? PuzzleLaunch()
+                : new LaunchSettings());
 
             if (shot.state == "settings")
             {
                 menu.OpenSettings();
+            }
+
+            if (shot.state == "puzzle-list")
+            {
+                menu.OpenPuzzles();
+                menu.Puzzles.WaitUntilRead();
             }
 
             if (shot.state == "pause")

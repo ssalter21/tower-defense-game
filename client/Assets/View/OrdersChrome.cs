@@ -451,7 +451,7 @@ namespace View
                     + (slot.Last != slot.First ? "-" + OrderWords.Clock(slot.Last) : string.Empty));
             }
 
-            return lines.Count == 0 ? string.Empty : OrderWords.YourWave + string.Join("  ·  ", lines);
+            return lines.Count == 0 ? string.Empty : (round.Incoming != null ? OrderWords.IncomingWave : OrderWords.YourWave) + string.Join("  ·  ", lines);
         }
 
         private static void Chip(Button button, bool chosen)

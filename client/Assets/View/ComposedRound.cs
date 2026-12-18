@@ -276,9 +276,92 @@ namespace View
         private void TakeInForce()
         {
             _inForce = PickedRows.Under(_types, PicksInForce);
-            _palette = InForce(_basePalette);
-            _roster = InForce(_baseRoster);
+            _palette = BuildsNothing ? Array.Empty<UnitType>() : InForce(_basePalette);
+            _roster = Listed(InForce(_baseRoster));
             Version++;
+        }
+
+        private UnitType[] Listed(UnitType[] rows) =>
+            _sends == null ? rows : rows.Where(row => _sends.Contains(row.Id)).ToArray();
+
+        private int[] _sends;
+
+        private BuildPhase _incoming;
+
+        private Board _defense;
+
+        private IReadOnlyList<TimedOrder> _defenseOrders;
+
+        public bool SendsNothing { get; private set; }
+
+        public bool BuildsNothing { get; private set; }
+
+        public bool IsFixed { get; private set; }
+
+        public BuildPhase Incoming => _incoming;
+
+        public IReadOnlyList<TimedOrder> PinnedOrders => _defenseOrders ?? _phase.Orders;
+
+        public void HoldAgainst(BuildPhase incoming)
+        {
+            _incoming = incoming ?? throw new ArgumentNullException(nameof(incoming));
+            SendsNothing = true;
+            _offer = Array.Empty<Modifier>();
+            _sends = incoming.Slots.Where(slot => !slot.IsEmpty).Select(slot => slot.TypeId).Distinct().ToArray();
+            TakeInForce();
+        }
+
+        public void BreakAgainst(Board defense, IReadOnlyList<TimedOrder> orders, IReadOnlyList<int> sends)
+        {
+            _defense = defense ?? throw new ArgumentNullException(nameof(defense));
+            _defenseOrders = orders ?? throw new ArgumentNullException(nameof(orders));
+            BuildsNothing = true;
+            _offer = Array.Empty<Modifier>();
+            _sends = sends == null || sends.Count == 0 ? null : sends.ToArray();
+            TakeInForce();
+        }
+
+        public static ComposedRound Showing(Run run, BuildPhase incoming)
+        {
+            if (run is null) throw new ArgumentNullException(nameof(run));
+            if (incoming is null) throw new ArgumentNullException(nameof(incoming));
+
+            var round = new ComposedRound(
+                run.Round + 1,
+                WaveScript.Nothing,
+                run.Ladder,
+                Purse.Holding(ShowingGold),
+                run.CapstoneTokens,
+                run.Costs,
+                run.Types,
+                run.Map,
+                Board.Empty,
+                run.Rules);
+
+            round._held = run.Picks;
+            round.IsFixed = true;
+            round.TakeInForce();
+            round._phase = BuildPhase.Of(incoming.Slots.Where(slot => !slot.IsEmpty).ToArray());
+            round._resolved = round.Resolve(round._phase);
+
+            return round;
+        }
+
+        private const int ShowingGold = 1000000;
+
+        public void Adopt(BuildPhase phase)
+        {
+            if (phase is null) throw new ArgumentNullException(nameof(phase));
+
+            _resolved = Resolve(phase);
+            _phase = phase;
+            Version++;
+        }
+
+        public void Review(Run tried)
+        {
+            _played = tried;
+            _lastRound = null;
         }
 
         private UnitType[] InForce(UnitType[] rows)
@@ -393,7 +476,7 @@ namespace View
         public BuildPhase Phase => Picked == 0 ? _phase : _phase.Picking(Picked);
 
         /// <summary>What would be standing if this round were committed now.</summary>
-        public Board Board => _resolved.Board;
+        public Board Board => _defense ?? _resolved.Board;
 
         /// <summary>What would be left in the purse if it were committed now.</summary>
         public int Gold => _resolved.Purse.Gold;
@@ -496,7 +579,7 @@ namespace View
         {
             var creeps = new List<UnitType>();
 
-            if (index < 0 || index > Slots.Count)
+            if (SendsNothing || IsFixed || index < 0 || index > Slots.Count)
             {
                 return creeps;
             }
@@ -519,7 +602,8 @@ namespace View
         /// it does. False where there is no such box.
         /// </summary>
         public bool CanSendMore(int index) =>
-            index >= 0
+            !IsFixed
+            && index >= 0
             && index < Slots.Count
             && Resolves(Rewritten(index, WaveSlot.Of(Slots[index].TypeId, Slots[index].Count + One, Slots[index].Delay)));
 
@@ -588,7 +672,8 @@ namespace View
         /// </para>
         /// </remarks>
         public bool CanSendFewer(int index) =>
-            index >= 0
+            !IsFixed
+            && index >= 0
             && index < Slots.Count
             && Resolves(Lowered(index));
 
@@ -747,6 +832,11 @@ namespace View
         /// </remarks>
         public bool Allows(BuildAction action)
         {
+            if (BuildsNothing)
+            {
+                return false;
+            }
+
             try
             {
                 Resolve(_phase.With(action));
@@ -786,7 +876,7 @@ namespace View
 
         public IReadOnlyList<TimedOrder> Orders => _phase.Orders;
 
-        public bool CanOrderMore => _phase.Orders.Count < OrderTable.MostARound;
+        public bool CanOrderMore => !BuildsNothing && _phase.Orders.Count < OrderTable.MostARound;
 
         public OrderType Aiming { get; private set; }
 
@@ -866,6 +956,11 @@ namespace View
 
         public bool Allows(TimedOrder order)
         {
+            if (BuildsNothing)
+            {
+                return false;
+            }
+
             try
             {
                 Resolve(_phase.Ordering(order));
@@ -977,14 +1072,14 @@ namespace View
             creep is null ? Arrival.OffTheRoad : Arrival.TickReaching(_map, InForce(creep), 0, column, row);
 
         public IReadOnlyList<SlotArrival> SlotsReaching(int column, int row) =>
-            Arrival.OfSlots(_map, Phase, _inForce, column, row);
+            Arrival.OfSlots(_map, _incoming ?? Phase, _inForce, column, row);
 
         public int FirstReleaseOf(int slot) => _phase.FirstReleaseOf(slot);
 
         public int HoldOf(int slot) => slot >= 0 && slot < Slots.Count ? Slots[slot].Delay : 0;
 
         public bool CanHold(int slot, int ticks) =>
-            slot >= 0 && slot < Slots.Count && ticks >= 0 && ticks <= BuildPhase.LongestDelay;
+            !IsFixed && slot >= 0 && slot < Slots.Count && ticks >= 0 && ticks <= BuildPhase.LongestDelay;
 
         public void Hold(int slot, int ticks)
         {

@@ -138,7 +138,7 @@ namespace View
         /// </summary>
         public void Follow()
         {
-            bool watching = _loop.Mode == RunMode.Watching;
+            bool watching = _loop.Mode == RunMode.Watching && _loop.Puzzle == null;
 
             _row.style.display = watching ? DisplayStyle.Flex : DisplayStyle.None;
 

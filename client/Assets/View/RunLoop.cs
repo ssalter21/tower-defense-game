@@ -291,7 +291,8 @@ namespace View
         /// over what has already been decided.
         /// </remarks>
         public int Gold =>
-            Mode == RunMode.Waiting ? _composedGold
+            Puzzle != null && Verdict != null && Mode != RunMode.Building ? Verdict.Report.Build.Purse.Gold
+            : Mode == RunMode.Waiting ? _composedGold
             : Mode == RunMode.Building && _root.Composing != null
                 ? _root.Composing.Gold
                 : Run.Purse.Gold;
@@ -321,7 +322,7 @@ namespace View
         public int CapstoneTokensSpent => Run.CapstoneTokensGrantedThrough(Wave) - CapstoneTokensHeld;
 
         /// <summary>Capstone tokens the schedule has still to grant after the wave on screen.</summary>
-        public int CapstoneTokensToCome => Run.CapstoneTokenRounds.Count - Run.CapstoneTokensGrantedThrough(Wave);
+        public int CapstoneTokensToCome => Puzzle != null ? 0 : Run.CapstoneTokenRounds.Count - Run.CapstoneTokensGrantedThrough(Wave);
 
         /// <summary>
         /// What the rounds already played spent, read back out of the run's
@@ -335,6 +336,14 @@ namespace View
         {
             get
             {
+                if (Puzzle != null)
+                {
+                    return Mode == RunMode.Building ? PuzzleWords.TryIt
+                        : Mode == RunMode.Watching ? PuzzleWords.SeeResult
+                        : Mode == RunMode.Scoring ? PuzzleWords.Retry
+                        : string.Empty;
+                }
+
                 switch (Mode)
                 {
                     case RunMode.Building: return CommitLabel;
@@ -400,7 +409,22 @@ namespace View
         public static RunLoop Build(MatchRoot root, MatchArt art, Func<Run> afresh, string directory) =>
             Build(root, art, afresh, directory, seat: null);
 
-        public static RunLoop Build(MatchRoot root, MatchArt art, Func<Run> afresh, string directory, LobbySeat seat)
+        public static RunLoop Build(MatchRoot root, MatchArt art, Func<Run> afresh, string directory, LobbySeat seat) =>
+            Build(root, art, afresh, directory, seat, puzzle: null);
+
+        public static RunLoop BuildPuzzle(MatchRoot root, MatchArt art, PuzzleEntry puzzle)
+        {
+            if (puzzle == null) throw new ArgumentNullException(nameof(puzzle));
+
+            if (!puzzle.IsPlayable)
+            {
+                throw new InvalidOperationException("Puzzle " + puzzle.Puzzle + " cannot be played: " + puzzle.Problem);
+            }
+
+            return Build(root, art, puzzle.Round.Fresh, puzzle.Folder, seat: null, puzzle);
+        }
+
+        private static RunLoop Build(MatchRoot root, MatchArt art, Func<Run> afresh, string directory, LobbySeat seat, PuzzleEntry puzzle)
         {
             if (root == null) throw new ArgumentNullException(nameof(root));
             if (art == null) throw new ArgumentNullException(nameof(art));
@@ -416,6 +440,7 @@ namespace View
             loop._art = art;
             loop._afresh = afresh;
             loop._directory = directory;
+            loop.Puzzle = puzzle;
             loop.Run = afresh();
 
             if (seat != null)
@@ -435,8 +460,15 @@ namespace View
             }
 
             loop.Sheet = ScoreSheet.Build(root.transform, loop);
-            loop.Picks = PicksChrome.Build(loop.Header, loop);
-            loop.Orders = OrdersChrome.Build(loop.Header, loop);
+            if (puzzle == null)
+            {
+                loop.Picks = PicksChrome.Build(loop.Header, loop);
+            }
+
+            if (puzzle == null || puzzle.Puzzle.Kind == PuzzleKind.Hold)
+            {
+                loop.Orders = OrdersChrome.Build(loop.Header, loop);
+            }
 
             loop.OpenBuildPhase();
 
@@ -506,6 +538,13 @@ namespace View
             }
 
             BuildPhase phase = _root.Composing.Phase;
+
+            if (Puzzle != null)
+            {
+                CommitPuzzle(phase);
+
+                return;
+            }
 
             if (InLobby)
             {
@@ -872,6 +911,12 @@ namespace View
         /// </summary>
         public void GoOn()
         {
+            if (Puzzle != null)
+            {
+                GoOnInPuzzle();
+
+                return;
+            }
             if (Mode == RunMode.Watching && !Run.IsOver)
             {
                 _root.EndMatch();
@@ -920,13 +965,157 @@ namespace View
             FollowAll();
         }
 
-        private void OpenBuildPhase()
+        private void OpenBuildPhase() => OpenBuildPhase(null);
+
+        private void OpenBuildPhase(BuildPhase answer)
         {
             ComposedRound round = ComposedRound.For(Run);
+            ComposedRound shown = null;
+
+            if (Puzzle != null)
+            {
+                if (Puzzle.Puzzle.Kind == PuzzleKind.Hold)
+                {
+                    round.HoldAgainst(Puzzle.Setup);
+                    shown = ComposedRound.Showing(Run, Puzzle.Setup);
+                }
+                else
+                {
+                    round.BreakAgainst(Puzzle.DefenseBoard, Puzzle.Setup.Orders, Puzzle.Puzzle.Sends);
+                }
+
+                if (answer != null)
+                {
+                    round.Adopt(answer);
+                }
+
+                if (Verdict != null)
+                {
+                    round.Review(Verdict.Run);
+                }
+            }
+
             _ = round.LastRound;
             LastForecast = null;
             ForecastNames = Array.Empty<string>();
-            _root.BeginBuilding(round, _art, Header == null ? null : Header.Document);
+            _root.BeginBuilding(round, _art, Header == null ? null : Header.Document, shown);
+        }
+
+        public PuzzleEntry Puzzle { get; private set; }
+
+        public PuzzleVerdict Verdict { get; private set; }
+
+        public BuildPhase Tried { get; private set; }
+
+        public bool SavedBest { get; private set; }
+
+        public string SaveProblem { get; private set; }
+
+        public PuzzleScores Scores { get; private set; }
+
+        private void CommitPuzzle(BuildPhase phase)
+        {
+            PuzzleVerdict verdict = Puzzle.Round.Judge(phase);
+            SoundDirector.Play(Sound.Commit);
+
+            Verdict = verdict;
+            Tried = phase;
+            Run = verdict.Run;
+            Scores = null;
+            _decisions.Clear();
+            _rounds.Clear();
+            _decisions.Add(phase);
+            _rounds.Add(verdict.Report);
+            SaveBest(verdict);
+
+            _root.EndBuilding();
+            _marks.Clear();
+            Show(Puzzle.Puzzle.Kind == PuzzleKind.Break);
+
+            Mode = RunMode.Watching;
+
+            FollowAll();
+        }
+
+        private void SaveBest(PuzzleVerdict verdict)
+        {
+            try
+            {
+                SavedBest = Puzzle.Record(verdict);
+                SaveProblem = null;
+            }
+            catch (Exception fault) when (fault is System.IO.IOException || fault is UnauthorizedAccessException)
+            {
+                SavedBest = false;
+                SaveProblem = fault.Message;
+            }
+        }
+
+        private void GoOnInPuzzle()
+        {
+            if (Mode == RunMode.Watching)
+            {
+                _root.EndMatch();
+                WatchingAttack = TheDefence;
+                Scores = ReadScores();
+                Mode = RunMode.Scoring;
+                FollowAll();
+            }
+            else if (Mode == RunMode.Scoring)
+            {
+                Retry();
+            }
+        }
+
+        private PuzzleScores ReadScores()
+        {
+            try
+            {
+                return Puzzle.Scores();
+            }
+            catch (Exception fault) when (fault is System.IO.IOException || fault is UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
+        public void Retry() => Again(Tried);
+
+        public void Reset() => Again(null);
+
+        public void ShowPar()
+        {
+            if (Puzzle != null && Puzzle.ShowsPar)
+            {
+                Again(Puzzle.ParAnswer);
+            }
+        }
+
+        public void BackToList()
+        {
+            MainMenu.OpenPuzzlesNext = true;
+            _root.ReturnToMenu();
+        }
+
+        private void Again(BuildPhase answer)
+        {
+            if (Puzzle == null || (Mode != RunMode.Scoring && Mode != RunMode.Watching))
+            {
+                return;
+            }
+
+            if (Mode == RunMode.Watching)
+            {
+                _root.EndMatch();
+            }
+
+            WatchingAttack = TheDefence;
+            Run = _afresh();
+            OpenBuildPhase(answer);
+
+            Mode = RunMode.Building;
+
+            FollowAll();
         }
 
         /// <summary>

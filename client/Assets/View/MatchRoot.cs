@@ -223,6 +223,29 @@ namespace View
             return BeginRun(seed, seat.Folder, art, seat, generatedMap);
         }
 
+        public RunLoop BeginPuzzle(PuzzleEntry puzzle, MatchArt art)
+        {
+            if (puzzle == null) throw new System.ArgumentNullException(nameof(puzzle));
+
+            if (Loop != null)
+            {
+                throw new System.InvalidOperationException(
+                    "This root is already playing. A puzzle is opened on a fresh scene, as a run is.");
+            }
+
+            Build(
+                puzzle.Round.Map,
+                _builtWith.Tiles,
+                _builtWith.Scenery,
+                _builtWith.Settings,
+                BoardDressing.Empty,
+                _builtWith.Sky);
+            PlaysGeneratedMap = true;
+            Loop = RunLoop.BuildPuzzle(this, art, puzzle);
+
+            return Loop;
+        }
+
         public bool PlaysGeneratedMap { get; private set; }
 
         private (TileSet Tiles, SceneryModels Scenery, DressingSettings Settings, SkySettings Sky) _builtWith;
@@ -356,7 +379,10 @@ namespace View
         /// header, whose button is the one thing on screen a click could reach
         /// through onto the board behind it. Null where there is none.
         /// </param>
-        public void BeginBuilding(ComposedRound round, MatchArt art, UIDocument otherChrome)
+        public void BeginBuilding(ComposedRound round, MatchArt art, UIDocument otherChrome) =>
+            BeginBuilding(round, art, otherChrome, waveShown: null);
+
+        public void BeginBuilding(ComposedRound round, MatchArt art, UIDocument otherChrome, ComposedRound waveShown)
         {
             if (round == null) throw new System.ArgumentNullException(nameof(round));
             if (art == null) throw new System.ArgumentNullException(nameof(art));
@@ -378,7 +404,13 @@ namespace View
             Composing = round;
             Building = BuildBoard.Build(transform, round, art, RoutePath.For(Map), TileMesh, Map, Floor);
             Wheel = HexWheel.Build(transform, CameraRig.Camera, Map, round.Rules);
-            Wave = WaveBar.Build(transform, round);
+            Wave = WaveBar.Build(transform, waveShown ?? round);
+
+            if (waveShown != null)
+            {
+                Wave.Caption(PuzzleWords.IncomingWave);
+            }
+
             Pointer = BuildInput.Build(
                 transform,
                 round,

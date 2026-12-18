@@ -100,6 +100,10 @@ namespace View
 
         public Button Action { get; private set; }
 
+        public Label Goal { get; private set; }
+
+        public const float GoalWidth = 1000f;
+
         public Label Ending { get; private set; }
 
         public Label EndingDetail { get; private set; }
@@ -129,10 +133,17 @@ namespace View
         /// </summary>
         public void Follow()
         {
-            Wave.text = "Wave "
-                + Number(_loop.Wave)
-                + " of "
-                + Number(_loop.Run.Waves);
+            Wave.text = _loop.Puzzle != null
+                ? PuzzleWords.Title(_loop.Puzzle.Puzzle)
+                : "Wave "
+                    + Number(_loop.Wave)
+                    + " of "
+                    + Number(_loop.Run.Waves);
+
+            if (Goal != null)
+            {
+                Goal.style.display = _loop.Mode == RunMode.Building ? DisplayStyle.Flex : DisplayStyle.None;
+            }
 
             int health = _loop.HealthOnScreen;
             int pool = _loop.Run.Outcome.HealthPoolGold;
@@ -355,7 +366,35 @@ namespace View
 
             document.rootVisualElement.Add(CelebrationPanel());
 
+            if (loop.Puzzle != null)
+            {
+                document.rootVisualElement.Add(GoalBanner(loop.Puzzle.Puzzle));
+            }
+
             Follow();
+        }
+
+        private VisualElement GoalBanner(Sim.Puzzle puzzle)
+        {
+            var row = new VisualElement { name = "GoalRow", pickingMode = PickingMode.Ignore };
+            row.style.position = Position.Absolute;
+            row.style.left = 0f;
+            row.style.right = 0f;
+            row.style.top = BarHeight + ChromeTheme.Space.S;
+            row.style.alignItems = Align.Center;
+
+            Goal = ChromeTheme.Label(PuzzleWords.Banner(puzzle), TextRole.Body, "Goal");
+            Goal.style.maxWidth = GoalWidth;
+            Goal.style.whiteSpace = WhiteSpace.Normal;
+            Goal.style.unityTextAlign = TextAnchor.MiddleCenter;
+            Goal.style.backgroundColor = ChromeTheme.Palette.Ink;
+            Goal.style.color = ChromeTheme.Palette.Text;
+            ChromeTheme.Pad(Goal, ChromeTheme.Space.S, ChromeTheme.Space.XL);
+            ChromeTheme.Rounded(Goal, ChromeTheme.Radius.M);
+            ChromeTheme.Outline(Goal, ChromeTheme.Palette.Trim);
+            row.Add(Goal);
+
+            return row;
         }
 
         private static VisualElement Bar()

@@ -37,6 +37,8 @@ namespace View
 
         public const string YourWave = "Your wave here: ";
 
+        public const string IncomingWave = "Incoming wave here: ";
+
         public const string Hold = "Hold ";
 
         public const string NoHold = "No hold";

@@ -136,7 +136,7 @@ namespace View
                 marks.Project(toPanel);
             }
 
-            IReadOnlyList<TimedOrder> orders = _round.Orders;
+            IReadOnlyList<TimedOrder> orders = _round.PinnedOrders;
 
             for (int index = 0; index < _pins.Count && index < orders.Count; index++)
             {
@@ -165,7 +165,7 @@ namespace View
 
             _pins.Clear();
 
-            IReadOnlyList<TimedOrder> orders = _round.Orders;
+            IReadOnlyList<TimedOrder> orders = _round.PinnedOrders;
 
             for (int index = 0; index < orders.Count; index++)
             {

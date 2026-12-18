@@ -46,6 +46,12 @@ namespace View
 
         public Label LobbyReason { get; private set; }
 
+        public Button PuzzlesButton { get; private set; }
+
+        public PuzzleList Puzzles { get; private set; }
+
+        public static bool OpenPuzzlesNext { get; set; }
+
         public Button SettingsButton { get; private set; }
 
         public Button QuitButton { get; private set; }
@@ -81,6 +87,12 @@ namespace View
             menu._art = art;
             menu._launch = launch;
             menu.Assemble(host.AddComponent<UIDocument>());
+
+            if (OpenPuzzlesNext)
+            {
+                OpenPuzzlesNext = false;
+                menu.OpenPuzzles();
+            }
 
             return menu;
         }
@@ -138,6 +150,26 @@ namespace View
 
         public void Resume() => Show(false);
 
+        public void OpenPuzzles()
+        {
+            if (RunIsGoing)
+            {
+                OpenPuzzlesNext = true;
+                _root.ReturnToMenu();
+
+                return;
+            }
+
+            Show(false);
+            Puzzles.Open();
+        }
+
+        public void PlayPuzzle(PuzzleEntry entry)
+        {
+            Show(false);
+            _root.BeginPuzzle(entry, _art);
+        }
+
         public void OpenSettings()
         {
             Show(false);
@@ -155,7 +187,7 @@ namespace View
 
             if (_root.Pointer != null)
             {
-                _root.Pointer.enabled = !Settings.IsShown && !IsShown;
+                _root.Pointer.enabled = !Settings.IsShown && !IsShown && !Puzzles.IsShown;
             }
         }
 
@@ -172,6 +204,10 @@ namespace View
             if (Settings.IsShown)
             {
                 Settings.Close();
+            }
+            else if (Puzzles.IsShown)
+            {
+                Puzzles.Close();
             }
             else if (IsShown)
             {
@@ -249,6 +285,7 @@ namespace View
             LobbyReason.style.marginTop = -ChromeTheme.Space.S;
             LobbyReason.style.marginBottom = ChromeTheme.Space.M;
             sheet.Add(LobbyReason);
+            PuzzlesButton = AddButton(sheet, "Puzzles", PuzzleWords.MenuLabel, OpenPuzzles, ButtonRole.Secondary);
             SettingsButton = AddButton(sheet, "Settings", SettingsLabel, OpenSettings, ButtonRole.Secondary);
             QuitButton = AddButton(sheet, "Quit", QuitLabel, Quit, ButtonRole.Secondary);
             QuitButton.style.marginBottom = 0f;
@@ -266,6 +303,13 @@ namespace View
 
             Settings = SettingsScreen.Build(_root.transform, _launch);
             Settings.Closed += () => Show(true);
+
+            Puzzles = PuzzleList.Build(
+                _root.transform,
+                PuzzleShelf.SolutionsIn(_launch.LobbyFolder),
+                PuzzleShelf.PlayerOf(_launch),
+                PlayPuzzle);
+            Puzzles.Closed += () => Show(true);
 
             FollowLobby();
         }

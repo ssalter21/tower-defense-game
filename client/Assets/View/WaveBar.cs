@@ -276,7 +276,7 @@ namespace View
         /// </summary>
         public void Open(int index)
         {
-            if (index < 0 || index >= _boxes.Count)
+            if (_round.IsFixed || index < 0 || index >= _boxes.Count)
             {
                 return;
             }
@@ -407,7 +407,7 @@ namespace View
         /// </remarks>
         public void Grab(int index, float panelX)
         {
-            if (index < 0 || index >= _round.Slots.Count)
+            if (_round.IsFixed || index < 0 || index >= _round.Slots.Count)
             {
                 return;
             }
@@ -547,6 +547,8 @@ namespace View
         // ---------------------------------------------------------------
         // Building
         // ---------------------------------------------------------------
+
+        private Label _caption;
 
         private void Assemble(UIDocument document, ComposedRound round)
         {
@@ -766,7 +768,8 @@ namespace View
             column.style.justifyContent = Justify.Center;
             summary.Add(column);
 
-            column.Add(ChromeTheme.Label(ChromeTheme.Caps(ScoreSheet.ThisWaveLabel), TextRole.Caption, "CostCaption"));
+            _caption = ChromeTheme.Label(ChromeTheme.Caps(ScoreSheet.ThisWaveLabel), TextRole.Caption, "CostCaption");
+            column.Add(_caption);
 
             var figure = new VisualElement { name = "CostFigure", pickingMode = PickingMode.Ignore };
             figure.style.flexDirection = FlexDirection.Row;
@@ -805,7 +808,11 @@ namespace View
                 AddBox(index, _round.CreepIn(index), slots[index].Count);
             }
 
-            AddEmptyBox(slots.Count);
+            if (!_round.IsFixed)
+            {
+                AddEmptyBox(slots.Count);
+            }
+
             Restyle();
             Recost();
 
@@ -970,7 +977,7 @@ namespace View
             bool fewer = _round.CanSendFewer(index);
             bool more = _round.CanSendMore(index);
 
-            row.Add(StepButton("Fewer", IconKind.Minus, fewer ? ChromeTheme.Palette.Text : ChromeTheme.Palette.TextDim, () => Decrease(index)));
+            row.Add(Steppable(StepButton("Fewer", IconKind.Minus, fewer ? ChromeTheme.Palette.Text : ChromeTheme.Palette.TextDim, () => Decrease(index))));
 
             var middle = new VisualElement { name = "Tally", pickingMode = PickingMode.Ignore };
             middle.style.flexDirection = FlexDirection.Row;
@@ -991,7 +998,7 @@ namespace View
             cost.style.whiteSpace = WhiteSpace.NoWrap;
             middle.Add(cost);
 
-            row.Add(StepButton("More", IconKind.Plus, more ? ChromeTheme.Palette.Gold : ChromeTheme.Palette.TextDim, () => Increase(index)));
+            row.Add(Steppable(StepButton("More", IconKind.Plus, more ? ChromeTheme.Palette.Gold : ChromeTheme.Palette.TextDim, () => Increase(index))));
 
             return row;
         }
@@ -1036,7 +1043,7 @@ namespace View
             bool shorter = _round.CanHold(index, held - OrderWords.HoldStepTicks);
             bool longer = _round.CanHold(index, held + OrderWords.HoldStepTicks);
 
-            row.Add(StepButton("HoldShorter", IconKind.Minus, shorter ? ChromeTheme.Palette.Text : ChromeTheme.Palette.TextDim, () => HoldShorter(index)));
+            row.Add(Steppable(StepButton("HoldShorter", IconKind.Minus, shorter ? ChromeTheme.Palette.Text : ChromeTheme.Palette.TextDim, () => HoldShorter(index))));
 
             Label words = ChromeTheme.Label(OrderWords.HoldOf(held), TextRole.Caption, "HoldTime");
             words.style.letterSpacing = 0f;
@@ -1044,10 +1051,22 @@ namespace View
             words.style.color = held > 0 ? ChromeTheme.Palette.Mine : ChromeTheme.Palette.TextMuted;
             row.Add(words);
 
-            row.Add(StepButton("HoldLonger", IconKind.Plus, longer ? ChromeTheme.Palette.Mine : ChromeTheme.Palette.TextDim, () => HoldLonger(index)));
+            row.Add(Steppable(StepButton("HoldLonger", IconKind.Plus, longer ? ChromeTheme.Palette.Mine : ChromeTheme.Palette.TextDim, () => HoldLonger(index))));
 
             return row;
         }
+
+        private VisualElement Steppable(VisualElement button)
+        {
+            if (_round.IsFixed)
+            {
+                button.style.visibility = Visibility.Hidden;
+            }
+
+            return button;
+        }
+
+        public void Caption(string words) => _caption.text = ChromeTheme.Caps(words);
 
         private static Button StepButton(string name, IconKind kind, Color tint, Action pressed)
         {

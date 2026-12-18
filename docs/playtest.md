@@ -48,6 +48,7 @@ Four questions, asked once, answered in a sentence each.
 ## What is recorded, and where
 
 - **The lobby folder is kept whole** and attached to the sitting's issue, since a round is hundreds of bytes.
+  Its `puzzles/` folder holds each player's best puzzle answers and the cached daily, so it travels with it.
   It is the first population of real rounds, and [the sweep specification](specs/sweep-harness.md) names it
   as the field the stand-in gives way to.
 - **Every answer goes on the issue** in the round it was given about, in the player's own words, and never

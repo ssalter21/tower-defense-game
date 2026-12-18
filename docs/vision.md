@@ -366,6 +366,9 @@ cost — scored against a par and placed on a histogram of everyone's verified s
 from the date. The player may play it again as often as they like, because its opponent is fixed and known: the
 output is stable and computable, and computing it is the puzzle. A run's field is drawn from a pool nobody has
 seen, so there is nothing to retry against ([ADR-0091](adr/0091-a-puzzle-is-one-round-with-everything-fixed-but-the-answer.md)).
+Puzzles are their own entry in the main menu, every one open; retrying puts the board just tried back up at once,
+and a player's best answer goes into the lobby folder, so friends who share a folder share the histogram
+([ADR-0092](adr/0092-a-puzzle-is-played-as-a-run-of-one-round-with-a-result-panel.md)).
 
 Two constraints:
 

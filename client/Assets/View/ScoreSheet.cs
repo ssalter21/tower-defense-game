@@ -62,6 +62,8 @@ namespace View
 
         private LobbyScore _drawn;
 
+        private PuzzleVerdict _drawnVerdict;
+
         private RunMode _drawnMode;
 
         private int _drawnRound = -1;
@@ -89,6 +91,8 @@ namespace View
         public OrderReviewSection Orders { get; private set; }
 
         public Run Reviewing { get; set; }
+
+        public PuzzleResult PuzzleResult { get; private set; }
 
         public ScrollView Sections => _sections;
 
@@ -144,7 +148,8 @@ namespace View
                 || (_drawnOnce
                     && ReferenceEquals(_drawn, _loop.Score)
                     && _drawnMode == mode
-                    && _drawnRound == reviewed.Round))
+                    && _drawnRound == reviewed.Round
+                    && ReferenceEquals(_drawnVerdict, _loop.Verdict)))
             {
                 return;
             }
@@ -166,6 +171,7 @@ namespace View
             Run reviewed = Reviewing ?? _loop.Run;
 
             _drawn = score;
+            _drawnVerdict = _loop.Verdict;
             _drawnMode = mode;
             _drawnRound = reviewed.Round;
             _drawnOnce = true;
@@ -179,6 +185,21 @@ namespace View
             Subtitle.style.display = Subtitle.text.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
             Picks.text = ModifierWords.Held(reviewed.Picks, reviewed.Modifiers);
             Picks.style.display = Picks.text.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+
+            if (_loop.Puzzle != null && _loop.Verdict != null)
+            {
+                Puzzle puzzle = _loop.Puzzle.Puzzle;
+
+                Title.text = PuzzleResult.Heading(_loop.Verdict);
+                Title.style.color = _loop.Verdict.Solved ? ChromeTheme.Palette.Text : ChromeTheme.Palette.Danger;
+                Subtitle.text = PuzzleWords.Title(puzzle) + "  ·  " + PuzzleWords.Label(puzzle) + "  ·  " + PuzzleWords.Banner(puzzle);
+                Subtitle.style.display = DisplayStyle.Flex;
+                _sections.Add(PuzzleResult.Root);
+                PuzzleResult.Follow(_loop);
+                AddTowers(reviewed);
+
+                return;
+            }
 
             if (score == null)
             {
@@ -411,6 +432,11 @@ namespace View
             _sections.style.alignSelf = Align.Stretch;
             _sections.style.flexShrink = 1f;
             Sheet.Add(_sections);
+
+            if (_loop.Puzzle != null)
+            {
+                PuzzleResult = new PuzzleResult(_loop);
+            }
 
             Towers = new TowerReviewSection();
             Wave = new WaveReviewSection();
