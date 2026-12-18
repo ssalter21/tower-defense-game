@@ -85,6 +85,22 @@ namespace Sim
 
         private const string SellWord = "sell";
 
+        private const string MergeWord = "merge";
+
+        public const string PickWord = "pick";
+
+        public const string OrderWord = "order";
+
+        public const string DelayWord = "delay";
+
+        private const int MergeFields = 7;
+
+        private const int PickFields = 3;
+
+        private const int OrderFields = 6;
+
+        private const int DelayFields = 4;
+
         /// <summary>Fields before the slots: the keyword and the wave.</summary>
         private const int FixedFields = 2;
 
@@ -111,10 +127,13 @@ namespace Sim
         /// list is the <see cref="ActionKind"/>, so a kind added to the enum
         /// without a word here is a kind no file can name.
         /// </summary>
-        private static readonly string[] ActionWords = { PlaceWord, UpgradeWord, SellWord };
+        private static readonly string[] ActionWords = { PlaceWord, UpgradeWord, SellWord, MergeWord };
 
         /// <summary>The words a row here may open with: the build phase, and the three actions.</summary>
-        private static readonly string[] RowWords = { DecisionWord, PlaceWord, UpgradeWord, SellWord };
+        private static readonly string[] RowWords =
+        {
+            DecisionWord, PlaceWord, UpgradeWord, SellWord, MergeWord, PickWord, OrderWord, DelayWord,
+        };
 
         /// <summary>
         /// The word a row spells this defensive action with.
@@ -174,8 +193,7 @@ namespace Sim
                 }
 
                 RequireAnOpenPhase(source, row.Line, wave, commands);
-                commands[commands.Count - 1] =
-                    commands[commands.Count - 1].With(Action(source, row.Line, fields));
+                commands[commands.Count - 1] = Amended(source, row.Line, commands[commands.Count - 1], fields);
             }
 
             if (commands.Count == 0)
@@ -219,9 +237,16 @@ namespace Sim
                     + "and guessing which half is how a wave nobody composed gets sent.");
             }
 
-            if (count == ActionFields)
+            int wanted = FieldsFor(row.Keyword);
+
+            if (count == wanted)
             {
                 return;
+            }
+
+            if (wanted != ActionFields)
+            {
+                throw DataText.WrongFieldCount(source, row.Line, row.Keyword, wanted, count);
             }
 
             throw new ContentException(
@@ -259,6 +284,94 @@ namespace Sim
         /// One action row's action. The kind comes off the keyword, on the same
         /// terms the decision word tells a build row from an action row.
         /// </summary>
+        private static int FieldsFor(string word)
+        {
+            switch (word)
+            {
+                case MergeWord:
+                    return MergeFields;
+
+                case PickWord:
+                    return PickFields;
+
+                case OrderWord:
+                    return OrderFields;
+
+                case DelayWord:
+                    return DelayFields;
+
+                default:
+                    return ActionFields;
+            }
+        }
+
+        private static RecordCommand Amended(string source, int line, RecordCommand command, string[] fields)
+        {
+            BuildPhase phase = command.ToPhase();
+
+            switch (fields[0])
+            {
+                case PickWord:
+                    phase = phase.Picking(
+                        DataText.IntegerInRange(source, line, "the modifier id", fields[2], 1, Largest));
+                    break;
+
+                case OrderWord:
+                    phase = phase.Ordering(TimedOrder.Of(
+                        DataText.IntegerInRange(source, line, "the order id", fields[2], 1, Largest),
+                        Coordinate(source, line, "the column", fields[3]),
+                        Coordinate(source, line, "the row", fields[4]),
+                        DataText.IntegerInRange(source, line, "the tick", fields[5], 0, TimedOrder.LatestTick)));
+                    break;
+
+                case DelayWord:
+                    phase = Delayed(source, line, phase, fields);
+                    break;
+
+                default:
+                    return command.With(Action(source, line, fields));
+            }
+
+            try
+            {
+                return RecordCommand.Of(command.Wave, phase);
+            }
+            catch (SimulationException refused)
+            {
+                throw new ContentException(source, line, refused.Message);
+            }
+        }
+
+        private static BuildPhase Delayed(string source, int line, BuildPhase phase, string[] fields)
+        {
+            int slot = DataText.IntegerInRange(source, line, "the slot", fields[2], 1, Largest);
+            int delay = DataText.IntegerInRange(source, line, "the delay", fields[3], 0, WaveSlot.LongestDelay);
+
+            if (slot > phase.Slots.Count || phase.Slots[slot - 1].IsEmpty)
+            {
+                throw new ContentException(
+                    source,
+                    line,
+                    "holds back slot "
+                    + slot.ToString(CultureInfo.InvariantCulture)
+                    + ", and the build row above it fills no such slot. A delay holds back the creeps a slot "
+                    + "sends, so a slot that sends none has nothing to hold back.");
+            }
+
+            var slots = new WaveSlot[phase.Slots.Count];
+
+            for (int index = 0; index < slots.Length; index++)
+            {
+                slots[index] = index == slot - 1 ? phase.Slots[index].Delayed(delay) : phase.Slots[index];
+            }
+
+            return phase.Sending(slots);
+        }
+
+        private static int Coordinate(string source, int line, string what, string field) =>
+            DataText.IntegerInRange(
+                source, line, what, field, BuildAction.LeastCoordinate, BuildAction.GreatestCoordinate);
+
         private static BuildAction Action(string source, int line, string[] fields)
         {
             int kind = DataText.Keyword(source, line, "the action", fields[0], ActionWords);
@@ -277,6 +390,16 @@ namespace Sim
                 fields[4],
                 BuildAction.LeastCoordinate,
                 BuildAction.GreatestCoordinate);
+
+            if (kind == (int)ActionKind.Merge)
+            {
+                return BuildAction.Merge(
+                    typeId,
+                    column,
+                    row,
+                    Coordinate(source, line, "the other column", fields[5]),
+                    Coordinate(source, line, "the other row", fields[6]));
+            }
 
             return BuildAction.Of((ActionKind)kind, typeId, column, row);
         }

@@ -192,7 +192,7 @@ public class SellTests
     }
 
     [Fact]
-    public void A_stream_carrying_a_sell_round_trips_at_version_4_and_replays_to_the_same_rounds()
+    public void A_stream_carrying_a_sell_round_trips_at_the_current_version_and_replays_to_the_same_rounds()
     {
         Run recorded = TheCommands.Fresh();
         var commands = new List<RecordCommand>(TheCommands.Decisions(recorded));
@@ -205,7 +205,7 @@ public class SellTests
         (byte[] bytes, IReadOnlyList<RoundReport> rounds) = CommandStream.Recorded(recorded, commands);
         CommandStream read = CommandStream.FromBytes(bytes);
 
-        Assert.Equal(4, read.Header.FormatVersion);
+        Assert.Equal(RecordFormat.CommandVersion, read.Header.FormatVersion);
         Assert.Equal(ActionKind.Sell, read.Commands[1].Actions[0].Kind);
         Assert.Equal(bytes, read.ToBytes());
 

@@ -92,6 +92,9 @@ metrics are read off it.
   Nothing is sold back and nothing is left at home.
 - **A tower can be sold between rounds for everything it cost**: its place price, every gold upgrade on it,
   and the capstones it climbed with.
+- **Two touching towers can be merged into one for a capstone and no gold**, where the ladder names the pair.
+  Selling the result refunds what both towers cost and every capstone on either, the merge's included
+  ([ADR-0085](adr/0085-two-touching-towers-merge-for-a-capstone.md)).
 - **The whole wave is rearranged every round.** A slot's position is its release order; a creep fills at most
   one slot.
 - **Nothing is unlocked.** Every creep is sendable from wave one.
@@ -104,7 +107,7 @@ metrics are read off it.
 
 **Rounds 3, 6 and 9 each grant one capstone.** Three a run against nine capstone rungs, and the capstone is
 what a capstone rung costs — no gold. It is a plain currency: it goes up on those three rounds and it is spent
-on a capstone edge. Nothing else. **The currency is called a capstone**, for the building it recalls: a run is
+on a capstone edge or a merge of two towers. Nothing else. **The currency is called a capstone**, for the building it recalls: a run is
 handed a capstone and sets it on a tower. The code's name for it is `CapstoneToken`, and the CLI prints
 `1 capstone token`; only what a player reads is respelled. **And it banks** — an unspent capstone is held until
 something spends it, so three may be set at round 9 and the schedule is a budget rather than a deadline.
@@ -112,7 +115,7 @@ something spends it, so three may be set at round 9 and the schedule is a budget
 **Scarcity is the grant schedule rather than the price.** Five of the nine capstones change neither the damage
 roll nor the bodies a shot hits, so the cost rule would price them identically to the rung below; that is
 accepted rather than corrected. What makes a capstone a decision is that there are three and nine places to
-put one. It has no income, no exchange rate and one sink, so it does not reopen the one-purse question.
+put one. It has no income, no exchange rate and two sinks, so it does not reopen the one-purse question.
 
 *(designed, not built)* — **the capacity gate is a separate thing and it is not decided.** The idea was that
 the same three rounds also widen the wave: two more slots and ten more count each time.

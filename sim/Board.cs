@@ -338,6 +338,87 @@ namespace Sim
         /// The defense this board is, in the canonical order a match, a record
         /// and the field pool all read: ascending by row and then by column.
         /// </summary>
+        public static bool AreAdjacent(int column, int row, int otherColumn, int otherRow)
+        {
+            long q = column - (long)((row - (row & 1)) / 2);
+            long otherQ = otherColumn - (long)((otherRow - (otherRow & 1)) / 2);
+            long dq = q - otherQ;
+            long dr = (long)row - otherRow;
+            long ds = -dq - dr;
+
+            return (Magnitude(dq) + Magnitude(dr) + Magnitude(ds)) == 2;
+        }
+
+        private static long Magnitude(long value) => value < 0 ? -value : value;
+
+        public Board Merge(UnitType result, int column, int row, int otherColumn, int otherRow, int capstoneTokens)
+        {
+            RequireCost(0, capstoneTokens);
+
+            if (result is null)
+            {
+                throw new ArgumentNullException(nameof(result));
+            }
+
+            if (column == otherColumn && row == otherRow)
+            {
+                throw new SimulationException(
+                    "A merge names "
+                    + CellOf(column, row)
+                    + " twice. A merge joins two towers standing side by side, so one cell named twice is one "
+                    + "tower and nothing to join it to.");
+            }
+
+            int first = IndexOn(column, row);
+            int second = IndexOn(otherColumn, otherRow);
+
+            if (first < 0 || second < 0)
+            {
+                throw new SimulationException(
+                    "A merge names "
+                    + CellOf(first < 0 ? column : otherColumn, first < 0 ? row : otherRow)
+                    + ", where none of your towers stands. "
+                    + ToString()
+                    + ". A merge joins two of your own standing towers, so a cell with nothing of yours on it "
+                    + "has nothing to give.");
+            }
+
+            if (!AreAdjacent(column, row, otherColumn, otherRow))
+            {
+                throw new SimulationException(
+                    "A merge names "
+                    + CellOf(column, row)
+                    + " and "
+                    + CellOf(otherColumn, otherRow)
+                    + ", which are not neighbours. A merge joins two towers on touching hexes, so two towers "
+                    + "apart are two towers and not a pair.");
+            }
+
+            Placement kept = _placements[first];
+            Placement joined = _placements[second];
+            var merged = new Placement[_placements.Length - 1];
+
+            for (int index = 0, at = 0; index < _placements.Length; index++)
+            {
+                if (index == second)
+                {
+                    continue;
+                }
+
+                merged[at++] = index == first
+                    ? new Placement(
+                        kept.Id,
+                        result,
+                        column,
+                        row,
+                        kept.Gold + joined.Gold,
+                        kept.CapstoneTokens + joined.CapstoneTokens + capstoneTokens)
+                    : _placements[index];
+            }
+
+            return new Board(merged, _issued);
+        }
+
         public TowerLayout Layout()
         {
             Placement[] ordered = InCanonicalOrder();

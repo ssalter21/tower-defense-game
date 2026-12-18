@@ -56,6 +56,32 @@ namespace Sim
             + To.ToString(CultureInfo.InvariantCulture);
     }
 
+    public readonly struct MergeEdge
+    {
+        internal MergeEdge(int first, int second, int result)
+        {
+            First = first;
+            Second = second;
+            Result = result;
+        }
+
+        public int First { get; }
+
+        public int Second { get; }
+
+        public int Result { get; }
+
+        public bool Joins(int one, int other) =>
+            (First == one && Second == other) || (First == other && Second == one);
+
+        public override string ToString() =>
+            First.ToString(CultureInfo.InvariantCulture)
+            + " + "
+            + Second.ToString(CultureInfo.InvariantCulture)
+            + " -> "
+            + Result.ToString(CultureInfo.InvariantCulture);
+    }
+
     /// <summary>
     /// The kinds of thing a walk over a whole ladder can have to say about it.
     /// </summary>
@@ -222,6 +248,10 @@ namespace Sim
 
         private const string LayoutKeyword = "layout";
 
+        private const string MergeKeyword = "merge";
+
+        private const int MergeFieldCount = 4;
+
         /// <summary>Fields per row, keyword included: the keyword and two ids.</summary>
         private const int FieldCount = 3;
 
@@ -232,7 +262,7 @@ namespace Sim
         /// was written under has no such price -- rather than as a word nobody
         /// has ever heard of.
         /// </remarks>
-        private static readonly string[] RowWords = { Keyword, CapstoneKeyword, LayoutKeyword };
+        private static readonly string[] RowWords = { Keyword, CapstoneKeyword, LayoutKeyword, MergeKeyword };
 
         /// <summary>Ids are <c>u16</c> in the record format, and zero means "no unit".</summary>
         private const int MinimumId = 1;
@@ -251,9 +281,12 @@ namespace Sim
 
         private readonly UpgradeEdge[] _edges;
 
-        private UpgradeLadder(UpgradeEdge[] edges, int layout, Hash64 contentHash)
+        private readonly MergeEdge[] _merges;
+
+        private UpgradeLadder(UpgradeEdge[] edges, MergeEdge[] merges, int layout, Hash64 contentHash)
         {
             _edges = edges;
+            _merges = merges;
             Layout = layout;
             ContentHash = contentHash;
         }
@@ -263,6 +296,34 @@ namespace Sim
 
         /// <summary>How many edges there are. Zero is a legal answer.</summary>
         public int Count => _edges.Length;
+
+        public IReadOnlyList<MergeEdge> Merges => _merges;
+
+        public bool HasMerge(int one, int other, int result)
+        {
+            for (int index = 0; index < _merges.Length; index++)
+            {
+                if (_merges[index].Result == result && _merges[index].Joins(one, other))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public bool IsResultOfAMerge(int typeId)
+        {
+            for (int index = 0; index < _merges.Length; index++)
+            {
+                if (_merges[index].Result == typeId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         /// <summary>
         /// Whether this id is some edge's target, and therefore a rung that has
@@ -386,6 +447,8 @@ namespace Sim
             }
 
             var edges = new List<UpgradeEdge>();
+            var merges = new List<MergeEdge>();
+            MergeEdge previousMerge = default;
             int layout = 0;
             bool declared = false;
             int previousFrom = 0;
@@ -414,6 +477,14 @@ namespace Sim
                         + "' row. The layout says how to read a row, so it is stated before the first of "
                         + "them -- and it is stated rather than assumed, because there is no ladder written "
                         + "before the row existed for this reader to be lenient toward.");
+                }
+
+                if (string.Equals(row.Keyword, MergeKeyword, StringComparison.Ordinal))
+                {
+                    MergeEdge merge = ReadMerge(source, row, fields, layout, types, previousMerge);
+                    merges.Add(merge);
+                    previousMerge = merge;
+                    continue;
                 }
 
                 if (fields.Length != FieldCount)
@@ -525,7 +596,100 @@ namespace Sim
                 }
             }
 
-            return new UpgradeLadder(edges.ToArray(), layout, hash);
+            if (merges.Count > 0)
+            {
+                hash = hash.Add(merges.Count);
+
+                foreach (MergeEdge merge in merges)
+                {
+                    hash = hash.Add(merge.First, merge.Second).Add(merge.Result);
+                }
+            }
+
+            return new UpgradeLadder(edges.ToArray(), merges.ToArray(), layout, hash);
+        }
+
+        private static MergeEdge ReadMerge(
+            string source,
+            DataText.Row row,
+            string[] fields,
+            int layout,
+            UnitTypeTable types,
+            MergeEdge previous)
+        {
+            if (layout == GoldOnlyLayout)
+            {
+                throw new ContentException(
+                    source,
+                    row.Line,
+                    "is a '"
+                    + MergeKeyword
+                    + "' row in a file that declared row layout "
+                    + GoldOnlyLayout.ToString(CultureInfo.InvariantCulture)
+                    + ", which has one edge between one source and one target and no capstone to pay for a "
+                    + "merge with.");
+            }
+
+            if (fields.Length != MergeFieldCount)
+            {
+                throw DataText.WrongFieldCount(source, row.Line, row.Keyword, MergeFieldCount, fields.Length);
+            }
+
+            int first = DataText.IntegerInRange(
+                source, row.Line, "the first source id", fields[1], MinimumId, MaximumId);
+            int second = DataText.IntegerInRange(
+                source, row.Line, "the second source id", fields[2], MinimumId, MaximumId);
+            int result = DataText.IntegerInRange(
+                source, row.Line, "the result id", fields[3], MinimumId, MaximumId);
+
+            DataText.RequireType(source, row.Line, types, first, null, "a merge's first source");
+            DataText.RequireType(source, row.Line, types, second, null, "a merge's second source");
+            DataText.RequireType(source, row.Line, types, result, null, "a merge's result");
+
+            if (second < first)
+            {
+                throw new ContentException(
+                    source,
+                    row.Line,
+                    "merges id "
+                    + first.ToString(CultureInfo.InvariantCulture)
+                    + " with id "
+                    + second.ToString(CultureInfo.InvariantCulture)
+                    + ". The two sources of a merge are a pair and not an order, so the smaller id is written "
+                    + "first and one pair has one spelling.");
+            }
+
+            if (result <= second)
+            {
+                throw new ContentException(
+                    source,
+                    row.Line,
+                    "merges into id "
+                    + result.ToString(CultureInfo.InvariantCulture)
+                    + ", which does not exceed its sources. A result id exceeds both, as an upgrade's target "
+                    + "exceeds its source, so a cycle cannot be written down.");
+            }
+
+            var merge = new MergeEdge(first, second, result);
+
+            if (previous.Result != 0
+                && (first < previous.First
+                    || (first == previous.First && second < previous.Second)
+                    || (first == previous.First && second == previous.Second && result <= previous.Result)))
+            {
+                throw new ContentException(
+                    source,
+                    row.Line,
+                    "states the merge "
+                    + merge.ToString()
+                    + " after "
+                    + previous.ToString()
+                    + ". Merge rows ascend strictly by first source, second source and result, because they fold "
+                    + "into a content hash in file order and a repeat or a reordering would give one ladder two "
+                    + "hashes.");
+            }
+
+            return merge;
         }
 
         /// <summary>

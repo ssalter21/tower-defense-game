@@ -38,7 +38,7 @@ Signing a creep therefore means signing **health, speed and armour**; the price 
 signing **damage, cooldown and how many bodies it hits**. A dead tie rounds up.
 
 **A capstone carries no gold price.** A run is granted one capstone at rounds 3, 6 and 9, it banks, and it is
-the whole price of a capstone edge — `show-ladder` prints `1 capstone token` where it prints gold on every
+the whole price of a capstone edge and of a merge — `show-ladder` prints `1 capstone token` where it prints gold on every
 other edge, and seven of the nine capstone rungs read flat against the rung below because the rule prices the
 capstone at what it replaces and nothing charges that. What the rule does not price — range, radius, shield,
 duration, windup and backswing, the transforming pair, the spawner — and why no premium, coefficient or hand
@@ -136,7 +136,10 @@ hash.
 
 **The ladder that joins them is [`content/upgrades.txt`](../content/upgrades.txt)**, one `upgrade <from> <to>`
 row per edge, printed by `./tools/show-ladder.ps1`. It holds **eighteen edges**: two per tower line, so nine
-roots may be placed and every other rung is reached by standing the one below it and upgrading.
+roots may be placed and every other rung is reached by standing the one below it and upgrading. It may also
+hold `merge <first> <second> <result>` rows, each joining two touching towers into one row for a capstone; it
+holds **none yet**, and a row some merge produces is never placed outright
+([ADR-0085](adr/0085-two-touching-towers-merge-for-a-capstone.md)).
 
 **A tower may be sold in a build phase for everything it cost**: its place price, every gold upgrade on it
 and a capstone for each capstone edge it climbed. **Where it may stand and what it reaches are the map's.**
@@ -907,8 +910,9 @@ because each was written down here for weeks and would otherwise be re-proposed.
 | Cryomancer | tower, tier 2b, frost branch | Retired with the branch. The area slow is the **Druid's Overgrowth** |
 | Frostfire Archmage | tower, tier 3, both branches | Retired with the branch |
 
-> **The branch is what was retired.** Three stages, no branch — *one line, three stages* is an invariant with
-> no exception. It also stops two roads ending at one tower, which made the pick a tempo decision rather than
+> **The branch is what was retired.** Three stages, no branch — every line is *one line, three stages*. A
+> merge ([ADR-0085](adr/0085-two-touching-towers-merge-for-a-capstone.md)) joins two towers into a row outside
+> any line rather than branching one. It also stops two roads ending at one tower, which made the pick a tempo decision rather than
 > a build decision.
 
 **Nothing structural breaks.** Stored bundles carry their own copy of the unit table —

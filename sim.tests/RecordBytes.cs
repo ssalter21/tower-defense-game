@@ -97,7 +97,13 @@ public static class RecordBytes
     /// </summary>
     public static int CommandAt(int index) =>
         CommandsOffset
-        + (index * (RecordFormat.CommandBytes + (TheCommands.SlotsPerCommand * RecordFormat.SlotBytes)));
+        + (index * (RecordFormat.CommandBytes
+            + CommandPickAndOrderCountBytes
+            + (TheCommands.SlotsPerCommand * CommandSlotBytes)));
+
+    public const int CommandSlotBytes = RecordFormat.SlotBytes + RecordFormat.SlotDelayBytes;
+
+    public const int CommandPickAndOrderCountBytes = 2 + 2;
 
     /// <summary>Where a bundle's inlined map levels start: the plane after the cells.</summary>
     public static int LevelsIn(ReplayBundle bundle) =>

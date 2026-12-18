@@ -46,14 +46,22 @@ namespace Sim
 
         private readonly BuildAction[] _actions;
 
+        private readonly int[] _picks;
+
+        private readonly TimedOrder[] _orders;
+
         private RecordCommand(
             int wave,
             WaveSlot[] slots,
-            BuildAction[] actions)
+            BuildAction[] actions,
+            int[] picks,
+            TimedOrder[] orders)
         {
             Wave = wave;
             _slots = slots;
             _actions = actions;
+            _picks = picks;
+            _orders = orders;
         }
 
         /// <summary>Which wave of the run this decision was made in. Counted from one.</summary>
@@ -71,6 +79,10 @@ namespace Sim
         /// made.
         /// </remarks>
         public IReadOnlyList<BuildAction> Actions => _actions;
+
+        public IReadOnlyList<int> Picks => _picks;
+
+        public IReadOnlyList<TimedOrder> Orders => _orders;
 
         /// <summary>A build phase's decision, stamped with the wave it was made in.</summary>
         public static RecordCommand Of(int wave, BuildPhase decision)
@@ -129,7 +141,45 @@ namespace Sim
                 actions[index] = decision.Actions[index];
             }
 
-            return new RecordCommand(wave, slots, actions);
+            var picks = new int[decision.Picks.Count];
+
+            for (int index = 0; index < picks.Length; index++)
+            {
+                if (Array.IndexOf(picks, decision.Picks[index], 0, index) >= 0)
+                {
+                    throw new SimulationException(
+                        "A command for wave "
+                        + wave.ToString(CultureInfo.InvariantCulture)
+                        + " picks modifier id "
+                        + decision.Picks[index].ToString(CultureInfo.InvariantCulture)
+                        + " twice. A modifier is picked once, and a second pick of it is a second spelling of "
+                        + "one decision.");
+                }
+
+                picks[index] = decision.Picks[index];
+            }
+
+            var orders = new TimedOrder[decision.Orders.Count];
+
+            for (int index = 0; index < orders.Length; index++)
+            {
+                if (index > 0 && decision.Orders[index].Tick < orders[index - 1].Tick)
+                {
+                    throw new SimulationException(
+                        "A command for wave "
+                        + wave.ToString(CultureInfo.InvariantCulture)
+                        + " gives "
+                        + decision.Orders[index].ToString()
+                        + " after "
+                        + orders[index - 1].ToString()
+                        + ". Orders are stored in the order their ticks come round, so one given earlier is "
+                        + "written earlier.");
+                }
+
+                orders[index] = decision.Orders[index];
+            }
+
+            return new RecordCommand(wave, slots, actions, picks, orders);
         }
 
         /// <summary>
@@ -159,7 +209,7 @@ namespace Sim
 
             grown[_actions.Length] = action;
 
-            return new RecordCommand(Wave, _slots, grown);
+            return new RecordCommand(Wave, _slots, grown, _picks, _orders);
         }
 
         public static bool operator ==(RecordCommand? a, RecordCommand? b) =>
@@ -171,16 +221,49 @@ namespace Sim
         /// The decision as the build phase surface wants it, with nothing
         /// reshaped: the three things stored are the three things a phase is.
         /// </summary>
-        public BuildPhase ToPhase() => BuildPhase.Of(_slots).With(_actions);
+        public BuildPhase ToPhase()
+        {
+            BuildPhase phase = BuildPhase.Of(_slots).With(_actions);
+
+            for (int index = 0; index < _picks.Length; index++)
+            {
+                phase = phase.Picking(_picks[index]);
+            }
+
+            for (int index = 0; index < _orders.Length; index++)
+            {
+                phase = phase.Ordering(_orders[index]);
+            }
+
+            return phase;
+        }
 
         public bool Equals(RecordCommand? other)
         {
             if (other is null
                 || Wave != other.Wave
                 || _slots.Length != other._slots.Length
-                || _actions.Length != other._actions.Length)
+                || _actions.Length != other._actions.Length
+                || _picks.Length != other._picks.Length
+                || _orders.Length != other._orders.Length)
             {
                 return false;
+            }
+
+            for (int index = 0; index < _picks.Length; index++)
+            {
+                if (_picks[index] != other._picks[index])
+                {
+                    return false;
+                }
+            }
+
+            for (int index = 0; index < _orders.Length; index++)
+            {
+                if (_orders[index] != other._orders[index])
+                {
+                    return false;
+                }
             }
 
             for (int index = 0; index < _slots.Length; index++)
@@ -214,7 +297,13 @@ namespace Sim
             + (_actions.Length == 0
                 ? string.Empty
                 : string.Join(", ", Array.ConvertAll(_actions, action => action.ToString())) + ", ")
-            + string.Join(" | ", Array.ConvertAll(_slots, slot => slot.ToString()));
+            + string.Join(" | ", Array.ConvertAll(_slots, slot => slot.ToString()))
+            + (_picks.Length == 0
+                ? string.Empty
+                : ", picks " + string.Join(", ", Array.ConvertAll(_picks, pick => pick.ToString(CultureInfo.InvariantCulture))))
+            + (_orders.Length == 0
+                ? string.Empty
+                : ", " + string.Join(", ", Array.ConvertAll(_orders, order => order.ToString())));
     }
 
     /// <summary>
@@ -429,6 +518,10 @@ namespace Sim
                     read = ReadVersion4(cursor, header);
                     break;
 
+                case 5:
+                    read = ReadVersion5(cursor, header);
+                    break;
+
                 default:
                     throw cursor.Fault(
                         "is command stream format version "
@@ -445,13 +538,32 @@ namespace Sim
         /// <summary>The bytes. Always the current format version -- there is one writer.</summary>
         public byte[] ToBytes()
         {
+            bool timed = Header.FormatVersion >= RecordFormat.TimedCommandVersion;
             int size = RecordFormat.HeaderBytes + 8 + 8 + 8 + 2;
 
             for (int index = 0; index < _commands.Length; index++)
             {
+                RecordCommand sized = _commands[index];
+
                 size += RecordFormat.CommandBytes
-                    + (_commands[index].Actions.Count * RecordFormat.ActionBytes)
-                    + (_commands[index].Slots.Count * RecordFormat.SlotBytes);
+                    + (sized.Actions.Count * RecordFormat.ActionBytes)
+                    + (sized.Slots.Count * RecordFormat.SlotBytes);
+
+                if (timed)
+                {
+                    size += 4
+                        + (sized.Slots.Count * RecordFormat.SlotDelayBytes)
+                        + (sized.Picks.Count * RecordFormat.PickBytes)
+                        + (sized.Orders.Count * RecordFormat.TimedOrderBytes);
+
+                    for (int action = 0; action < sized.Actions.Count; action++)
+                    {
+                        if (sized.Actions[action].Kind == ActionKind.Merge)
+                        {
+                            size += RecordFormat.MergeCellBytes;
+                        }
+                    }
+                }
             }
 
             var writer = new ByteWriter(size);
@@ -475,6 +587,12 @@ namespace Sim
                     writer.U16("action type id", command.Actions[action].TypeId);
                     writer.I16("action column", command.Actions[action].Column);
                     writer.I16("action row", command.Actions[action].Row);
+
+                    if (timed && command.Actions[action].Kind == ActionKind.Merge)
+                    {
+                        writer.I16("action other column", command.Actions[action].OtherColumn);
+                        writer.I16("action other row", command.Actions[action].OtherRow);
+                    }
                 }
 
                 writer.U16("command slot count", command.Slots.Count);
@@ -483,6 +601,33 @@ namespace Sim
                 {
                     writer.U16("slot type id", command.Slots[slot].TypeId);
                     writer.U16("slot count", command.Slots[slot].Count);
+
+                    if (timed)
+                    {
+                        writer.U32("slot delay", command.Slots[slot].Delay);
+                    }
+                }
+
+                if (!timed)
+                {
+                    continue;
+                }
+
+                writer.U16("command pick count", command.Picks.Count);
+
+                for (int pick = 0; pick < command.Picks.Count; pick++)
+                {
+                    writer.U16("pick modifier id", command.Picks[pick]);
+                }
+
+                writer.U16("command order count", command.Orders.Count);
+
+                for (int order = 0; order < command.Orders.Count; order++)
+                {
+                    writer.U16("order id", command.Orders[order].OrderId);
+                    writer.I16("order column", command.Orders[order].Column);
+                    writer.I16("order row", command.Orders[order].Row);
+                    writer.U32("order tick", command.Orders[order].Tick);
                 }
             }
 
@@ -815,6 +960,9 @@ namespace Sim
         private static CommandStream ReadVersion4(ByteCursor cursor, RecordHeader header) =>
             ReadCommands(cursor, header, storesActions: true, storesTake: false, storesSells: true);
 
+        private static CommandStream ReadVersion5(ByteCursor cursor, RecordHeader header) =>
+            ReadCommands(cursor, header, storesActions: true, storesTake: false, storesSells: true, storesTimed: true);
+
         /// <summary>
         /// The body every version shares, told whether the bytes in front of it
         /// carry an action run, a take, and whether a sell may be among the
@@ -831,7 +979,8 @@ namespace Sim
             RecordHeader header,
             bool storesActions,
             bool storesTake,
-            bool storesSells)
+            bool storesSells,
+            bool storesTimed = false)
         {
             ulong rulesetHash = cursor.U64("the ruleset hash");
             ulong ladderHash = cursor.U64("the ladder hash");
@@ -894,18 +1043,23 @@ namespace Sim
                 previousWave = wave;
 
                 int actionCount = storesActions ? cursor.U16("the action count of " + what) : 0;
-                BuildAction[] actions = ReadActions(cursor, what, actionCount, storesSells);
+                BuildAction[] actions = ReadActions(cursor, what, actionCount, storesSells, storesTimed);
                 int slotCount = cursor.U16("the slot count of " + what);
+                BuildPhase phase = BuildPhase.Of(ReadSlots(cursor, what, slotCount, storesTimed)).With(actions);
 
-                RecordCommand command = RecordCommand.Of(
-                    wave, ReadSlots(cursor, what, slotCount));
-
-                for (int action = 0; action < actions.Length; action++)
+                if (storesTimed)
                 {
-                    command = command.With(actions[action]);
+                    phase = ReadPicksAndOrders(cursor, what, phase);
                 }
 
-                commands[index] = command;
+                try
+                {
+                    commands[index] = RecordCommand.Of(wave, phase);
+                }
+                catch (SimulationException refused)
+                {
+                    throw cursor.Fault(what + " cannot be read. " + refused.Message);
+                }
             }
 
             return new CommandStream(
@@ -940,7 +1094,8 @@ namespace Sim
         /// applies the action.
         /// </para>
         /// </remarks>
-        private static BuildAction[] ReadActions(ByteCursor cursor, string what, int count, bool storesSells)
+        private static BuildAction[] ReadActions(
+            ByteCursor cursor, string what, int count, bool storesSells, bool storesMerges)
         {
             var actions = new BuildAction[count];
 
@@ -964,6 +1119,15 @@ namespace Sim
                         + " is a sell, in a stream at format version "
                         + "below 4. A sell did not exist when this version was current, so this byte is "
                         + "damage rather than a decision anybody could have made.");
+                }
+
+                if (storesMerges && kind == (int)ActionKind.Merge)
+                {
+                    int otherColumn = cursor.I16("the other column of " + which);
+                    int otherRow = cursor.I16("the other row of " + which);
+
+                    actions[index] = BuildAction.Merge(typeId, column, row, otherColumn, otherRow);
+                    continue;
                 }
 
                 try
@@ -993,7 +1157,7 @@ namespace Sim
         /// format 0, 1 or 2 was written under the old rule and so ascends
         /// anyway; nothing that could be read before is refused here.
         /// </remarks>
-        private static WaveSlot[] ReadSlots(ByteCursor cursor, string what, int count)
+        private static WaveSlot[] ReadSlots(ByteCursor cursor, string what, int count, bool storesDelays)
         {
             var slots = new WaveSlot[count];
             var already = new List<int>();
@@ -1008,9 +1172,29 @@ namespace Sim
 
                 int typeId = cursor.U16("the type id of " + which);
                 int units = cursor.U16("the count of " + which);
+                long delay = storesDelays ? cursor.U32("the delay of " + which) : 0;
+
+                if (delay > WaveSlot.LongestDelay)
+                {
+                    throw cursor.Fault(
+                        which
+                        + " is held back "
+                        + delay.ToString(CultureInfo.InvariantCulture)
+                        + " ticks, past the longest delay a run can count to.");
+                }
 
                 if (typeId == 0 && units == 0)
                 {
+                    if (delay != 0)
+                    {
+                        throw cursor.Fault(
+                            which
+                            + " is empty and held back "
+                            + delay.ToString(CultureInfo.InvariantCulture)
+                            + " ticks. An empty slot releases nothing, so a delay on it is a second spelling of "
+                            + "the empty slot.");
+                    }
+
                     slots[index] = WaveSlot.Empty;
                     continue;
                 }
@@ -1047,10 +1231,59 @@ namespace Sim
                 }
 
                 already.Add(typeId);
-                slots[index] = WaveSlot.Of(typeId, units);
+                slots[index] = WaveSlot.Of(typeId, units, (int)delay);
             }
 
             return slots;
+        }
+
+        private static BuildPhase ReadPicksAndOrders(ByteCursor cursor, string what, BuildPhase phase)
+        {
+            int pickCount = cursor.U16("the pick count of " + what);
+
+            for (int index = 0; index < pickCount; index++)
+            {
+                int modifier = cursor.U16("the modifier id of pick " + (index + 1).ToString(CultureInfo.InvariantCulture) + " of " + what);
+
+                if (modifier == 0)
+                {
+                    throw cursor.Fault(
+                        "pick "
+                        + (index + 1).ToString(CultureInfo.InvariantCulture)
+                        + " of "
+                        + what
+                        + " names modifier id 0, and modifier ids are counted from one.");
+                }
+
+                phase = phase.Picking(modifier);
+            }
+
+            int orderCount = cursor.U16("the order count of " + what);
+
+            for (int index = 0; index < orderCount; index++)
+            {
+                string which = "order " + (index + 1).ToString(CultureInfo.InvariantCulture) + " of " + what;
+                int orderId = cursor.U16("the order id of " + which);
+                int column = cursor.I16("the column of " + which);
+                int row = cursor.I16("the row of " + which);
+                long tick = cursor.U32("the tick of " + which);
+
+                if (tick > TimedOrder.LatestTick)
+                {
+                    throw cursor.Fault(which + " is given on a tick past the last a run can count to.");
+                }
+
+                try
+                {
+                    phase = phase.Ordering(TimedOrder.Of(orderId, column, row, (int)tick));
+                }
+                catch (SimulationException refused)
+                {
+                    throw cursor.Fault(which + " cannot be read. " + refused.Message);
+                }
+            }
+
+            return phase;
         }
 
         /// <summary>

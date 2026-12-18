@@ -51,7 +51,7 @@ namespace Sim
             RequireStoredAs(orders, lobby);
 
             (RoundOutcome outcome, WavePayment payment, FieldDraw field) = Play(
-                orders, build.Purse, build.CapstoneTokensSpent, build.Board, SpentAfter(phase), lobby);
+                orders, build.Purse, build.CapstoneTokensSpent, build.Board, lobby);
 
             return new RoundReport(outcome, build, payment, field);
         }

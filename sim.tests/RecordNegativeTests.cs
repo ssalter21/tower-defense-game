@@ -457,10 +457,10 @@ public class RecordNegativeTests
     [Fact]
     public void An_action_of_a_kind_no_board_has_a_branch_for_refuses()
     {
-        // One byte, and it is the byte that says which of the three things an
+        // One byte, and it is the byte that says which of the four things an
         // action does. A place onto a taken cell and an upgrade of an empty one
-        // are each the other's mistake, and a sell is the third, so a fourth
-        // kind is an instruction nothing could carry out.
+        // are each the other's mistake, a sell is the third and a merge the
+        // fourth, so a fifth kind is an instruction nothing could carry out.
         //
         // OBSERVED: drop the rewrap from ReadActions -- let BuildAction.Of's
         // refusal out as it is. This goes red on the exception type,
@@ -472,12 +472,12 @@ public class RecordNegativeTests
         byte[] bytes = RecordBytes.With(
             TheCommands.ActingBytes(),
             RecordBytes.CommandsOffset + RecordBytes.CommandActionsOffset,
-            3);
+            4);
 
         RecordException thrown = Assert.Throws<RecordException>(() => CommandStream.FromBytes(bytes));
 
         Assert.Contains("action 1 of build phase 1 of 4 cannot be read", thrown.Message, StringComparison.Ordinal);
-        Assert.Contains("is of kind 3", thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("is of kind 4", thrown.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -549,7 +549,8 @@ public class RecordNegativeTests
         byte[] bytes = CommandStream.Of(run, new[] { TheCommands.Acting(run)[0] }).ToBytes();
 
         RecordException thrown = Assert.Throws<RecordException>(
-            () => CommandStream.FromBytes(RecordBytes.Truncated(bytes, RecordFormat.SlotBytes + 2 + 2)));
+            () => CommandStream.FromBytes(RecordBytes.Truncated(
+                bytes, RecordBytes.CommandPickAndOrderCountBytes + RecordBytes.CommandSlotBytes + 2 + 2)));
 
         Assert.Contains("ran out of bytes", thrown.Message, StringComparison.Ordinal);
         Assert.Contains("the row of action 2 of build phase 1 of 1", thrown.Message, StringComparison.Ordinal);
@@ -586,7 +587,7 @@ public class RecordNegativeTests
         // and the whole wave becomes a slot spent twice on one thing.
         byte[] bytes = RecordBytes.WithU16(
             good,
-            RecordBytes.CommandsOffset + RecordBytes.CommandSlotsOffset + RecordFormat.SlotBytes,
+            RecordBytes.CommandsOffset + RecordBytes.CommandSlotsOffset + RecordBytes.CommandSlotBytes,
             creeps[0]);
 
         RecordException thrown = Assert.Throws<RecordException>(() => CommandStream.FromBytes(bytes));
@@ -647,7 +648,8 @@ public class RecordNegativeTests
         // name out of its index and its build phase. The element assertion goes
         // red, and a truncated stream reports that it ran out of bytes without
         // saying where -- which on a four-round record is four places to look.
-        byte[] bytes = RecordBytes.Truncated(TheCommands.Bytes(), 2);
+        byte[] bytes = RecordBytes.Truncated(
+            TheCommands.Bytes(), RecordBytes.CommandPickAndOrderCountBytes + RecordFormat.SlotDelayBytes + 2);
 
         RecordException thrown = Assert.Throws<RecordException>(() => CommandStream.FromBytes(bytes));
 

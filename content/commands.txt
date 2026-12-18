@@ -74,6 +74,32 @@
 #             place and of every upgrade, and the capstone token a capstone took.
 #             Its placement ordinal is never issued again. Moving a tower is a
 #             sell and then a place.
+#
+#         merge    wave  type-id  column  row  other-column  other-row
+#
+# merge     : join the towers on two touching cells into one tower of type-id,
+#             a pair content/upgrades.txt names on a merge row. It spends one
+#             capstone token and no gold. The tower stands on the first cell
+#             and keeps that placement's ordinal; the other cell is freed and
+#             its ordinal is never issued again. Selling the result refunds the
+#             gold both towers cost and every capstone token either climbed,
+#             the merge's own included.
+#
+# ---------------------------------------------------------------------------
+# THE PICK, ORDER AND DELAY ROWS
+#
+#         pick     wave  modifier-id
+#         order    wave  order-id  column  row  tick
+#         delay    wave  slot  ticks
+#
+# Read and recorded, and refused when a round is played: no build of the
+# simulation applies a modifier, a timed order or a slot's delay yet.
+#
+# pick      : choose one modifier from the round's offer.
+# order     : give a timed order on a cell, on a tick of the round's fight.
+#             Orders are written in the order their ticks come round.
+# delay     : hold the creeps of the build row's slot back that many ticks
+#             from where the column would release them. Slots count from one.
 # cell      : the column and the row map.txt is written in, so a tower can be
 #             placed by counting characters in that file.
 #

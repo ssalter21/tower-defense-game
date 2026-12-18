@@ -64,9 +64,11 @@ public class RecordFormatTests
         // And now they are not constants that happen to be equal. The defense
         // carries the map handle, so it is a version 1; the bundle gained the
         // ruleset stamp and then the map's level plane, so it is a version 2;
-        // the command stream is at 4, having gained what a build phase built,
+        // the command stream is at 5, having gained what a build phase built,
         // then lost the take, then given a slot's position its release order,
-        // then gained the sell;
+        // then gained the sell, then the merge, the pick, the order and the
+        // slot's delay; the stored round is at 1, having gained its picks and
+        // orders;
         // and the wave's bytes have never moved, so a version 1 of one is a
         // version that has never existed. Four counters at four different
         // numbers is what per-kind counting looks like once they have diverged.
@@ -79,7 +81,8 @@ public class RecordFormatTests
         Assert.Equal(1, RecordFormat.GhostVersion);
         Assert.Equal(0, RecordFormat.WaveVersion);
         Assert.Equal(2, RecordFormat.ReplayVersion);
-        Assert.Equal(4, RecordFormat.CommandVersion);
+        Assert.Equal(5, RecordFormat.CommandVersion);
+        Assert.Equal(1, RecordFormat.RoundVersion);
         Assert.False(RecordFormat.IsKnown(RecordKind.Wave, 1));
 
         // The three that did move keep every version they have ever had. A
