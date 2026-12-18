@@ -103,7 +103,7 @@ namespace View
 
             if (bubble.Origin == BubbleOrigin.Target)
             {
-                return many + " it hits";
+                return bubble.ReachesOnlyItsCentre ? many + " it hits" : many + " around its target";
             }
 
             if (bubble.RadiusMilliHex >= FieldWideMilliHex)

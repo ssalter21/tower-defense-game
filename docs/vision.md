@@ -94,7 +94,9 @@ metrics are read off it.
   and the capstones it climbed with.
 - **Two touching towers can be merged into one for a capstone and no gold**, where the ladder names the pair.
   Selling the result refunds what both towers cost and every capstone on either, the merge's included
-  ([ADR-0085](adr/0085-two-touching-towers-merge-for-a-capstone.md)).
+  ([ADR-0085](adr/0085-two-touching-towers-merge-for-a-capstone.md)). **Three pairs merge**, each two middle
+  rungs of two lines into a fusion that does what neither does alone — the Snare, the Volley and the Signal
+  Flare ([ADR-0086](adr/0086-three-fusion-towers.md)).
 - **The whole wave is rearranged every round.** A slot's position is its release order; a creep fills at most
   one slot.
 - **Nothing is unlocked.** Every creep is sendable from wave one.
@@ -114,8 +116,8 @@ something spends it, so three may be set at round 9 and the schedule is a budget
 
 **Scarcity is the grant schedule rather than the price.** Five of the nine capstones change neither the damage
 roll nor the bodies a shot hits, so the cost rule would price them identically to the rung below; that is
-accepted rather than corrected. What makes a capstone a decision is that there are three and nine places to
-put one. It has no income, no exchange rate and two sinks, so it does not reopen the one-purse question.
+accepted rather than corrected. What makes a capstone a decision is that there are three and nine capstone rungs and three fusions
+to put one on. It has no income, no exchange rate and two sinks, so it does not reopen the one-purse question.
 
 *(designed, not built)* — **the capacity gate is a separate thing and it is not decided.** The idea was that
 the same three rounds also widen the wave: two more slots and ten more count each time.

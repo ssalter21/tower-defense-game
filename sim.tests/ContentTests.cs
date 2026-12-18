@@ -206,7 +206,7 @@ public class ContentTests
     {
         UnitTypeTable table = UnitTypeTable.Parse(File.ReadAllText(RepoLayout.UnitsFile));
 
-        Assert.Equal(44, table.Count);
+        Assert.Equal(47, table.Count);
         Assert.Equal("minion", table.ById(1).Label);
         Assert.Equal(UnitRole.Moving, table.ById(2).Role);
         Assert.Equal(Delivery.Hitscan, table.ById(3).Delivery);
@@ -214,7 +214,8 @@ public class ContentTests
         Assert.Equal(33, table.ById(4).ProjectileFlightTicks);
 
         // Seventeen of them walk, which is what an offering is drawn out of,
-        // and twenty-seven stand -- nine tower lines of three rungs each. The
+        // and thirty stand -- nine tower lines of three rungs each and three
+        // fusions a merge reaches. The
         // walker count is what lets the ruleset ask for three ordinary options
         // a round, and twelve more of them is the loosest it has ever been:
         // seventeen walkers against three options puts most of the roster off
@@ -230,7 +231,7 @@ public class ContentTests
         // content/units.txt. The walker count goes red, 17 against 16, and the
         // offering's own refusal follows it in BuildPhaseTests.
         Assert.Equal(17, table.Types.Count(row => row.Role == UnitRole.Moving));
-        Assert.Equal(27, table.Types.Count(row => row.Role == UnitRole.Placed));
+        Assert.Equal(30, table.Types.Count(row => row.Role == UnitRole.Placed));
 
         // The five retired ids are gone and stay gone. Ids are never reused, so
         // these are not holes waiting to be filled -- a stored record pinning

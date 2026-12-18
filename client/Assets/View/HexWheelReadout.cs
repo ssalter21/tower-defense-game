@@ -71,6 +71,8 @@ namespace View
 
         public string Flavour { get; private set; } = string.Empty;
 
+        public string Fusion { get; private set; } = string.Empty;
+
         public bool IsShown => _card.style.display == DisplayStyle.Flex;
 
         public UnitType Showing { get; private set; }
@@ -89,6 +91,7 @@ namespace View
             }
 
             Showing = wedge.Type;
+            Fusion = string.Empty;
             _body.Clear();
             _body.Add(Heading(wedge));
 
@@ -124,6 +127,15 @@ namespace View
                 _body.Add(EffectLine(line));
             }
 
+            Fusion = wedge.Merges
+                ? FusionWords.Joining(wedge.Joins) + (wedge.Refused ? " " + FusionWords.NoCapstone : string.Empty)
+                : wedge.Fuses;
+
+            if (Fusion.Length > 0)
+            {
+                _body.Add(EffectLine(Fusion));
+            }
+
             VisualElement figures = Figures(wedge);
 
             if (figures.childCount > 0)
@@ -146,6 +158,7 @@ namespace View
             Ground = string.Empty;
             Effect = string.Empty;
             Flavour = string.Empty;
+            Fusion = string.Empty;
             _body.Clear();
             _card.style.display = DisplayStyle.None;
         }

@@ -28,6 +28,12 @@ the line — because the pack ships one turret and no second Engineer, the body 
 crate would have doubled, and the turret's step is the one rung signal that reads at 1600x900. A prop may be
 a size; a body may not, because size is what tells a creep from a tower.
 
+**A fusion is one parent's body in a recolour that exists, holding or standing beside something of the other
+parent's.** The Snare is the Druid in the Overgrowth's colour with the Sergeant's square shield; the Volley is
+the Ranger with the Bishop's mace in place of his quiver and the Cleric line's font beside him; the Signal Flare
+is the Engineer in the Mortar's colour with the Templar's hammer in place of his wrench. All three are
+unattended picks awaiting Sam ([ADR-0086](adr/0086-three-fusion-towers.md)).
+
 > **A glow is not a tier signal, and that is a reservation rather than an omission.** A persistent glow is
 > reserved for reading *"this tower is projecting an aura"* — Shield Wall, Blessing, Consecration and
 > Overgrowth. If it also meant "tier 3" the two readings would collide on exactly the rows that need the
@@ -110,6 +116,9 @@ the shape is as unsigned as the colour**, which is not true of any of the ten.
 | 28, 29, 30 · the Druid line | The same bolt in thorn green | From the staff tip |
 | 27 · Unravel | A band broken into plates, lying on the ground out to the edge of the strip | On the hex the bolt arrived at |
 | 37 · Mortar | A flare, a dissolving shockwave ring at the radius the blast reached, debris and smoke | On the body the shell arrived at |
+| 50 · Snare | The Druid line's thorn, and where it lands the Mortar's burst at the radius of the slow — a stand-in, since no shape is chosen by a slow | On the body the thorn arrived at |
+| 51 · Volley | Three arrows, one to each body the volley found | From the bow to each body |
+| 52 · Signal Flare | The Artificer's lobbed cannonball, and where it lands the Mortar's burst at the radius of the haste — a stand-in, for the same reason as the Snare's | On the body the shell arrived at |
 
 And the four creep auras, whose shapes **nobody has signed**:
 

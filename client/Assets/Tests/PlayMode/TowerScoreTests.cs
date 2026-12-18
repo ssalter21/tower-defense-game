@@ -52,7 +52,7 @@ namespace Tests.PlayMode
             UnitTypeTable types = StreamingContent.ReadUnitTypes();
             var towers = types.Types.Where(type => type.Delivery != Delivery.None).ToList();
 
-            Assert.That(towers.Count, Is.EqualTo(27), "the roster's tower rows");
+            Assert.That(towers.Count, Is.EqualTo(30), "the roster's tower rows");
 
             foreach (UnitType type in towers)
             {

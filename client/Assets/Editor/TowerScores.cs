@@ -49,6 +49,9 @@ namespace View.Editor
             (35, 20, -1, 0.8f, Cannonball, 1.6f, 0.45f),
             (36, 20, -1, 0.8f, Cannonball, 1.6f, 0.45f),
             (37, 20, -1, 0.8f, Cannonball, 1.6f, 0.45f),
+            (50, 7, -1, 0.8f, null, 1f, 0.08f),
+            (51, 24, 2, 1.25f, Arrow, 1f, 0.06f),
+            (52, 20, -1, 0.8f, Cannonball, 1.6f, 0.45f),
         };
 
         public static IEnumerable<TowerScore> Load()

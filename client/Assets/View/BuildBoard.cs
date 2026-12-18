@@ -119,6 +119,27 @@ namespace View
         public void Follow()
         {
             Board board = _round.Board;
+            var standing = new HashSet<int>();
+
+            for (int index = 0; index < board.Count; index++)
+            {
+                standing.Add(board.Placements[index].Id);
+            }
+
+            var gone = new List<int>();
+
+            foreach (int id in _drawnTypes.Keys)
+            {
+                if (!standing.Contains(id))
+                {
+                    gone.Add(id);
+                }
+            }
+
+            foreach (int id in gone)
+            {
+                Remove(id);
+            }
 
             for (int index = 0; index < board.Count; index++)
             {

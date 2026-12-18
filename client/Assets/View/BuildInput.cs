@@ -63,7 +63,14 @@ namespace View
             input._camera = camera;
             input._otherChrome = otherChrome;
             input.Bonus = BonusHover.Build(host.transform, camera, round.Map, round.Rules);
-            input.Range = RangeHover.Build(host.transform, camera, round.Map, round.Rules, round.StandingOn, round.LastRoundAt);
+            input.Range = RangeHover.Build(
+                host.transform,
+                camera,
+                round.Map,
+                round.Rules,
+                round.StandingOn,
+                round.LastRoundAt,
+                (column, row) => FusionWords.Of(round.Ladder, round.TypeOf, round.StandingOn(column, row)));
 
             wheel.Keep(otherChrome == null ? 0f : RunHeader.BarHeight, WaveBar.BarHeight);
             wave.Changed += input.Redraw;
@@ -200,11 +207,15 @@ namespace View
                 return false;
             }
 
-            ActionKind kind = wedge.Sells ? ActionKind.Sell
+            ActionKind kind = wedge.Merges ? ActionKind.Merge
+                : wedge.Sells ? ActionKind.Sell
                 : _round.StandingOn(_wheel.Column, _wheel.Row) is null ? ActionKind.Place
                 : ActionKind.Upgrade;
 
-            _round.Do(BuildAction.Of(kind, wedge.Type.Id, _wheel.Column, _wheel.Row));
+            _round.Do(
+                wedge.Merges
+                    ? BuildAction.Merge(wedge.Type.Id, _wheel.Column, _wheel.Row, wedge.PartnerColumn, wedge.PartnerRow)
+                    : BuildAction.Of(kind, wedge.Type.Id, _wheel.Column, _wheel.Row));
             SoundDirector.Play(wedge.Capstone ? Sound.Capstone : kind == ActionKind.Place ? Sound.PlaceTower : Sound.Upgrade);
             _wheel.Close();
             Redraw();

@@ -933,6 +933,15 @@ namespace View.Editor
                 null, null, null, null, null, default, default, default, default),
             (49, HoarderPath, MatchArt.CreepScale, null,
                 null, null, null, null, null, default, default, default, default),
+            (50, "Assets/Art/Kaykit/adventurers/Druid.fbx", MatchArt.TowerScale, DruidAltBAtlasPath,
+                DruidStaffPath, ShieldSquarePath, RestClipName, ShootClipName, RestClipName, StaffQuarterTurn,
+                default, DruidStaffTip, default),
+            (51, "Assets/Art/Characters/Ranger.fbx", MatchArt.TowerScale, RangerAltAtlasPath,
+                ClericMacePath, BowPath, BowIdleClipName, BowDrawClipName, BowReleaseClipName, default, BowFlip,
+                Bow, (ClericFontPath, 1f, BesideProp.NextTile)),
+            (52, EngineerPath, MatchArt.TowerScale, EngineerAltBAtlasPath,
+                HammerPath, null, RestClipName, UseItemClipName, RestClipName, default, default,
+                TurretMuzzle, (TurretPath, ArtificerTurretScale, BesideProp.NextTile)),
         };
 
         /// <summary>
@@ -1064,6 +1073,9 @@ namespace View.Editor
             (35, ShotSignature.Lobbed),
             (36, ShotSignature.Lobbed),
             (37, ShotSignature.Lobbed),
+            (50, ShotSignature.Thorn),
+            (51, ShotSignature.Arrow),
+            (52, ShotSignature.Lobbed),
         };
 
         /// <summary>

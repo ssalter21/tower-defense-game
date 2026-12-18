@@ -750,6 +750,75 @@ MonoBehaviour:
       walkClip: {fileID: 0}
       deathClip: {fileID: 0}
       portrait: {fileID: 2800000, guid: bb6d2759bcc56f14498e4410d9185aad, type: 3}
+    - unitId: 50
+      model: {fileID: 919132149155446097, guid: 48a0aa8b153002e3dfcd86fc4cb6654c, type: 3}
+      scale: 1
+      texture: {fileID: 2800000, guid: 589d95ce09d973a4da7649f4b4726a30, type: 3}
+      rightHand: {fileID: 919132149155446097, guid: 451313d01ce15e34da51532f19c0fab8, type: 3}
+      leftHand: {fileID: 919132149155446097, guid: 1dbfd1039fd8af74fb00fd5c611751ac, type: 3}
+      beside:
+        model: {fileID: 0}
+        scale: 0
+        offset: {x: 0, y: 0, z: 0}
+      rightHandTilt: {x: 0, y: 0, z: -90}
+      leftHandTilt: {x: 0, y: 0, z: 0}
+      idleClip: {fileID: -5624545281902316504, guid: b60846b11498cd6478c62e69928865a1, type: 3}
+      windupClip: {fileID: 4467039709948147482, guid: a2ea5266f69d28340b5b331f4ce31e4c, type: 3}
+      backswingClip: {fileID: -5624545281902316504, guid: b60846b11498cd6478c62e69928865a1, type: 3}
+      effectAnchor:
+        transformName: druid_staff
+        tip: {x: 0, y: 1, z: 0}
+      bubbleSignature: 0
+      shotSignature: 9
+      walkClip: {fileID: 0}
+      deathClip: {fileID: 0}
+      portrait: {fileID: 2800000, guid: d9796207a07cac84bbde83e1d7d05423, type: 3}
+    - unitId: 51
+      model: {fileID: 919132149155446097, guid: 13f2984e19bf0ed4585a42c2c834a7ee, type: 3}
+      scale: 1
+      texture: {fileID: 2800000, guid: f9bf033a50f99cf4db7466cd35fceb92, type: 3}
+      rightHand: {fileID: 919132149155446097, guid: 6e7bd71d55723d741b92f35efff0632a, type: 3}
+      leftHand: {fileID: 919132149155446097, guid: 4005f62aa0fde624488afe406fdf3100, type: 3}
+      beside:
+        model: {fileID: 919132149155446097, guid: 6d77bd05f6145f34eb0852d180490ab7, type: 3}
+        scale: 1
+        offset: {x: 2, y: 0, z: 0}
+      rightHandTilt: {x: 0, y: 0, z: 0}
+      leftHandTilt: {x: 0, y: 180, z: 0}
+      idleClip: {fileID: 1916961860785133836, guid: a2ea5266f69d28340b5b331f4ce31e4c, type: 3}
+      windupClip: {fileID: -4457504429419621214, guid: a2ea5266f69d28340b5b331f4ce31e4c, type: 3}
+      backswingClip: {fileID: 1020120997136478934, guid: a2ea5266f69d28340b5b331f4ce31e4c, type: 3}
+      effectAnchor:
+        transformName: bow_withString
+        tip: {x: 0, y: 0, z: 0}
+      bubbleSignature: 0
+      shotSignature: 4
+      walkClip: {fileID: 0}
+      deathClip: {fileID: 0}
+      portrait: {fileID: 2800000, guid: 50e5662e0026ecc438578cabb610469e, type: 3}
+    - unitId: 52
+      model: {fileID: 919132149155446097, guid: f872db813953c9d4b40efc64e061ae77, type: 3}
+      scale: 1
+      texture: {fileID: 2800000, guid: dc1118436afc71145acbeb003a75771b, type: 3}
+      rightHand: {fileID: 919132149155446097, guid: 131dd901e3183be4ebd6b73a1594babe, type: 3}
+      leftHand: {fileID: 0}
+      beside:
+        model: {fileID: 919132149155446097, guid: dea6792986bf6834e97e758a23e605bd, type: 3}
+        scale: 1.25
+        offset: {x: 2, y: 0, z: 0}
+      rightHandTilt: {x: 0, y: 0, z: 0}
+      leftHandTilt: {x: 0, y: 0, z: 0}
+      idleClip: {fileID: -5624545281902316504, guid: b60846b11498cd6478c62e69928865a1, type: 3}
+      windupClip: {fileID: 7417917891377754313, guid: b60846b11498cd6478c62e69928865a1, type: 3}
+      backswingClip: {fileID: -5624545281902316504, guid: b60846b11498cd6478c62e69928865a1, type: 3}
+      effectAnchor:
+        transformName: turret_base
+        tip: {x: 0, y: 1, z: 0}
+      bubbleSignature: 0
+      shotSignature: 8
+      walkClip: {fileID: 0}
+      deathClip: {fileID: 0}
+      portrait: {fileID: 2800000, guid: da0c4bd589d7fd24c9a45a0656ea0621, type: 3}
     - unitId: 38
       model: {fileID: 919132149155446097, guid: 1b37ec377325967b3a741b440e485ab7, type: 3}
       scale: 0.5
@@ -1212,6 +1281,27 @@ MonoBehaviour:
       shotScale: 1.6
       arc: 0.45
     - unitId: 37
+      windupRelease: 0.6666667
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 919132149155446097, guid: 3a8cb6ba12e76c34583c3d06dc1709bd, type: 3}
+      shotScale: 1.6
+      arc: 0.45
+    - unitId: 50
+      windupRelease: 0.23333335
+      backswingRelease: -1
+      speed: 0.8
+      shot: {fileID: 0}
+      shotScale: 1
+      arc: 0.08
+    - unitId: 51
+      windupRelease: 0.8000001
+      backswingRelease: 0.06666667
+      speed: 1.25
+      shot: {fileID: 919132149155446097, guid: d7d5140e89a7f284ca332e39e9f844ca, type: 3}
+      shotScale: 1
+      arc: 0.06
+    - unitId: 52
       windupRelease: 0.6666667
       backswingRelease: -1
       speed: 0.8

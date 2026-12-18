@@ -599,7 +599,8 @@ namespace Sim
         /// <see cref="BuildPhase"/> refuses an upgrade for breaking.
         /// </summary>
         private static bool Climbs(UpgradeLadder ladder, UnitType standing, UnitType into) =>
-            !ladder.IsTargetOfAnEdge(into.Id) || ladder.HasEdge(standing.Id, into.Id);
+            !ladder.IsResultOfAMerge(into.Id)
+            && (!ladder.IsTargetOfAnEdge(into.Id) || ladder.HasEdge(standing.Id, into.Id));
 
         /// <summary>
         /// The damage a row standing on this cell puts on the route, over the
@@ -649,7 +650,7 @@ namespace Sim
 
             for (int index = 0; index < byPrice.Length; index++)
             {
-                if (!ladder.IsTargetOfAnEdge(byPrice[index].Id))
+                if (!ladder.IsTargetOfAnEdge(byPrice[index].Id) && !ladder.IsResultOfAMerge(byPrice[index].Id))
                 {
                     placeable.Add(byPrice[index]);
                 }

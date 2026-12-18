@@ -278,4 +278,84 @@ namespace View.Editor.ChromeCandidates
             HexWheelStage.RequireWedges(wheel, "the clicked hex");
         }
     }
+
+    public sealed class HexWheelFusion : UiPreviewCapture.IUiPreviewLayout
+    {
+        private const int Wealth = 100000;
+
+        private const int Ranger = 14;
+
+        private const int Cleric = 23;
+
+        private const int Bishop = 24;
+
+        public void Build(MatchRoot root, RunLoop loop)
+        {
+            Run run = loop.Run;
+            var round = new ComposedRound(
+                run.Round + 1,
+                run.Carrying,
+                run.Ladder,
+                Purse.Holding(Wealth),
+                1,
+                run.Costs,
+                run.Types,
+                run.Map,
+                run.Board,
+                run.Rules);
+            root.EndBuilding();
+            root.BeginBuilding(round, MatchArtSource.Load());
+
+            HexWheelStage.TheHex(root, out int column, out int row);
+            round.Do(BuildAction.Of(ActionKind.Place, HexWheelStage.Archer(round).Id, column, row));
+
+            if (!Beside(round, column, row, out int otherColumn, out int otherRow))
+            {
+                throw new InvalidOperationException("No hex touching the archer would take a cleric, so there is no pair to fuse.");
+            }
+
+            round.Do(BuildAction.Of(ActionKind.Place, Cleric, otherColumn, otherRow));
+            round.Do(BuildAction.Of(ActionKind.Upgrade, Ranger, column, row));
+            round.Do(BuildAction.Of(ActionKind.Upgrade, Bishop, otherColumn, otherRow));
+            root.Building.Follow();
+
+            HexWheel wheel = HexWheelStage.Wheel(root);
+            IReadOnlyList<HexWheelWedge> wedges = HexWheelChoices.Upgrades(round, run.Ladder, column, row);
+            wheel.Open(column, row, wedges);
+            HexWheelStage.RequireWedges(wheel, "the ranger");
+
+            for (int index = 0; index < wedges.Count; index++)
+            {
+                if (wedges[index].Merges)
+                {
+                    wheel.Hover(index);
+                }
+            }
+
+            if (!wheel.MarksPartner)
+            {
+                throw new InvalidOperationException("The ranger's wheel offers no fusion, so the frame would not show one.");
+            }
+        }
+
+        private static bool Beside(ComposedRound round, int column, int row, out int otherColumn, out int otherRow)
+        {
+            for (otherRow = row - 1; otherRow <= row + 1; otherRow++)
+            {
+                for (otherColumn = column - 1; otherColumn <= column + 1; otherColumn++)
+                {
+                    if (Board.AreAdjacent(column, row, otherColumn, otherRow)
+                        && round.Allows(BuildAction.Of(ActionKind.Place, Cleric, otherColumn, otherRow)))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            otherColumn = -1;
+            otherRow = -1;
+
+            return false;
+        }
+    }
 }

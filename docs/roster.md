@@ -20,7 +20,7 @@ number appears here it is a **proposal** until it appears there.
 - Give every row one of four statuses: `proposed` (written here and nowhere else), `signed` (the numbers are
   agreed), `live` (there is a row in `content/units.txt`), `retired` (there was one, and there is not now).
 - Take the next id from `units.txt`'s one global space and never reuse one: ids ascend forever, are not an
-  index and are not reserved in advance — the next unit built takes id 50, whatever it is. A tier is its own
+  index and are not reserved in advance — the next unit built takes id 53, whatever it is. A tier is its own
   id and its own row; the Sergeant is not the Soldier with a flag set.
 - Write line by line, not as a wide table, because a wide table is unreadable in a diff.
 
@@ -117,6 +117,9 @@ from the Cursed Villager at 10 to the Shade at 84.
 | 47 | Cursed Villager | creep | — | live | `cursed-villager` |
 | 48 | Werewolf | creep | — | live | `werewolf` |
 | 49 | Grave Robber | creep | — | live | `grave-robber` |
+| 50 | Snare | tower | fusion | live | `snare` |
+| 51 | Volley | tower | fusion | live | `volley` |
+| 52 | Signal Flare | tower | fusion | live | `signal-flare` |
 | 5, 6, 8, 9, 10 | *retired* | — | — | — | see [below](#what-is-retired-and-why) |
 
 > **Tiers 1 and 2 are named for a body; a capstone is named for the upgrade.** Soldier → Sergeant → Shield
@@ -136,10 +139,10 @@ hash.
 
 **The ladder that joins them is [`content/upgrades.txt`](../content/upgrades.txt)**, one `upgrade <from> <to>`
 row per edge, printed by `./tools/show-ladder.ps1`. It holds **eighteen edges**: two per tower line, so nine
-roots may be placed and every other rung is reached by standing the one below it and upgrading. It may also
-hold `merge <first> <second> <result>` rows, each joining two touching towers into one row for a capstone; it
-holds **none yet**, and a row some merge produces is never placed outright
-([ADR-0085](adr/0085-two-touching-towers-merge-for-a-capstone.md)).
+roots may be placed and every other rung is reached by standing the one below it and upgrading. It also holds
+**three** `merge <first> <second> <result>` rows, each joining two touching middle rungs into one
+[fusion](#the-fusions--two-middle-rungs-joined) for a capstone, and a row some merge produces is never placed
+outright and never upgraded into ([ADR-0085](adr/0085-two-touching-towers-merge-for-a-capstone.md)).
 
 **A tower may be sold in a build phase for everything it cost**: its place price, every gold upgrade on it
 and a capstone for each capstone edge it climbed. **Where it may stand and what it reaches are the map's.**
@@ -152,7 +155,7 @@ that stands higher than the tower itself. The cost rule prices none of it
 
 # Towers
 
-**Nine lines, three tiers each, and one attack type per line.** It is what makes the three-way cycle readable
+**Nine lines, three tiers each, and one attack type per line**, and three fusions outside every line. It is what makes the three-way cycle readable
 off the board: you know what a tower does to a body by knowing which line it came from, and it costs nothing,
 because attack type is a column that already exists.
 
@@ -171,7 +174,7 @@ three materials, the two lines that bend the rule, and what every row is drawn a
 [the roster's art](roster-art.md).
 
 **Every tier on this page is a row in `content/units.txt`**, at ids 15 to 37 in the order the lines are
-written above; see [the column list](#the-columns-the-blocks-point-at). What each one
+written above, and the three fusions at 50 to 52; see [the column list](#the-columns-the-blocks-point-at). What each one
 still needs is its art.
 
 > **Windup and backswing are signed on every tower row, and on four of them the signed number is zero.**
@@ -580,6 +583,53 @@ the six committed defense slots are Archers, so retuning this row moves most of 
 > tier 1; this one is impact at radius 1500 and costs a token. The impact one is the answer to arcane bodies
 > the Mage cannot chew.
 
+## The fusions — two middle rungs joined
+
+**Three rows reached by a merge and by nothing else**: two of your middle rungs on touching hexes, one from each
+of two lines, become one tower on the first hex for a capstone and no gold, and the second hex is freed. One
+fusion per pairing of the three attack types; each stands and shoots as its longer-reaching parent and carries
+that parent's attack type; each deals what its two parents dealt together and adds a job neither of them has
+([ADR-0086](adr/0086-three-fusion-towers.md)). **Every name, number and look here is an unattended pick of 18
+December 2026 and awaits Sam.**
+
+### 50 · Snare · fusion · status live
+
+- **Does** — the Sergeant beside the Elder. Thorns at the Elder's reach, and each one slows every enemy within a
+  hex and a half of the body it hits by a quarter for 60 ticks: radius 1500, origin `target`, affects `enemy`,
+  payload `speed`, magnitude −25, duration 60. Pierce, the Elder's.
+- **Looks** — `Druid`, `druid_texture_alt_B`, the druid staff, and the Sergeant's `shield_square` in the off hand.
+- **Numbers** — `units.txt`. 350–500 every 36 ticks is 354 damage a second, the two parents' 355 together; the
+  rule prices it at 71, the parents' 41 and 30.
+- **Needs** — nothing.
+- **Open** — the name, the numbers and the look are unattended picks awaiting Sam, and the landing of the slow is
+  drawn as the Mortar's burst.
+
+### 51 · Volley · fusion · status live
+
+- **Does** — the Ranger beside the Bishop. Three arrows at the Ranger's reach, each stripping 20 armour off the
+  body it hits for 90 ticks: targets 3, radius 0, origin `target`, affects `enemy`, payload `armour`, magnitude
+  −20, duration 90. Magic, the Bishop's.
+- **Looks** — `Ranger`, `ranger_texture_alt_A`, the bow, the Bishop's `Cleric_Mace` where the Ranger carries his
+  quiver, and the `Cleric_Font` on the next tile.
+- **Numbers** — `units.txt`. 120–170 three at a time every 36 ticks is 362 damage a second, the two parents' 360
+  together; the rule prices it at 72, the parents' 40 and 32.
+- **Needs** — nothing.
+- **Open** — the name, the numbers and the look are unattended picks awaiting Sam; its portrait differs from the
+  Ranger's only by the mace, because the font stands beside it and a portrait draws the body alone.
+
+### 52 · Signal Flare · fusion · status live
+
+- **Does** — the Templar beside the Artificer. Shells at the Artificer's reach, and each makes every tower within
+  two hexes of where it lands attack a quarter faster for 60 ticks: radius 2000, origin `target`, affects
+  `friend`, payload `cooldown`, magnitude −25, duration 60. Impact, the Artificer's.
+- **Looks** — `Engineer`, `engineer_texture_alt_B`, the Templar's `paladin_hammer` where the Artificer holds his
+  wrench, and the turret beside at the Artificer's 1.25.
+- **Numbers** — `units.txt`. 560–790 every 60 ticks is 337 damage a second, the two parents' 338 together; the
+  rule prices it at 68, the parents' 37 and 30.
+- **Needs** — nothing.
+- **Open** — the name, the numbers and the look are unattended picks awaiting Sam, and the landing of the haste
+  is drawn as the Mortar's burst.
+
 ---
 
 # Creeps
@@ -911,8 +961,8 @@ because each was written down here for weeks and would otherwise be re-proposed.
 | Frostfire Archmage | tower, tier 3, both branches | Retired with the branch |
 
 > **The branch is what was retired.** Three stages, no branch — every line is *one line, three stages*. A
-> merge ([ADR-0085](adr/0085-two-touching-towers-merge-for-a-capstone.md)) joins two towers into a row outside
-> any line rather than branching one. It also stops two roads ending at one tower, which made the pick a tempo decision rather than
+> merge ([ADR-0085](adr/0085-two-touching-towers-merge-for-a-capstone.md)) joins two middle rungs of two lines
+> into a [fusion](#the-fusions--two-middle-rungs-joined) outside every line rather than branching one. It also stops two roads ending at one tower, which made the pick a tempo decision rather than
 > a build decision.
 
 **Nothing structural breaks.** Stored bundles carry their own copy of the unit table —

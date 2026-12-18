@@ -44,6 +44,20 @@ namespace Sim
 
         public int Effects { get; }
 
+        public TowerTally JoinedBy(TowerTally other) =>
+            other is null
+                ? this
+                : new TowerTally(
+                    Placement,
+                    Type,
+                    Column,
+                    Row,
+                    GoldSpent + other.GoldSpent,
+                    CapstonesSpent + other.CapstonesSpent,
+                    Damage + other.Damage,
+                    Kills + other.Kills,
+                    Effects + other.Effects);
+
         public BubblePayload EffectPayload =>
             Type.Bubble.Payload == BubblePayload.Damage ? BubblePayload.None : Type.Bubble.Payload;
     }

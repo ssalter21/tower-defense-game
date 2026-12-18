@@ -78,8 +78,9 @@ public class BuildPolicyTests
         // 40: archer, ranger. 41: sergeant, shield-wall. 43: cutthroat
         Archer, Ranger, 15, 16, 33,
 
-        // 50: berserker, slam. 60: overwatch
-        18, 19, 31,
+        // 50: berserker, slam. 60: overwatch. 68: signal-flare. 71: snare.
+        // 72: volley
+        18, 19, 31, 52, 50, 51,
 
         // 92: mage. 124: sorcerer, unravel. 129: fan-of-knives
         Mage, 26, 27, 34,
@@ -416,7 +417,9 @@ public class BuildPolicyTests
             .ToArray();
 
         Assert.Equal(ByPrice, placed);
-        Assert.Equal(Placeable, placed.Where(id => !ladder.IsTargetOfAnEdge(id)).ToArray());
+        Assert.Equal(
+            Placeable,
+            placed.Where(id => !ladder.IsTargetOfAnEdge(id) && !ladder.IsResultOfAMerge(id)).ToArray());
 
         foreach ((Board opening, IReadOnlyList<BuildAction> actions) in Played())
         {
@@ -674,7 +677,8 @@ public class BuildPolicyTests
             {
                 UnitType into = types.ById(id);
                 int over = costs.PriceOf(Purchase.Unit(id)) - standing;
-                bool climbs = !ladder.IsTargetOfAnEdge(id) || ladder.HasEdge(placement.Type.Id, id);
+                bool climbs = !ladder.IsResultOfAMerge(id)
+                    && (!ladder.IsTargetOfAnEdge(id) || ladder.HasEdge(placement.Type.Id, id));
 
                 if (over <= 0 || !climbs)
                 {

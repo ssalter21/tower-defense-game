@@ -37,6 +37,8 @@ namespace View
 
         private Func<int, int, TowerTally> _lastRound;
 
+        private Func<int, int, string> _fusesAt;
+
         private VisualElement _card;
 
         public const string CardName = "LastWave";
@@ -46,6 +48,8 @@ namespace View
         public VisualElement Card => _card;
 
         public TowerTally Tally { get; private set; }
+
+        public string Fusion { get; private set; } = string.Empty;
 
         public UIDocument Document { get; private set; }
 
@@ -71,7 +75,8 @@ namespace View
             HexMap map,
             Ruleset rules,
             Func<int, int, UnitType> standingOn,
-            Func<int, int, TowerTally> lastRound)
+            Func<int, int, TowerTally> lastRound,
+            Func<int, int, string> fusesAt = null)
         {
             if (parent == null) throw new ArgumentNullException(nameof(parent));
             if (map is null) throw new ArgumentNullException(nameof(map));
@@ -86,6 +91,7 @@ namespace View
             hover._rules = rules;
             hover._standingOn = standingOn;
             hover._lastRound = lastRound;
+            hover._fusesAt = fusesAt;
             hover._marks = new ReachMarks(map);
             hover.Assemble(host.AddComponent<UIDocument>());
 
@@ -131,7 +137,7 @@ namespace View
                 IsShown = true;
                 _marks.Find(type, _rules, column, row);
                 _face.style.display = DisplayStyle.Flex;
-                Tell(_lastRound?.Invoke(column, row));
+                Tell(_lastRound?.Invoke(column, row), _fusesAt?.Invoke(column, row));
                 Follow();
             }
 
@@ -149,7 +155,7 @@ namespace View
             _type = null;
             _marks.Clear();
             _face.style.display = DisplayStyle.None;
-            Tell(null);
+            Tell(null, null);
         }
 
         public bool TryPickTower(Vector2 screenPoint, out int column, out int row)
@@ -229,7 +235,7 @@ namespace View
             _marks.Project(world => RuntimePanelUtils.CameraTransformWorldToPanel(panel, world, _camera));
             _face.MarkDirtyRepaint();
 
-            if (Tally != null)
+            if (Tally != null || Fusion.Length > 0)
             {
                 Vector3 top = HexGeometry.ToWorld(Column, Row, _map.LevelAt(Column, Row)) + (Vector3.up * BodyHeight);
                 Vector2 at = RuntimePanelUtils.CameraTransformWorldToPanel(panel, top, _camera);
@@ -243,14 +249,23 @@ namespace View
             }
         }
 
-        private void Tell(TowerTally tally)
+        private void Tell(TowerTally tally, string fusion)
         {
             Tally = tally;
+            Fusion = fusion ?? string.Empty;
             _card.Clear();
+
+            if (tally == null && Fusion.Length == 0)
+            {
+                _card.style.display = DisplayStyle.None;
+
+                return;
+            }
 
             if (tally == null)
             {
-                _card.style.display = DisplayStyle.None;
+                _card.Add(HexWheelReadout.EffectLine(Fusion));
+                _card.style.display = DisplayStyle.Flex;
 
                 return;
             }
@@ -263,6 +278,12 @@ namespace View
             _card.Add(HexWheelReadout.Figure(IconKind.Damage, TowerReviewSection.KillsHeading, ScoreSheet.Value(tally.Kills), string.Empty));
             _card.Add(HexWheelReadout.Figure(IconKind.Gold, TowerReviewSection.SpentHeading, RosterNames.Gold(tally.GoldSpent), string.Empty));
             _card.Add(HexWheelReadout.Figure(IconKind.Gold, TowerReviewSection.PerGoldHeading, TowerReviewSection.PerGold(tally), string.Empty));
+
+            if (Fusion.Length > 0)
+            {
+                _card.Add(HexWheelReadout.EffectLine(Fusion));
+            }
+
             _card.style.display = DisplayStyle.Flex;
         }
 

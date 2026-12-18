@@ -34,11 +34,11 @@ public class MergeTests
     public void A_ladder_reads_merge_rows_and_a_ladder_without_them_hashes_as_it_always_did()
     {
         UnitTypeTable types = TheMatch.Types();
-        UpgradeLadder committed = TheLadder.Committed(types);
+        UpgradeLadder committed = TheLadder.Of(TheLadder.CommittedTextWithoutMerges(), types);
         UpgradeLadder merging = Ladder(types);
 
         Assert.Empty(committed.Merges);
-        Assert.Equal(committed.ContentHash, TheLadder.Of(TheLadder.CommittedText(), types).ContentHash);
+        Assert.Equal(committed.ContentHash, TheLadder.Of(TheLadder.CommittedTextWithoutMerges(), types).ContentHash);
         Assert.NotEqual(committed.ContentHash, merging.ContentHash);
         Assert.Equal(committed.Edges, merging.Edges);
         Assert.Equal(3, merging.Merges.Count);
@@ -50,7 +50,7 @@ public class MergeTests
         Assert.False(merging.IsResultOfAMerge(Archer));
         Assert.NotEqual(
             merging.ContentHash,
-            TheLadder.Of(TheLadder.CommittedText() + "merge 3 3 20\nmerge 3 11 18\n", types).ContentHash);
+            TheLadder.Of(TheLadder.CommittedTextWithoutMerges() + "merge 3 3 20\nmerge 3 11 18\n", types).ContentHash);
     }
 
     [Theory]
@@ -62,7 +62,7 @@ public class MergeTests
     public void A_merge_row_that_is_not_canonical_is_refused(string rows, string said)
     {
         ContentException thrown = Assert.Throws<ContentException>(
-            () => TheLadder.Of(TheLadder.CommittedText() + rows, TheMatch.Types()));
+            () => TheLadder.Of(TheLadder.CommittedTextWithoutMerges() + rows, TheMatch.Types()));
 
         Assert.Contains(said, thrown.Message, StringComparison.Ordinal);
     }
@@ -470,7 +470,7 @@ public class MergeTests
             .With(BuildAction.Of(ActionKind.Place, Archer, NextColumn, NextRow));
 
     private static UpgradeLadder Ladder(UnitTypeTable types) =>
-        TheLadder.Of(TheLadder.CommittedText() + Merges, types);
+        TheLadder.Of(TheLadder.CommittedTextWithoutMerges() + Merges, types);
 
     private static Run Fresh()
     {

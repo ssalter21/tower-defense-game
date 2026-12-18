@@ -86,6 +86,8 @@ namespace View
 
         private readonly Vector2[] _anchorCorners = new Vector2[6];
 
+        private readonly Vector2[] _partnerCorners = new Vector2[6];
+
         public const string HitName = "Hit";
 
         private HexWheelReadout _readout;
@@ -111,6 +113,10 @@ namespace View
         public Vector2 Anchor { get; private set; }
 
         public int Hovered { get; private set; } = Outside;
+
+        public bool MarksPartner => Partner != null;
+
+        public HexWheelWedge Partner { get; private set; }
 
         public IReadOnlyList<HexWheelWedge> Wedges => _wedges;
 
@@ -200,6 +206,7 @@ namespace View
 
             IsOpen = true;
             Hovered = Outside;
+            Partner = null;
             _showsCovered = showsCovered;
             _openedAt = Time.unscaledTime;
 
@@ -229,6 +236,7 @@ namespace View
             DrawLabels();
 
             Hovered = hovered >= 0 && hovered < _wedges.Count ? hovered : Outside;
+            Partner = Hovered != Outside && _wedges[Hovered].Merges ? _wedges[Hovered] : null;
 
             if (Hovered == Outside)
             {
@@ -253,6 +261,7 @@ namespace View
 
             IsOpen = false;
             Hovered = Outside;
+            Partner = null;
             _wedges.Clear();
             _labels.Clear();
             _labelAt.Clear();
@@ -290,6 +299,7 @@ namespace View
             }
 
             HexWheelWedge wedge = hovered == Outside ? null : _wedges[hovered];
+            Partner = wedge != null && wedge.Merges ? wedge : null;
 
             if (wedge == null || wedge.Undesigned || wedge.Sells)
             {
@@ -399,6 +409,19 @@ namespace View
             for (int corner = 0; corner < _anchorCorners.Length; corner++)
             {
                 _anchorCorners[corner] = ToPanel(world + HexGeometry.Corner(corner));
+            }
+
+            if (MarksPartner)
+            {
+                Vector3 partner = HexGeometry.ToWorld(
+                    Partner.PartnerColumn,
+                    Partner.PartnerRow,
+                    _map.LevelAt(Partner.PartnerColumn, Partner.PartnerRow));
+
+                for (int corner = 0; corner < _partnerCorners.Length; corner++)
+                {
+                    _partnerCorners[corner] = ToPanel(partner + HexGeometry.Corner(corner));
+                }
             }
 
             FindCovered();
@@ -872,13 +895,24 @@ namespace View
 
         private void DrawMarker(MeshGenerationContext context)
         {
-            if (!IsOpen || _wedges.Count == 0 || (Anchor - Centre).magnitude <= 1f)
+            if (!IsOpen || _wedges.Count == 0)
             {
                 return;
             }
 
             Painter2D painter = context.painter2D;
             painter.lineJoin = LineJoin.Round;
+
+            if (MarksPartner)
+            {
+                DrawHex(painter, _partnerCorners, ChromeTheme.Palette.Capstone);
+                DrawHex(painter, _anchorCorners, ChromeTheme.Palette.Gold);
+            }
+
+            if ((Anchor - Centre).magnitude <= 1f)
+            {
+                return;
+            }
 
             painter.fillColor = ChromeTheme.Fade(ChromeTheme.Palette.Gold, MarkerFill);
             Outline(painter, _anchorCorners);
@@ -895,6 +929,23 @@ namespace View
             painter.Stroke();
 
             DrawAnchor(painter);
+        }
+
+        private static void DrawHex(Painter2D painter, Vector2[] corners, Color colour)
+        {
+            painter.fillColor = ChromeTheme.Fade(colour, MarkerFill);
+            Outline(painter, corners);
+            painter.Fill();
+
+            painter.strokeColor = ChromeTheme.Palette.InkSolid;
+            painter.lineWidth = 6f;
+            Outline(painter, corners);
+            painter.Stroke();
+
+            painter.strokeColor = colour;
+            painter.lineWidth = 3f;
+            Outline(painter, corners);
+            painter.Stroke();
         }
 
         private void DrawAnchor(Painter2D painter)

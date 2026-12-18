@@ -701,6 +701,15 @@ namespace Tests.Fixtures
             (37, EngineerModelPath, MatchArt.TowerScale, EngineerAltBAtlasPath,
                 WrenchModelPath, null, RestClipName, UseItemClipName, RestClipName,
                 default, default, TurretMuzzle, (TurretModelPath, 1.5f, BesideProp.NextTile)),
+            (50, DruidModelPath, MatchArt.TowerScale, DruidAltBAtlasPath,
+                DruidStaffModelPath, ShieldSquareModelPath, RestClipName, ShootClipName, RestClipName,
+                StaffQuarterTurn, default, DruidStaffTip, default),
+            (51, RangerModelPath, MatchArt.TowerScale, RangerAltAtlasPath,
+                ClericMaceModelPath, BowModelPath, BowIdleClipName, BowDrawClipName, BowReleaseClipName,
+                default, BowFlip, Bow, (ClericFontModelPath, 1f, BesideProp.NextTile)),
+            (52, EngineerModelPath, MatchArt.TowerScale, EngineerAltBAtlasPath,
+                HammerModelPath, null, RestClipName, UseItemClipName, RestClipName,
+                default, default, TurretMuzzle, (TurretModelPath, 1.25f, BesideProp.NextTile)),
             (38, NecromancerModelPath, MatchArt.CreepScale, null,
                 SkeletonScytheModelPath, null, null, null, null,
                 default, default, default, default),
@@ -846,6 +855,9 @@ namespace Tests.Fixtures
             (35, ShotSignature.Lobbed),
             (36, ShotSignature.Lobbed),
             (37, ShotSignature.Lobbed),
+            (50, ShotSignature.Thorn),
+            (51, ShotSignature.Arrow),
+            (52, ShotSignature.Lobbed),
         };
 
         /// <summary>

@@ -187,9 +187,37 @@ namespace View
                 return null;
             }
 
+            TowerTally kept = null;
+
             foreach (TowerTally tower in review.Towers)
             {
                 if (tower.Placement == placement.Value.Id)
+                {
+                    kept = tower;
+                }
+            }
+
+            if (kept == null)
+            {
+                return null;
+            }
+
+            foreach (BuildAction action in _phase.Actions)
+            {
+                if (action.Kind == ActionKind.Merge && action.Column == column && action.Row == row)
+                {
+                    kept = kept.JoinedBy(TallyAt(review, action.OtherColumn, action.OtherRow));
+                }
+            }
+
+            return kept;
+        }
+
+        private static TowerTally TallyAt(RoundReview review, int column, int row)
+        {
+            foreach (TowerTally tower in review.Towers)
+            {
+                if (tower.Column == column && tower.Row == row)
                 {
                     return tower;
                 }
@@ -764,7 +792,12 @@ namespace View
         /// refused to <c>place</c> and reached by upgrading the rung below it.
         /// </remarks>
         private static UnitType[] Buildable(UnitTypeTable types, UpgradeLadder ladder, CostTable costs) =>
-            Cheapest(types, costs, type => type.Role == UnitRole.Placed && !ladder.IsTargetOfAnEdge(type.Id));
+            Cheapest(
+                types,
+                costs,
+                type => type.Role == UnitRole.Placed
+                    && !ladder.IsTargetOfAnEdge(type.Id)
+                    && !ladder.IsResultOfAMerge(type.Id));
 
         /// <summary>Every creep the roster can send, cheapest first.</summary>
         /// <remarks>

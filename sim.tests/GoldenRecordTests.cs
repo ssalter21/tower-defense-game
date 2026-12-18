@@ -616,6 +616,10 @@ public class GoldenRecordTests
             + "only gate that can say so.");
     }
 
+    private static readonly Hash64 ContentBeforeTheFusions = Hash64.FromValue(0x451C670EB561FD43UL);
+
+    private static readonly Hash64 LadderBeforeTheFusions = Hash64.FromValue(0xA52476D83A039248UL);
+
     [Fact]
     public void The_frozen_command_stream_at_version_3_reads_back_as_the_committed_run_without_a_sell()
     {
@@ -641,9 +645,10 @@ public class GoldenRecordTests
             command => command.Actions.Any(action => action.Kind == ActionKind.Sell));
 
         Assert.Equal(15u, stream.Header.SimVersion);
-        Assert.Equal(committed.Header.ContentHash, stream.Header.ContentHash);
+        Assert.Equal(ContentBeforeTheFusions, stream.Header.ContentHash);
+        Assert.NotEqual(committed.Header.ContentHash, stream.Header.ContentHash);
         Assert.Equal(committed.RulesetHash, stream.RulesetHash);
-        Assert.Equal(committed.LadderHash, stream.LadderHash);
+        Assert.Equal(LadderBeforeTheFusions, stream.LadderHash);
         Assert.Equal(committed.Seed, stream.Seed);
         Assert.Equal(committed.Commands, stream.Commands);
 
@@ -675,9 +680,10 @@ public class GoldenRecordTests
 
         Assert.Equal(4, stream.Header.FormatVersion);
         Assert.Equal(committed.Header.SimVersion, stream.Header.SimVersion);
-        Assert.Equal(committed.Header.ContentHash, stream.Header.ContentHash);
+        Assert.Equal(ContentBeforeTheFusions, stream.Header.ContentHash);
+        Assert.NotEqual(committed.Header.ContentHash, stream.Header.ContentHash);
         Assert.Equal(committed.RulesetHash, stream.RulesetHash);
-        Assert.Equal(committed.LadderHash, stream.LadderHash);
+        Assert.Equal(LadderBeforeTheFusions, stream.LadderHash);
         Assert.Equal(committed.Seed, stream.Seed);
         Assert.Equal(committed.Commands, stream.Commands);
         Assert.Equal(File.ReadAllBytes(path), stream.ToBytes());

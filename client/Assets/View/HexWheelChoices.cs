@@ -18,7 +18,11 @@ namespace View
             bool capstone = false,
             int gold = 0,
             string hit = null,
-            UnitType against = null)
+            UnitType against = null,
+            string fuses = null,
+            UnitType joins = null,
+            int partnerColumn = -1,
+            int partnerRow = -1)
         {
             Type = type ?? throw new ArgumentNullException(nameof(type));
             Word = RosterNames.Of(type);
@@ -31,6 +35,10 @@ namespace View
             Gold = gold;
             Hit = hit ?? string.Empty;
             Against = against;
+            Fuses = fuses ?? string.Empty;
+            Joins = joins;
+            PartnerColumn = partnerColumn;
+            PartnerRow = partnerRow;
         }
 
         private HexWheelWedge()
@@ -80,6 +88,16 @@ namespace View
         public string Hit { get; } = string.Empty;
 
         public UnitType Against { get; }
+
+        public string Fuses { get; } = string.Empty;
+
+        public UnitType Joins { get; }
+
+        public bool Merges => Joins != null;
+
+        public int PartnerColumn { get; } = -1;
+
+        public int PartnerRow { get; } = -1;
 
         public static HexWheelWedge Unfilled() => new HexWheelWedge();
 
@@ -245,7 +263,32 @@ namespace View
                     capstone: capstone,
                     gold: round.RefundOn(column, row) + (capstone ? 0 : round.PriceOf(rung)),
                     hit: HitOf(round, rung),
-                    against: round.Against));
+                    against: round.Against,
+                    fuses: FusionWords.Of(ladder, round.TypeOf, rung)));
+            }
+
+            foreach (BuildAction merge in BuildPhase.MergesOn(round.Board, ladder))
+            {
+                if (merge.Column != column || merge.Row != row)
+                {
+                    continue;
+                }
+
+                UnitType result = round.TypeOf(merge.TypeId);
+
+                wedges.Add(new HexWheelWedge(
+                    result,
+                    RosterNames.CapstoneToken(),
+                    round.CapstoneTokens < 1,
+                    null,
+                    takeable: round.Allows(merge),
+                    capstone: true,
+                    gold: round.RefundOn(column, row) + round.RefundOn(merge.OtherColumn, merge.OtherRow),
+                    hit: HitOf(round, result),
+                    against: round.Against,
+                    joins: round.StandingOn(merge.OtherColumn, merge.OtherRow),
+                    partnerColumn: merge.OtherColumn,
+                    partnerRow: merge.OtherRow));
             }
 
             if (!capstoneOffered && CapstoneAbove(ladder, standing.Id))
@@ -300,7 +343,8 @@ namespace View
                     capstone: capstone,
                     gold: gold,
                     hit: HitOf(round, rung),
-                    against: round.Against));
+                    against: round.Against,
+                    fuses: FusionWords.Of(ladder, types.ById, rung)));
 
                 from = edge.To;
             }

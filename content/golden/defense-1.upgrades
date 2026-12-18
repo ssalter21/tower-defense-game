@@ -113,6 +113,13 @@
 # ./tools/show-ladder.ps1 prints the edges, then the notes, then the faults, and
 # always exits zero.
 #
+# A MERGE ROW JOINS TWO MIDDLE RUNGS OF DIFFERENT LINES INTO A FUSION TOWER. Two
+# of a player's towers on touching hexes become the result on the first hex for
+# one capstone and no gold, and the second hex is freed. The smaller id comes
+# first, the result is above both, and the rows ascend. A result is never placed
+# and never upgraded into. See docs/adr/0085-two-touching-towers-merge-for-a-capstone.md
+# and docs/adr/0086-three-fusion-towers.md.
+#
 #      from  to
 
 layout 2
@@ -135,3 +142,9 @@ upgrade   32  33
 capstone  33  34
 upgrade   35  36
 capstone  36  37
+
+#      first  second  result
+
+merge     14      24      51
+merge     15      29      50
+merge     21      36      52
