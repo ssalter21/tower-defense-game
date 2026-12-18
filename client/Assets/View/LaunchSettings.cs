@@ -14,6 +14,10 @@ namespace View
 
         public const string PlayersKey = "players";
 
+        public const string InstallKey = "install";
+
+        public const string InstallStem = "player-";
+
         public const int FewestPlayers = Lobby.SmallestLobby;
 
         public const int MostPlayers = 8;
@@ -86,6 +90,28 @@ namespace View
         }
 
         public string Identity => _file.Identity;
+
+        public string FilingName
+        {
+            get
+            {
+                if (Identity != null)
+                {
+                    return Identity;
+                }
+
+                string install = LobbyNaming.IdentityOf(_file.Value(InstallKey) ?? string.Empty);
+
+                if (install == null)
+                {
+                    install = InstallStem + Guid.NewGuid().ToString("N").Substring(0, 8);
+                    _file = _file.With(InstallKey, install);
+                    Save();
+                }
+
+                return install;
+            }
+        }
 
         public string NameProblem =>
             PlayerName.Length == 0 ? NoName

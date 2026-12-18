@@ -52,7 +52,8 @@ opens on the side that matters (the defense for a hold, the attack for a break) 
   and *You* below, filled to the player's score.
 - **A failed hold lists what got through**, by creep: *12 × Minion, 120 health*, read from the defense match's
   leaked bodies priced as the review prices them.
-- **The histogram**: `PuzzleScores` over the folder, up to twelve bins, the player's bin lit in the own-side
+- **The histogram**: `PuzzleScores` over the folder, each answer judged once and remembered by its path, write
+  time, length and puzzle, so reopening a result judges only what changed; up to twelve bins, the player's bin lit in the own-side
   colour, with par and bronze marked and *4 answers in the folder. Nobody in the folder beats it.* With one solved
   answer it shows no chart and says *Only your answer so far*.
 - **Buttons**: *Retry* (also the header's action) reopens the build phase on a fresh run with the tried phase
@@ -68,7 +69,9 @@ Retry is a fresh `Run` and a new `ComposedRound`; no match is replayed to get th
 **Answers** go in `puzzles/` inside the lobby folder (Settings' folder, or the player's data folder when none is
 set), beside `pool/`: a friend group that shares one folder shares one histogram, exactly as a lobby does. A solved
 try that beats the player's saved best is written as `PuzzleSolution.FileNameOf(id, player)`, the player being the
-lobby identity (`you` when no name is set); the daily's are `daily-yyyy-mm-dd-<player>.solution.txt`, because the
+lobby identity, or with no name set an install name `player-` and eight hex digits made once and kept in the
+settings file, so friends sharing a folder unnamed do not overwrite one another; `FileNameOf` spells any name the
+lobby's way, so a name a file cannot hold is never one; the daily's are `daily-yyyy-mm-dd-<player>.solution.txt`, because the
 daily's id is always 99.
 
 **The daily** is made with `PuzzleMaker.Daily` on a worker thread while the list says *Making today's puzzle…*, and

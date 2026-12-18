@@ -76,7 +76,9 @@ coming round without committing anything.
 - **Solo:** against the very field the round will be played against, with the same match seeds, so with nothing
   changed afterwards the forecast *is* the round (a sim test and a PlayMode test hold it to that).
 - **Lobby:** `Run.Forecast(phase, others)` against the other seats' rounds **as stored for the previous wave**
-  (`Lobby.FieldAt(Run.Round)`), on the run's own match seeds rather than the lobby's. The panel says *Played against
+  (`Lobby.FieldAt(Run.Round)`), through `Lobby.Forecast`, on the lobby's own pairing seeds: the stage being built
+  and this round's record id, as the real round will use, with each other seat's id from last wave because this
+  wave's is not written yet. The panel says *Played against
   the other players' towers and waves from last wave. This wave's are not in yet, so the real result may differ.*
 
 **What is shown,** on a panel down the right edge under *Done*: per opponent, how many of their creeps get

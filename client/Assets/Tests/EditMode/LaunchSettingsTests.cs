@@ -23,6 +23,25 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void EachInstallWithNoNameFilesUnderItsOwnLastingNameAndANamedPlayerUnderTheLobbySpelling()
+        {
+            string one = Path.Combine(_folder, "one.txt");
+            string other = Path.Combine(_folder, "other.txt");
+
+            string first = LaunchSettings.Load(one).FilingName;
+
+            Assert.That(first, Does.StartWith(LaunchSettings.InstallStem));
+            Assert.That(LaunchSettings.Load(one).FilingName, Is.EqualTo(first), "Read back from the file, not made again.");
+            Assert.That(LaunchSettings.Load(other).FilingName, Is.Not.EqualTo(first));
+
+            LaunchSettings named = LaunchSettings.Load(one);
+            named.PlayerName = "Sam O'Neil: \\com1?";
+
+            Assert.That(named.FilingName, Is.EqualTo("sam-o-neil-com1"));
+            Assert.That(PuzzleShelf.PlayerOf(named), Is.EqualTo("sam-o-neil-com1"));
+        }
+
+        [Test]
         public void TheSettingsArgumentNamesTheFileAndItsAbsenceFallsBackToTheDataFolder()
         {
             string named = Path.Combine(_folder, "second.txt");

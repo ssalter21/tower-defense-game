@@ -51,6 +51,32 @@ namespace Sim
                 Me, stage, RecordedRun.Round(orders, stage, Run.Map, Run.Types, mapHandle, halvesMayBeEmpty: true));
         }
 
+        public RoundForecast Forecast(BuildPhase phase, int mapHandle = GhostRecord.NoMapHandle)
+        {
+            if (phase is null)
+            {
+                throw new ArgumentNullException(nameof(phase));
+            }
+
+            IReadOnlyList<LobbyMember> others = FieldAt(Run.Round).Others;
+            RoundOrders orders = Run.Compose(phase);
+            StorableRound round = RecordedRun.Round(orders, Stage, Run.Map, Run.Types, mapHandle, halvesMayBeEmpty: true);
+
+            if (!round.IsStorable)
+            {
+                var against = new RoundOrders[others.Count];
+
+                for (int index = 0; index < against.Length; index++)
+                {
+                    against[index] = others[index].Orders;
+                }
+
+                return Run.Forecast(phase, against);
+            }
+
+            return Run.LobbyForecast(new LobbyMember(Me, RecordId.Of(round.Bytes), orders, mapHandle), others, Stage);
+        }
+
         public LobbyBarrier Barrier(IReadOnlyList<LobbyFile> files) => Barrier(Stage, files);
 
         public LobbyBarrier Barrier(int stage, IReadOnlyList<LobbyFile> files)

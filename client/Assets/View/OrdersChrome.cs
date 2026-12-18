@@ -72,6 +72,12 @@ namespace View
 
         public IReadOnlyList<string> WalkingRows => _walking;
 
+        public IReadOnlyList<Button> KindChips => _kinds;
+
+        public Button WalkingToggle { get; private set; }
+
+        public bool WalkingOpen { get; private set; }
+
         public Label YourWave { get; private set; }
 
         public int ArrivalTick { get; private set; } = Arrival.OffTheRoad;
@@ -198,6 +204,12 @@ namespace View
             Follow();
         }
 
+        public void ToggleWalking()
+        {
+            WalkingOpen = !WalkingOpen;
+            Follow();
+        }
+
         public void ChooseTiming(UnitType creep)
         {
             ComposedRound round = Composing;
@@ -291,7 +303,8 @@ namespace View
                 row.ToString(CultureInfo.InvariantCulture),
                 round.PointingColumn.ToString(CultureInfo.InvariantCulture),
                 round.PointingRow.ToString(CultureInfo.InvariantCulture),
-                round.Timing?.Id.ToString(CultureInfo.InvariantCulture) ?? "-");
+                round.Timing?.Id.ToString(CultureInfo.InvariantCulture) ?? "-",
+                WalkingOpen ? "open" : "shut");
 
             if (key == _shownKey)
             {
@@ -423,12 +436,17 @@ namespace View
                     _walking.Add(words);
 
                     UnitType kind = creep;
+                    bool chosen = round.Timing != null && round.Timing.Id == creep.Id;
                     var button = new Button(() => ChooseTiming(kind)) { name = "Kind", text = words };
-                    Chip(button, round.Timing != null && round.Timing.Id == creep.Id);
+                    Chip(button, chosen);
+                    button.style.display = WalkingOpen || chosen ? DisplayStyle.Flex : DisplayStyle.None;
                     _kindRow.Add(button);
                     _kinds.Add(button);
                 }
             }
+
+            WalkingToggle.text = WalkingOpen ? OrderWords.OnlyChosen : OrderWords.AllCreeps(round.Roster.Count);
+            WalkingToggle.style.display = road && round.Roster.Count > 1 ? DisplayStyle.Flex : DisplayStyle.None;
 
             YourWave.text = round.IsPointing ? WaveLine(round, round.PointingColumn, round.PointingRow) : string.Empty;
             YourWave.style.display = YourWave.text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
@@ -461,14 +479,12 @@ namespace View
             button.style.color = chosen ? ChromeTheme.Palette.Mine : ChromeTheme.Palette.TextMuted;
             button.style.unityFontStyleAndWeight = chosen ? FontStyle.Bold : FontStyle.Normal;
             button.style.unityTextAlign = TextAnchor.MiddleLeft;
-            button.style.width = KindWidth;
+            button.style.minWidth = KindWidth;
             button.style.height = ChromeTheme.Type.Caption + ChromeTheme.Space.XS;
             button.style.paddingLeft = ChromeTheme.Space.XS;
-            button.style.paddingRight = 0f;
+            button.style.paddingRight = ChromeTheme.Space.XS;
             button.style.paddingTop = 0f;
             button.style.paddingBottom = 0f;
-            button.style.overflow = Overflow.Hidden;
-            button.style.textOverflow = TextOverflow.Ellipsis;
             button.style.whiteSpace = WhiteSpace.NoWrap;
             ChromeTheme.Rounded(button, ChromeTheme.Radius.S);
             ChromeTheme.Interactive(
@@ -630,6 +646,13 @@ namespace View
             _kindRow.style.flexDirection = FlexDirection.Row;
             _kindRow.style.flexWrap = Wrap.Wrap;
             Walking.Add(_kindRow);
+
+            WalkingToggle = new Button(ToggleWalking) { name = "WalkingToggle" };
+            Chip(WalkingToggle, false);
+            WalkingToggle.style.color = ChromeTheme.Palette.Text;
+            WalkingToggle.style.unityFontStyleAndWeight = FontStyle.Bold;
+            WalkingToggle.style.alignSelf = Align.FlexStart;
+            Walking.Add(WalkingToggle);
 
             YourWave = ChromeTheme.Label(string.Empty, TextRole.Small, "YourWave");
             YourWave.style.whiteSpace = WhiteSpace.Normal;

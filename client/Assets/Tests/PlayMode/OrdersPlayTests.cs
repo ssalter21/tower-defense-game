@@ -92,6 +92,38 @@ namespace Tests.PlayMode
         }
 
         [Test]
+        public void TheWalkingTimesShowTheChosenCreepUntilTheFullTableIsAskedFor()
+        {
+            (MatchRoot root, RunLoop loop) = Building(TheMatchOnScreen.Seed);
+            ComposedRound round = root.Composing;
+            (int column, int row) = RoadHex(round, 8);
+
+            loop.Orders.Choose(Strike);
+            root.Pointer.PlaceOrder(column, row);
+            round.Point(column, row);
+            loop.Orders.Follow();
+
+            var shown = loop.Orders.KindChips.Where(chip => chip.style.display.value == DisplayStyle.Flex).ToList();
+
+            Assert.That(loop.Orders.WalkingOpen, Is.False);
+            Assert.That(shown, Has.Count.EqualTo(1));
+            Assert.That(shown[0].text, Does.EndWith(RosterNames.Of(round.Timing)));
+            Assert.That(loop.Orders.WalkingToggle.text, Is.EqualTo(OrderWords.AllCreeps(round.Roster.Count)));
+            Assert.That(loop.Orders.WalkingToggle.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+
+            loop.Orders.ToggleWalking();
+
+            Assert.That(loop.Orders.KindChips.Count(chip => chip.style.display.value == DisplayStyle.Flex), Is.EqualTo(round.Roster.Count));
+            Assert.That(loop.Orders.WalkingToggle.text, Is.EqualTo(OrderWords.OnlyChosen));
+            Assert.That(loop.Orders.KindChips.Select(chip => chip.style.overflow.value), Is.All.Not.EqualTo(Overflow.Hidden));
+            Assert.That(loop.Orders.KindChips.Select(chip => chip.style.textOverflow.value), Is.All.Not.EqualTo(TextOverflow.Ellipsis));
+
+            loop.Orders.ToggleWalking();
+
+            Assert.That(loop.Orders.KindChips.Count(chip => chip.style.display.value == DisplayStyle.Flex), Is.EqualTo(1));
+        }
+
+        [Test]
         public void TheTimingHelpIsArrivalsOwnArithmetic()
         {
             (MatchRoot root, RunLoop loop) = Building(TheMatchOnScreen.Seed);
@@ -202,6 +234,7 @@ namespace Tests.PlayMode
 
             Assert.That(marks.CountingDown(0), Is.True);
             Assert.That(marks.Firing(0), Is.False);
+            Assert.That(marks.DrawnOverTerrain(0), Is.True, "The countdown is drawn over hills rather than behind them.");
 
             SeekAndDraw(root, FiresAt + 1);
 

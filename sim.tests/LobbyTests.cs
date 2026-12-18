@@ -617,3 +617,39 @@ public class LobbyTests
         sheet.Round.Concat(sheet.Run)
             .SelectMany(metric => metric.Bars.Select(bar => metric.Name + " " + bar.Player + " " + bar.Value));
 }
+
+public sealed class LobbyForecastTests
+{
+    [Fact]
+    public void A_lobby_forecast_plays_last_wave_s_rounds_on_the_lobby_s_seeds_and_never_on_the_run_s_own()
+    {
+        (Lobby one, RoundForecast first, RoundForecast oldOne) = ForecastAtStageTwo(1);
+        (Lobby other, RoundForecast second, RoundForecast oldOther) = ForecastAtStageTwo(99);
+
+        Assert.Equal(2, first.Round);
+        Assert.Single(first.Pairings);
+        Assert.Equal(Figures(first), Figures(second));
+        Assert.NotEqual(Figures(oldOne), Figures(oldOther));
+        Assert.NotEqual(one.Run.Seed, other.Run.Seed);
+    }
+
+    private static (Lobby Lobby, RoundForecast Forecast, RoundForecast RunSeeded) ForecastAtStageTwo(ulong seed)
+    {
+        var folder = new TheLobby();
+        Lobby ann = TheLobby.Player("ann", seed);
+        Lobby bob = TheLobby.Player("bob", 2);
+
+        folder.PlayStage(ann, bob);
+
+        BuildPhase phase = TheLobby.Decision(ann);
+        RoundOrders[] against = ann.FieldAt(1).Others.Select(member => member.Orders).ToArray();
+
+        return (ann, ann.Forecast(phase), ann.Run.Forecast(phase, against));
+    }
+
+    private static string Figures(RoundForecast forecast) =>
+        string.Join(
+            ";",
+            forecast.Pairings.Select(pairing => pairing.TheirLeaked + "," + pairing.LeakCostTaken + "," + pairing.YourLeaked + "," + pairing.LeakCostDealt))
+        + "|" + forecast.Outcome.LeakCostDealt + "," + forecast.Outcome.LeakCostTaken + "," + forecast.Outcome.BountyEarned;
+}

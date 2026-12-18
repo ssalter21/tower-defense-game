@@ -15,6 +15,8 @@ namespace Tests.PlayMode
 
         private const int Break = 2;
 
+        private const int WoundingPart = 6;
+
         private const string Player = "you";
 
         [Test]
@@ -155,14 +157,19 @@ namespace Tests.PlayMode
             PuzzleEntry entry = Entry(Hold);
             (MatchRoot root, RunLoop loop) = Open(entry);
 
-            Try(root, loop, null);
+            Try(root, loop, BuildPhase.Of().With(entry.ParAnswer.Actions.Take(WoundingPart).ToList()));
 
             Assert.That(loop.Verdict.Solved, Is.False);
             Assert.That(loop.Sheet.Title.text, Is.EqualTo(PuzzleWords.NotSolved));
 
             var leaks = PuzzleResult.LeaksOf(loop.Run);
+            Sim.Match match = loop.Run.MatchAt(0, RunLoop.WatchedOpponent, attacking: false);
+            match.Resolve();
+            int full = match.LeakedBodies.Sum(body => loop.Run.Costs.PriceOf(Purchase.Unit(match.Wave.Orders[body.OrderIndex].Type.Id)));
 
             Assert.That(leaks, Is.Not.Empty);
+            Assert.That(match.LeakedBodies.Any(body => body.Health < body.MaxHealth), Is.True, "A creep got through wounded.");
+            Assert.That(leaks.Sum(leak => leak.Health), Is.LessThan(full), "A wounded creep costs the health it kept, not its price.");
             Assert.That(leaks.Sum(leak => leak.Health), Is.EqualTo(loop.Verdict.Report.Outcome.LeakCostTaken));
             Assert.That(loop.Sheet.PuzzleResult.Leaks, Has.Count.EqualTo(leaks.Count));
             Assert.That(loop.Sheet.PuzzleResult.ParButton.style.display.value, Is.EqualTo(DisplayStyle.None));
@@ -213,6 +220,53 @@ namespace Tests.PlayMode
             Assert.That(result.LitBin, Is.InRange(0, result.Bins.Count - 1));
             Assert.That(result.Bins[result.LitBin].style.backgroundColor.value, Is.EqualTo(ChromeTheme.Palette.Mine));
             Assert.That(result.Bins.Where((bin, index) => index != result.LitBin).Select(bin => bin.style.backgroundColor.value), Is.All.EqualTo(ChromeTheme.Palette.Bar));
+        }
+
+        [Test]
+        public void ABestThatCannotBeSavedSaysWhyAndStillOffersThePar()
+        {
+            string blocked = Folder();
+            Directory.CreateDirectory(Path.GetDirectoryName(blocked));
+            File.WriteAllText(blocked, "a file where the folder would be");
+            PuzzleEntry entry = Entry(Break, blocked);
+            (MatchRoot root, RunLoop loop) = Open(entry);
+
+            Try(root, loop, entry.ParAnswer);
+
+            Assert.That(loop.Verdict.Solved, Is.True);
+            Assert.That(loop.SavedBest, Is.False);
+            Assert.That(loop.SaveProblem, Is.Not.Null.And.Not.Empty);
+            Assert.That(loop.Sheet.PuzzleResult.Saved.text, Is.EqualTo(loop.SaveProblem));
+            Assert.That(loop.Sheet.PuzzleResult.ParButton.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+            Assert.That(entry.Best, Is.Null);
+        }
+
+        [Test]
+        public void TheFolderIsJudgedOnceAndOnlyAChangedAnswerIsJudgedAgain()
+        {
+            string folder = Folder();
+            PuzzleEntry entry = Entry(Break, folder);
+            BuildPhase par = entry.ParAnswer;
+            string ben = Path.Combine(folder, PuzzleSolution.FileNameOf(Break, "ben"));
+
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(ben, PuzzleSolution.Of(entry.Puzzle, "ben", par).ToText());
+            File.WriteAllText(Path.Combine(folder, PuzzleSolution.FileNameOf(Break, "cy")), PuzzleSolution.Of(entry.Puzzle, "cy", par).ToText());
+
+            int before = PuzzleEntry.MarksJudged;
+
+            Assert.That(entry.Scores().Solved, Is.EqualTo(2));
+            Assert.That(PuzzleEntry.MarksJudged - before, Is.EqualTo(2));
+            Assert.That(entry.Scores().Solved, Is.EqualTo(2));
+            Assert.That(PuzzleEntry.MarksJudged - before, Is.EqualTo(2), "Unchanged answers are not judged again.");
+
+            File.WriteAllText(ben, "not an answer");
+
+            PuzzleScores changed = entry.Scores();
+
+            Assert.That(PuzzleEntry.MarksJudged - before, Is.EqualTo(3));
+            Assert.That(changed.Solved, Is.EqualTo(1));
+            Assert.That(changed.Skipped, Is.EqualTo(1));
         }
 
         [Test]

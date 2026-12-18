@@ -10,6 +10,7 @@ Shader "View/Glow"
         _Gravity ("Gravity", Float) = 0
         _Shrink ("Shrink", Float) = 1
         _Rim ("Rim", Range(0, 1)) = 0.5
+        [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest ("Depth test", Float) = 4
     }
 
     SubShader
@@ -29,6 +30,7 @@ Shader "View/Glow"
 
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
+            ZTest [_ZTest]
             Cull Off
 
             HLSLPROGRAM

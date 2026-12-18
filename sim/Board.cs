@@ -334,6 +334,19 @@ namespace Sim
             return new Board(shrunk, _issued);
         }
 
+        internal Board Unpaid()
+        {
+            var given = new Placement[_placements.Length];
+
+            for (int index = 0; index < _placements.Length; index++)
+            {
+                Placement placement = _placements[index];
+                given[index] = new Placement(placement.Id, placement.Type, placement.Column, placement.Row, 0, 0);
+            }
+
+            return new Board(given, _issued);
+        }
+
         public static bool AreAdjacent(int column, int row, int otherColumn, int otherRow)
         {
             long q = column - (long)((row - (row & 1)) / 2);

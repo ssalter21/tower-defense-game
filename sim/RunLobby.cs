@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace Sim
@@ -81,6 +82,37 @@ namespace Sim
             }
 
             return (LobbyPairing.Averaged(dealt, taken, earned, members.Length), new FieldDraw(members, drawn));
+        }
+
+        internal RoundForecast LobbyForecast(LobbyMember mine, IReadOnlyList<LobbyMember> others, int stage)
+        {
+            if (others.Count == 0)
+            {
+                throw new SimulationException(
+                    "A lobby forecast was asked for against nobody. A lobby round is resolved against "
+                    + "everyone else present, so a forecast with no one else has no match to play.");
+            }
+
+            var pairings = new PairingForecast[others.Count];
+            long dealt = 0;
+            long taken = 0;
+            long earned = 0;
+
+            for (int index = 0; index < others.Count; index++)
+            {
+                LobbyMember them = others[index];
+                Match defending = LobbyPairing.Match(Map, Rules, stage, them, mine);
+                Match attacking = LobbyPairing.Match(Map, Rules, stage, mine, them);
+                (int cost, int bounty) = Scored(defending, them.Orders.Wave, Costs);
+                (int dealtHere, _) = Scored(attacking, mine.Orders.Wave, Costs);
+
+                pairings[index] = new PairingForecast(defending.LeakedBodies.Count, cost, attacking.LeakedBodies.Count, dealtHere);
+                dealt += dealtHere;
+                taken += cost;
+                earned += bounty;
+            }
+
+            return new RoundForecast(stage, pairings, LobbyPairing.Averaged(dealt, taken, earned, others.Count));
         }
 
         private Match LobbyMatchAt(LobbyField lobby, int round, int opponent, bool attacking)

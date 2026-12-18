@@ -89,7 +89,7 @@ namespace Sim
 
             if (puzzle.Kind == PuzzleKind.Hold)
             {
-                StartingBoard = setup.Board;
+                StartingBoard = setup.Board.Unpaid();
                 Opponent = RoundOrders.Of(TowerLayout.Nothing, setup.Wave);
             }
             else
@@ -280,7 +280,7 @@ namespace Sim
         }
 
         public static string FileNameOf(int puzzleId, string player) =>
-            puzzleId.ToString("00", CultureInfo.InvariantCulture) + "-" + player + ".solution.txt";
+            puzzleId.ToString("00", CultureInfo.InvariantCulture) + "-" + LobbyNaming.RequireIdentity(player) + ".solution.txt";
 
         public static PuzzleSolution Parse(string source, string text)
         {
@@ -370,36 +370,46 @@ namespace Sim
                 throw new ArgumentNullException(nameof(records));
             }
 
+            var marks = new PuzzleMark[records.Count];
+
+            for (int index = 0; index < records.Count; index++)
+            {
+                marks[index] = PuzzleMark.Of(round, "solution " + index.ToString(CultureInfo.InvariantCulture), records[index]);
+            }
+
+            return Of(round.Puzzle, marks);
+        }
+
+        public static PuzzleScores Of(Puzzle puzzle, IReadOnlyList<PuzzleMark> marks)
+        {
+            if (puzzle is null)
+            {
+                throw new ArgumentNullException(nameof(puzzle));
+            }
+
+            if (marks is null)
+            {
+                throw new ArgumentNullException(nameof(marks));
+            }
+
             var scores = new List<int>();
             int unsolved = 0;
             int skipped = 0;
 
-            for (int index = 0; index < records.Count; index++)
+            for (int index = 0; index < marks.Count; index++)
             {
-                PuzzleVerdict verdict;
-
-                try
-                {
-                    verdict = round.Judge(PuzzleSolution.Parse("solution " + index.ToString(CultureInfo.InvariantCulture), records[index]));
-                }
-                catch (ContentException)
+                if (marks[index].Skipped)
                 {
                     skipped++;
-                    continue;
                 }
-                catch (SimulationException)
-                {
-                    skipped++;
-                    continue;
-                }
-
-                if (!verdict.Solved)
+                else if (!marks[index].Solved)
                 {
                     unsolved++;
-                    continue;
                 }
-
-                Insert(scores, verdict.Score, round.Puzzle);
+                else
+                {
+                    Insert(scores, marks[index].Score, puzzle);
+                }
             }
 
             return new PuzzleScores(scores.ToArray(), unsolved, skipped);
@@ -437,6 +447,45 @@ namespace Sim
             }
 
             scores.Insert(at, score);
+        }
+    }
+
+    public readonly struct PuzzleMark
+    {
+        private PuzzleMark(bool skipped, bool solved, int score)
+        {
+            Skipped = skipped;
+            Solved = solved;
+            Score = score;
+        }
+
+        public bool Skipped { get; }
+
+        public bool Solved { get; }
+
+        public int Score { get; }
+
+        public static PuzzleMark Of(PuzzleRound round, string source, string record)
+        {
+            if (round is null)
+            {
+                throw new ArgumentNullException(nameof(round));
+            }
+
+            try
+            {
+                PuzzleVerdict verdict = round.Judge(PuzzleSolution.Parse(source, record ?? string.Empty));
+
+                return new PuzzleMark(false, verdict.Solved, verdict.Solved ? verdict.Score : 0);
+            }
+            catch (ContentException)
+            {
+                return new PuzzleMark(true, false, 0);
+            }
+            catch (SimulationException)
+            {
+                return new PuzzleMark(true, false, 0);
+            }
         }
     }
 }

@@ -18,11 +18,19 @@ namespace View
 
         public const float Lift = 0.08f;
 
-        public const float RimBand = 0.05f;
+        public const float RimBand = 0.1f;
 
-        public const float ClosingBand = 0.11f;
+        public const float ClosingBand = 0.16f;
+
+        public const float CountdownLift = 0.12f;
 
         public const float CountdownAlpha = 0.95f;
+
+        private static readonly int OverlayColour = Shader.PropertyToID("_Color");
+
+        private static readonly int OverlayRim = Shader.PropertyToID("_Rim");
+
+        private static readonly int OverlayDepthTest = Shader.PropertyToID("_ZTest");
 
         private readonly HexMap _map;
 
@@ -80,8 +88,8 @@ namespace View
 
                 var parts = new List<Part>
                 {
-                    Make("Rim", rim, tint, Role.Rim),
-                    Make("Closing", closing, tint, Role.Closing),
+                    Make("Rim", rim, tint, Role.Rim, overTerrain: true),
+                    Make("Closing", closing, tint, Role.Closing, overTerrain: true),
                 };
 
                 if (order.Type.Strikes)
@@ -193,11 +201,11 @@ namespace View
                     switch (part.Role)
                     {
                         case Role.Rim:
-                            Show(part, counting, _at[index], diameter, 1f, CountdownAlpha * (0.6f + (0.4f * Beat(before))));
+                            Show(part, counting, _at[index] + (Vector3.up * CountdownLift), diameter, 1f, CountdownAlpha * (0.6f + (0.4f * Beat(before))));
                             break;
 
                         case Role.Closing:
-                            Show(part, counting, _at[index], diameter * Mathf.Lerp(0.12f, 1f, before / CountdownTicks), 1f, CountdownAlpha);
+                            Show(part, counting, _at[index] + (Vector3.up * CountdownLift), diameter * Mathf.Lerp(0.12f, 1f, before / CountdownTicks), 1f, CountdownAlpha);
                             break;
 
                         default:
@@ -286,13 +294,47 @@ namespace View
             return mesh;
         }
 
-        private Part Make(string name, Mesh mesh, Color tint, Role role)
+        public bool DrawnOverTerrain(int index) => Overlaid(index, Role.Rim) && Overlaid(index, Role.Closing);
+
+        public static Material OverTerrain(string name, Color tint)
+        {
+            Material material = GlowPaint.Fallback();
+
+            if (material == null)
+            {
+                return ViewMaterials.Translucent(name, tint);
+            }
+
+            material.name = name;
+            material.SetColor(OverlayColour, tint);
+            material.SetFloat(OverlayRim, 0f);
+            material.SetFloat(OverlayDepthTest, (float)CompareFunction.Always);
+            material.renderQueue = (int)RenderQueue.Overlay;
+
+            return material;
+        }
+
+        private bool Overlaid(int index, Role role)
+        {
+            foreach (Part part in _parts[index])
+            {
+                if (part.Role == role)
+                {
+                    return part.Material.HasProperty(OverlayDepthTest)
+                        && Mathf.Approximately(part.Material.GetFloat(OverlayDepthTest), (float)CompareFunction.Always);
+                }
+            }
+
+            return false;
+        }
+
+        private Part Make(string name, Mesh mesh, Color tint, Role role, bool overTerrain = false)
         {
             var body = new GameObject("Order" + name);
             body.transform.SetParent(_root.transform, worldPositionStays: false);
             body.AddComponent<MeshFilter>().sharedMesh = mesh;
 
-            Material material = ViewMaterials.Translucent("Order" + name, tint);
+            Material material = overTerrain ? OverTerrain("Order" + name, tint) : ViewMaterials.Translucent("Order" + name, tint);
             _materials.Add(material);
 
             var renderer = body.AddComponent<MeshRenderer>();

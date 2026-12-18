@@ -55,6 +55,28 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void ARangeAPickChangedIsMarkedInThePickColourOnTheBoard()
+        {
+            UnitTypeTable types = StreamingContent.ReadRunTypes();
+            UnitTypeTable picked = PickedRows.Under(types, new[] { 2 });
+            UnitType magic = types.Types.First(type => type.Role == UnitRole.Placed && type.AttackType == AttackType.Magic && type.RangeMilliHex > 0);
+            UnitType pierce = types.Types.First(type => type.Role == UnitRole.Placed && type.AttackType == AttackType.Pierce && type.RangeMilliHex > 0);
+            HexMap map = StreamingContent.ReadMap();
+            Ruleset rules = StreamingContent.ReadRuleset();
+            var marks = new ReachMarks(map);
+
+            marks.Find(picked.ById(magic.Id), rules, map.Width / 2, map.Height / 2);
+
+            Assert.That(marks.Picked, Is.True);
+            Assert.That(marks.EdgeTint, Is.EqualTo(ChromeTheme.Palette.Pick));
+
+            marks.Find(picked.ById(pierce.Id), rules, map.Width / 2, map.Height / 2);
+
+            Assert.That(marks.Picked, Is.False);
+            Assert.That(marks.EdgeTint, Is.EqualTo(marks.Tint));
+        }
+
+        [Test]
         public void AFigureAPickChangedSaysWhatItWasAndAnUnchangedOneSaysNothing()
         {
             UnitTypeTable types = StreamingContent.ReadRunTypes();

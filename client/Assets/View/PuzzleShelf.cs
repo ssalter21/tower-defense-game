@@ -168,24 +168,51 @@ namespace View
 
         public PuzzleScores Scores()
         {
-            var texts = new List<string>();
+            var marks = new List<PuzzleMark>();
 
             if (Directory.Exists(Folder))
             {
                 foreach (string path in Directory.GetFiles(Folder, Prefix + "*" + PuzzleShelf.SolutionTail).OrderBy(path => path, StringComparer.Ordinal))
                 {
-                    try
-                    {
-                        texts.Add(File.ReadAllText(path));
-                    }
-                    catch (Exception fault) when (fault is IOException || fault is UnauthorizedAccessException)
-                    {
-                        texts.Add(string.Empty);
-                    }
+                    marks.Add(MarkOf(path));
                 }
             }
 
-            return PuzzleScores.Of(Round, texts);
+            return PuzzleScores.Of(Puzzle, marks);
+        }
+
+        public static int MarksJudged { get; private set; }
+
+        private static readonly Dictionary<(string Path, DateTime Written, long Length, ulong Puzzle), PuzzleMark> Marked =
+            new Dictionary<(string Path, DateTime Written, long Length, ulong Puzzle), PuzzleMark>();
+
+        private PuzzleMark MarkOf(string path)
+        {
+            (string, DateTime, long, ulong) key;
+            string text;
+
+            try
+            {
+                var file = new FileInfo(path);
+                key = (path, file.LastWriteTimeUtc, file.Length, Puzzle.Identity);
+
+                if (Marked.TryGetValue(key, out PuzzleMark known))
+                {
+                    return known;
+                }
+
+                text = File.ReadAllText(path);
+            }
+            catch (Exception fault) when (fault is IOException || fault is UnauthorizedAccessException)
+            {
+                return PuzzleMark.Of(Round, path, string.Empty);
+            }
+
+            MarksJudged++;
+            PuzzleMark mark = PuzzleMark.Of(Round, path, text);
+            Marked[key] = mark;
+
+            return mark;
         }
     }
 
@@ -212,7 +239,7 @@ namespace View
                 ? puzzle.Label + "-"
                 : puzzle.Id.ToString("00", CultureInfo.InvariantCulture) + "-";
 
-        public static string PlayerOf(LaunchSettings launch) => launch?.Identity ?? "you";
+        public static string PlayerOf(LaunchSettings launch) => launch?.FilingName ?? "you";
 
         public static PuzzleContent Content() =>
             PuzzleContent.FromTexts(

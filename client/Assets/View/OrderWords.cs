@@ -33,6 +33,10 @@ namespace View
 
         public const string Arrives = " arrives ";
 
+        public const string OnlyChosen = "Only the chosen creep";
+
+        public static string AllCreeps(int count) => "All " + Number(count) + " creeps";
+
         public const string AtArrival = "On arrival";
 
         public const string YourWave = "Your wave here: ";
@@ -141,7 +145,7 @@ namespace View
         public static string Words() =>
             string.Join(", ", Title, Hint, Aiming, Moving, Cancel, Remove, Move, FiresAt, Full, WalkingTitle,
                 WalkingLine, OffRoad, AtArrival, YourWave, Hold, NoHold, SectionLabel, OrderHeading, FiredHeading,
-                CaughtHeading, DamageHeading, KillsHeading, NothingGiven);
+                CaughtHeading, DamageHeading, KillsHeading, NothingGiven, OnlyChosen, AllCreeps(2));
 
         private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
     }

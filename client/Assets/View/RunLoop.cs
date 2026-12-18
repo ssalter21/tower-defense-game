@@ -210,15 +210,12 @@ namespace View
 
             if (InLobby)
             {
-                var against = new List<RoundOrders>();
-
                 foreach (LobbyMember other in Lobby.Lobby.FieldAt(Run.Round).Others)
                 {
-                    against.Add(other.Orders);
                     names.Add(other.Player);
                 }
 
-                forecast = Run.Forecast(composing.Phase, against.ToArray());
+                forecast = Lobby.Lobby.Forecast(composing.Phase);
             }
             else
             {

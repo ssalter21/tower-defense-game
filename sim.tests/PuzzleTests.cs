@@ -6,6 +6,8 @@ public static class ThePuzzles
 
     public const int FirstBreak = 2;
 
+    public const int WoundingPart = 6;
+
     public static string Directory => Path.Combine(RepoLayout.ContentDirectory, "puzzles");
 
     public static PuzzleContent Content() => Content(TheOrders.RunTypes());
@@ -148,6 +150,37 @@ public sealed class PuzzlePlayTests
     }
 
     [Fact]
+    public void Selling_a_tower_a_hold_puzzle_starts_with_refunds_nothing_so_gold_spent_never_goes_below_zero()
+    {
+        string text = ThePuzzles.TextOf(ThePuzzles.FirstHold).Replace("build    1   1 12", "build    1   1 12\nplace    1  35  13 7", StringComparison.Ordinal);
+        PuzzleRound round = Puzzle.Parse("puzzle", text).Open(ThePuzzles.Content());
+
+        PuzzleVerdict sold = round.Judge(BuildPhase.Of().With(BuildAction.Of(ActionKind.Sell, 35, 13, 7)));
+
+        Assert.Single(round.StartingBoard.Placements);
+        Assert.Equal(0, sold.Score);
+        Assert.Equal(round.Puzzle.Purse, sold.Report.Build.Purse.Gold);
+    }
+
+    [Fact]
+    public void A_hold_that_lets_wounded_creeps_through_is_charged_by_the_health_they_kept()
+    {
+        PuzzleRound round = ThePuzzles.Committed(ThePuzzles.FirstHold).Open(ThePuzzles.Content());
+        BuildPhase answer = BuildPhase.Of().With(ThePuzzles.ParOf(ThePuzzles.FirstHold).Answer.Actions.Take(ThePuzzles.WoundingPart).ToList());
+
+        PuzzleVerdict verdict = round.Judge(answer);
+        Match match = verdict.Run.MatchAt(0, 0, attacking: false);
+        match.Resolve();
+        IReadOnlyList<LeakedBody> leaked = match.LeakedBodies;
+        int[] prices = leaked.Select(body => round.Content.Costs.PriceOf(Purchase.Unit(match.Wave.Orders[body.OrderIndex].Type.Id))).ToArray();
+
+        Assert.False(verdict.Solved);
+        Assert.Contains(leaked, body => body.Health < body.MaxHealth);
+        Assert.Equal(verdict.Report.Outcome.LeakCostTaken, leaked.Select((body, index) => body.CostAt(prices[index])).Sum());
+        Assert.True(verdict.Report.Outcome.LeakCostTaken < prices.Sum());
+    }
+
+    [Fact]
     public void A_hold_answer_that_sends_a_wave_and_a_break_answer_that_builds_are_refused()
     {
         PuzzleRound hold = ThePuzzles.Committed(ThePuzzles.FirstHold).Open(ThePuzzles.Content());
@@ -214,6 +247,14 @@ public sealed class PuzzlePlayTests
         PuzzleRound round = ThePuzzles.Committed(ThePuzzles.FirstHold).Open(ThePuzzles.Content());
 
         Assert.Throws<SimulationException>(() => round.Judge(ThePuzzles.ParOf(ThePuzzles.FirstBreak)));
+    }
+
+    [Fact]
+    public void A_solution_file_is_named_by_the_lobby_spelling_of_its_player_and_a_name_with_nothing_to_spell_is_refused()
+    {
+        Assert.Equal("01-sam-o-neil-com1.solution.txt", PuzzleSolution.FileNameOf(1, "Sam O'Neil: \\com1?"));
+        Assert.Equal("02-player-1a2b.solution.txt", PuzzleSolution.FileNameOf(2, "player-1a2b"));
+        Assert.Throws<SimulationException>(() => PuzzleSolution.FileNameOf(1, "?*/"));
     }
 
     [Fact]
@@ -319,6 +360,26 @@ public sealed class PuzzleMakerTests
         PuzzleRefusedException refused = Assert.Throws<PuzzleRefusedException>(() => PuzzleMaker.Make(content, 1, PuzzleKind.Hold, 1, 1));
 
         Assert.Contains("trivially held", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_generator_refuses_a_defense_nothing_gets_through()
+    {
+        PuzzleContent content = ThePuzzles.ContentOf((fields, role) => role == "moving" ? TheRun.WithField(TheRun.WithField(fields, 4, 1), 5, 1) : fields);
+
+        PuzzleRefusedException refused = Assert.Throws<PuzzleRefusedException>(() => PuzzleMaker.Make(content, 101, PuzzleKind.Break, 1, ThePuzzles.FirstBreak));
+
+        Assert.Contains("got anything through", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_generator_refuses_a_defense_any_creep_sent_alone_breaks()
+    {
+        PuzzleContent content = ThePuzzles.ContentOf((fields, role) => role == "moving" ? TheRun.WithField(fields, 4, 100000000) : fields);
+
+        PuzzleRefusedException refused = Assert.Throws<PuzzleRefusedException>(() => PuzzleMaker.Make(content, 101, PuzzleKind.Break, 1, ThePuzzles.FirstBreak));
+
+        Assert.Contains("trivially broken", refused.Message, StringComparison.Ordinal);
     }
 
     [Theory]

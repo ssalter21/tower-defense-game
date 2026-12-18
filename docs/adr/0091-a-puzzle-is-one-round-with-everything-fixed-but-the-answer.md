@@ -45,7 +45,8 @@ place ... / upgrade ... / merge ... / delay ... / order ...   command script's o
 ```
 
 **The setup is a build phase, in the command script's grammar unchanged**, played on an empty board with all the
-gold and tokens it needs. For a hold puzzle its board is the player's starting board and its wave is the wave
+gold and tokens it needs. For a hold puzzle its board is the player's starting board, its towers carrying no price so a sell refunds
+nothing and gold spent never falls below zero, and its wave is the wave
 to hold; for a break puzzle its layout, orders included, is the defense. So a fixed wave is composed by exactly
 the rule a player's wave is (one column, one cadence, slot delays), and a fixed defense is built by exactly the
 actions a player's is, rather than by a second grammar for each.

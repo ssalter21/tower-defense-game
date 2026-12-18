@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Sim;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -50,6 +51,10 @@ namespace View
 
         public Color Tint { get; set; } = ChromeTheme.Palette.Mine;
 
+        public bool Picked { get; private set; }
+
+        public Color EdgeTint => Picked ? ChromeTheme.Palette.Pick : Tint;
+
         public IReadOnlyList<Hex> Covered => _reach;
 
         public IReadOnlyList<Hex> Hidden => _hidden;
@@ -67,6 +72,7 @@ namespace View
             _hiddenCorners.Clear();
             _coveredPips.Clear();
             _hiddenPips.Clear();
+            Picked = false;
         }
 
         public void Find(UnitType type, Ruleset rules, int towerColumn, int towerRow)
@@ -78,6 +84,7 @@ namespace View
                 return;
             }
 
+            Picked = PickedRows.Was(type, row => row.RangeMilliHex.ToString(CultureInfo.InvariantCulture)).Length > 0;
             Hex from = Hex.FromOddRowOffset(towerColumn, towerRow);
             int range = SightedReach.RangeOf(_map, rules, type, towerColumn, towerRow);
 
@@ -185,7 +192,7 @@ namespace View
 
             for (int pass = 0; pass < 2; pass++)
             {
-                Color line = pass == 0 ? ChromeTheme.Palette.InkSolid : Tint;
+                Color line = pass == 0 ? ChromeTheme.Palette.InkSolid : EdgeTint;
                 painter.strokeColor = ChromeTheme.Fade(line, strength);
                 painter.lineWidth = pass == 0 ? 5f : 2.5f;
                 painter.lineCap = LineCap.Round;
