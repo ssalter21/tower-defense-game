@@ -149,6 +149,13 @@ public class OrderRunTests
 
             Assert.True(result.FinalTick > BuildPhase.LongestDelay, type.Label);
         }
+
+        Run run = TheOrders.Fresh();
+        RoundReport report = run.Advance(
+            BuildPhase.Of(WaveSlot.Of(Minion, 5), WaveSlot.Of(Scout, 4, BuildPhase.LongestDelay)));
+
+        Assert.Equal(BuildPhase.LongestDelay + (5 * Match.SpawnIntervalTicks), report.Build.Wave.Orders[1].TickOffset);
+        Assert.True(run.MatchAt(0, 0, attacking: true).Resolve().FinalTick > BuildPhase.LongestDelay + (8 * Match.SpawnIntervalTicks));
     }
 
     [Fact]

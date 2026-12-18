@@ -287,6 +287,21 @@ public class OrderTests
         Assert.Empty(Arrival.OnHex(Map, wave, 4, 1));
     }
 
+    [Fact]
+    public void The_arrival_query_answers_per_slot_of_a_phase_even_where_a_delay_reorders_the_wave()
+    {
+        UnitTypeTable types = Types();
+        BuildPhase phase = BuildPhase.Of(WaveSlot.Of(Walker, 2, 500), WaveSlot.Empty, WaveSlot.Of(Immune, 1));
+        IReadOnlyList<SlotArrival> arrivals = Arrival.OfSlots(Map, phase, types, 4, 0);
+        int alone = ReachingHex(4);
+
+        Assert.Equal(new[] { 0, 2 }, arrivals.Select(arrival => arrival.Index));
+        Assert.Equal(alone + 500, arrivals[0].First);
+        Assert.Equal(alone + 500 + Match.SpawnIntervalTicks, arrivals[0].Last);
+        Assert.Equal(alone + (2 * Match.SpawnIntervalTicks), arrivals[1].First);
+        Assert.Equal(Immune, arrivals[1].Type.Id);
+    }
+
     private sealed class OrderLog : IMatchEvents
     {
         public List<(int Id, int Column, int Row, int Tick, int Radius)> Fired { get; } = new();

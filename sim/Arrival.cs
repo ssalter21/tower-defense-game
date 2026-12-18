@@ -5,16 +5,16 @@ namespace Sim
 {
     public readonly struct SlotArrival
     {
-        internal SlotArrival(int orderIndex, UnitType type, int count, int first, int last)
+        internal SlotArrival(int index, UnitType type, int count, int first, int last)
         {
-            OrderIndex = orderIndex;
+            Index = index;
             Type = type;
             Count = count;
             First = first;
             Last = last;
         }
 
-        public int OrderIndex { get; }
+        public int Index { get; }
 
         public UnitType Type { get; }
 
@@ -94,6 +94,55 @@ namespace Sim
                     sent.Count,
                     first,
                     first + (Match.SpawnIntervalTicks * (sent.Count - 1)));
+            }
+
+            return arrivals;
+        }
+
+        public static IReadOnlyList<SlotArrival> OfSlots(
+            HexMap map,
+            BuildPhase phase,
+            UnitTypeTable typesInForce,
+            int column,
+            int row)
+        {
+            if (phase is null)
+            {
+                throw new ArgumentNullException(nameof(phase));
+            }
+
+            if (typesInForce is null)
+            {
+                throw new ArgumentNullException(nameof(typesInForce));
+            }
+
+            int index = RouteIndexOf(map, column, row);
+
+            if (index == OffTheRoad)
+            {
+                return Array.Empty<SlotArrival>();
+            }
+
+            var arrivals = new List<SlotArrival>();
+
+            for (int slot = 0; slot < phase.Slots.Count; slot++)
+            {
+                WaveSlot filled = phase.Slots[slot];
+
+                if (filled.IsEmpty)
+                {
+                    continue;
+                }
+
+                UnitType type = typesInForce.ById(filled.TypeId);
+                int first = TickReaching(type, phase.FirstReleaseOf(slot), index);
+
+                arrivals.Add(new SlotArrival(
+                    slot,
+                    type,
+                    filled.Count,
+                    first,
+                    first + (Match.SpawnIntervalTicks * (filled.Count - 1))));
             }
 
             return arrivals;

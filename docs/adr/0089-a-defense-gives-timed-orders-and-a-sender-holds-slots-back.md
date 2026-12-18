@@ -94,7 +94,7 @@ refusing as a record one the content or the map cannot give. **The order table f
 hash** through `UnitTypeTable.WithOrders`, only where a run is built, exactly as the modifier table does, so
 `tools/run-headless-match.ps1 -Regenerate` rewrote `content/run.commands` and the stamp line of
 `content/run-outcome.txt` and nothing else: `match.replay`, the trace, the landmarks and every defense golden kept
-their bytes.
+their bytes. A command stream or stored round recorded under the run content before this table no longer passes the content stamp, as with the modifier table.
 
 **The simulation version stays at 16.** A match with no order and no delay runs every phase it ran before and
 nothing else, so every record an earlier build could have written replays identically, and a record carrying an
@@ -104,9 +104,10 @@ order or a delay could not have been played by an earlier build at all.
 
 The mechanism half of vision section 9: pure arithmetic, no match run. `Arrival.TickReaching(map, row, release,
 column, row)` is the first tick on which an order would find an unhindered body of that row, released on that
-tick, on that road hex (`Arrival.OffTheRoad` for a hex not on the road); `Arrival.OnHex(map, wave, column, row)`
-gives each wave order's first and last body (`SlotArrival`). Pass the row in force (`run.TypesInForce`) and a
-composed wave, or `BuildPhase.FirstReleaseOf` for a slot.
+tick, on that road hex (`Arrival.OffTheRoad` for a hex not on the road); `Arrival.OfSlots(map, phase, typesInForce, column, row)`
+gives each filled slot of a build phase its first and last body (`SlotArrival`, `Index` the slot's), which is what
+a timeline wants because a delay reorders the composed wave; `Arrival.OnHex(map, wave, column, row)` gives the
+same per order of a composed wave (`Index` the order's). Pass the rows in force (`run.TypesInForce`).
 
 ## The surface
 
@@ -114,5 +115,5 @@ composed wave, or `BuildPhase.FirstReleaseOf` for a slot.
 `PlacedOrder`; `UnitTypeTable.Orders` and `WithOrders`; `BuildPhase.Ordering`, `WithoutOrder`, `Delaying`,
 `FirstReleaseOf` and `LongestDelay`; `Build.Layout`; `TowerLayout.Orders`, `GivenOrders` and `Giving`;
 `Match.DamageByOrder`, `KillsByOrder`, `EffectsByOrder`; `RoundReview.Orders`; `IMatchEvents.OrderFired`;
-`Arrival`, `SlotArrival`. `simcli orders --orders <file>` prints the table and the limits, and `order` and `delay`
+`Arrival` (`TickReaching`, `OfSlots`, `OnHex`, `RouteIndexOf`), `SlotArrival`. `simcli orders --orders <file>` prints the table and the limits, and `order` and `delay`
 script rows record and replay. The bot gives no orders and holds nothing back.

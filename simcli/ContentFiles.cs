@@ -42,7 +42,7 @@ internal sealed class ContentFile
 }
 
 /// <summary>
-/// The eight files a run is built from, declared once.
+/// The nine files a run is built from, declared once.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -50,7 +50,7 @@ internal sealed class ContentFile
 /// option list, the usage block, the reader that opens the files and the
 /// repository layout the gate tests find content by are all derived from this
 /// declaration, so adding a content file is a row here and a parser, rather than
-/// eight edits of which any seven compile.
+/// nine edits of which any eight compile.
 /// </para>
 /// <para>
 /// <b>The gate tests compile this very file.</b> <c>sim.tests</c> links it as a
@@ -70,7 +70,7 @@ internal sealed class ContentFile
 /// every other row: a content file that is optional is a default, and a default
 /// is a number nobody authored folded into a content hash as though somebody
 /// had. What shortens an invocation is <c>--content</c>, which names a directory
-/// and finds all eight by the names below -- an explicit directory rather than
+/// and finds all nine by the names below -- an explicit directory rather than
 /// an assumed file.
 /// </para>
 /// </remarks>
