@@ -441,8 +441,10 @@ namespace View
             }
 
             float slow = (float)Math.Log(BeatSpeed, 2.0);
+            int last = beat.Length - 1;
+            int from = Math.Max(0, Math.Min(tick - BeatTicksBefore, last - BeatTicksBefore - BeatTicksAfter));
 
-            for (int at = Math.Max(0, tick - BeatTicksBefore); at <= Math.Min(beat.Length - 1, tick + BeatTicksAfter); at++)
+            for (int at = from; at <= Math.Min(last, from + BeatTicksBefore + BeatTicksAfter); at++)
             {
                 beat[at] = slow;
             }

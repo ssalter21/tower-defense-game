@@ -18,6 +18,8 @@ namespace View
 
         public bool Directing { get; private set; }
 
+        public bool Shakes { get; set; } = true;
+
         public event Action<bool> DirectingChanged;
 
         public static WatchDirector Build(
@@ -92,12 +94,20 @@ namespace View
                 _moved = true;
             }
 
-            _rig.Shake = ShakeOf(Plan, _playback.Tick, _playback.Alpha, _rig.Distance);
+            _rig.Shake = Shakes ? ShakeOf(Plan, _playback.Tick, _playback.Alpha, _rig.Distance) : Vector3.zero;
         }
 
         private void Yield() => Direct(false);
 
         private void LateUpdate() => Follow(Time.unscaledDeltaTime);
+
+        private void OnEnable()
+        {
+            if (_rig != null)
+            {
+                _rig.Steered += Yield;
+            }
+        }
 
         private void OnDisable()
         {

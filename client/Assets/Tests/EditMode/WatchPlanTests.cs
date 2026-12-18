@@ -76,6 +76,23 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void ALastKillOnTheFinalTickIsSlowedIntoInFull()
+        {
+            WatchPlan plan = Plan(Windows, window => 100, lastKill: (Windows * WatchPlan.WindowTicks) - 1);
+            int held = 0;
+
+            for (int tick = 0; tick <= plan.FinalTick; tick++)
+            {
+                if (Mathf.Approximately(plan.SpeedAt(tick), WatchPlan.BeatSpeed))
+                {
+                    held++;
+                }
+            }
+
+            Assert.That(held, Is.EqualTo(WatchPlan.BeatTicksBefore + WatchPlan.BeatTicksAfter + 1), "The beat ends on the kill rather than past the end of the wave.");
+            Assert.That(plan.SpeedAt(plan.FinalTick), Is.EqualTo(WatchPlan.BeatSpeed).Within(1e-4f));
+        }
+        [Test]
         public void TheCameraHoldsASubjectForFourSeconds()
         {
             WatchPlan plan = Plan(Windows, window => 100, focus: window => window % 2 == 0 ? 5f : 15f);

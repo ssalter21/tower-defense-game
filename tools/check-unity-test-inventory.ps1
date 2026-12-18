@@ -67,7 +67,7 @@ $declaration = @'
   4  client/Assets/Tests/EditMode/SceneRootTests.cs
  10  client/Assets/Tests/EditMode/SynthTests.cs
  15  client/Assets/Tests/EditMode/UnitArtFileTests.cs
- 10  client/Assets/Tests/EditMode/WatchPlanTests.cs
+ 11  client/Assets/Tests/EditMode/WatchPlanTests.cs
   4  client/Assets/Tests/PlayMode/BoardSceneryViewTests.cs
  6  client/Assets/Tests/PlayMode/BuildStatsPlayTests.cs
  18  client/Assets/Tests/PlayMode/BuildingTests.cs

@@ -780,6 +780,7 @@ namespace View
                 _marks.TryGetValue((ShownOpponent, attacking), out PlaybackMark mark) ? mark : (PlaybackMark?)null);
             _root.MatchView.Sounds.Attacking = attacking;
             _root.Meter.Title = attacking ? DamageMeter.TheirTowers : DamageMeter.YourTowers;
+            _root.Director.Shakes = !attacking;
 
             // Last, for the reason the mode is written last: a refusal above
             // this has to leave the loop naming the direction that is actually

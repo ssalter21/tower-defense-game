@@ -24,7 +24,7 @@ assumptions for the rest and build. I will adjust if needed later."*
   *Their towers* on the offence. A row glows gold for a moment after its tower kills.
 - **A leak lands.** Watching the defence, the header's health falls on each leak's tick, from the health the
   round began with to the health the run ends it on, in equal steps per leak; on a leak the health group swells
-  and its bar flashes pale, and the camera shakes for twelve ticks. The leak's sound is the existing *LeakSting*
+  and its bar flashes pale, and the camera shakes for twelve ticks. On the offence a leak is the player's own creep getting through, and nothing shakes. The leak's sound is the existing *LeakSting*
   cue ([ADR-0072](0072-sound-is-synthesised-at-load-and-triggered-by-the-tick.md)); no sound was added.
 
 ## How it is built
@@ -42,7 +42,7 @@ assumptions for the rest and build. I will adjust if needed later."*
 - **The curve.** A window's interest is its damage over the wave's busiest window, at least one half for a kill,
   one quarter for a tower with a target, and one for a leak; its speed is 4× at no interest and 1× at a half or
   more, interpolated in powers of two. The curve may move at most 0.05 of a doubling per tick, so a fight is
-  slowed into before it arrives. The two beats hold 0.25× from 3 ticks before to 8 after and are eased in and out
+  slowed into before it arrives. The two beats hold 0.25× for 12 ticks, from 3 before the moment to 8 after, moved earlier where the wave ends sooner — a last kill usually ends the wave, so it is slowed into — and are eased in and out
   at 0.25 of a doubling per tick.
 - **The meter reads the match.** It ranks `Match.DamageByTower` at the tick on screen, which a seek rebuilds, so it
   is right after a scrub.
