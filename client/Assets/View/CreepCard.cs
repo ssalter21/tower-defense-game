@@ -80,7 +80,9 @@ namespace View
 
         public string Flavour { get; private set; } = string.Empty;
 
-        public void Show(UnitType creep, int price)
+        public void Show(UnitType creep, int price) => Show(creep, price, -1f);
+
+        public void Show(UnitType creep, int price, float crossingSeconds)
         {
             if (creep is null)
             {
@@ -116,7 +118,7 @@ namespace View
 
             var figures = new VisualElement { name = "Figures", pickingMode = PickingMode.Ignore };
 
-            foreach (VisualElement figure in Figures(creep))
+            foreach (VisualElement figure in Figures(creep, price, crossingSeconds))
             {
                 figures.Add(figure);
             }
@@ -239,9 +241,14 @@ namespace View
             return heading;
         }
 
-        private static IEnumerable<VisualElement> Figures(UnitType creep)
+        private static IEnumerable<VisualElement> Figures(UnitType creep, int price, float crossingSeconds)
         {
             yield return HexWheelReadout.Figure(IconKind.Health, HealthLabel, HealthOf(creep), string.Empty);
+
+            if (price > 0)
+            {
+                yield return HexWheelReadout.Figure(IconKind.Health, BuildFigures.HealthPerGoldLabel, BuildFigures.HealthPerGoldOf(creep, price), string.Empty);
+            }
 
             if (creep.Shield > 0)
             {
@@ -254,6 +261,11 @@ namespace View
             }
 
             yield return HexWheelReadout.Figure(IconKind.Faster, SpeedLabel, SpeedOf(creep), SpeedUnit);
+
+            if (crossingSeconds > 0f)
+            {
+                yield return HexWheelReadout.Figure(IconKind.Faster, BuildFigures.CrossingLabel, BuildFigures.SecondsOf(crossingSeconds), HexWheelReadout.SecondsUnit);
+            }
             yield return HexWheelReadout.Figure(IconKind.Leak, LeakLabel, Number(creep.Cost), LeakUnit);
 
             if (creep.Bounty > 0)

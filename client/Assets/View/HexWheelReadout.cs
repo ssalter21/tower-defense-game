@@ -124,7 +124,7 @@ namespace View
                 _body.Add(EffectLine(line));
             }
 
-            VisualElement figures = Figures(wedge.Type);
+            VisualElement figures = Figures(wedge);
 
             if (figures.childCount > 0)
             {
@@ -264,13 +264,29 @@ namespace View
             return tile;
         }
 
-        private static VisualElement Figures(UnitType type)
+        private static VisualElement Figures(HexWheelWedge wedge)
         {
+            UnitType type = wedge.Type;
             var figures = new VisualElement { name = "Figures", pickingMode = PickingMode.Ignore };
 
             if (type.DamageMax > 0)
             {
                 figures.Add(Figure(IconKind.Damage, DamageLabel, DamageOf(type), string.Empty));
+            }
+
+            if (wedge.Hit.Length > 0 && !(wedge.Against is null))
+            {
+                figures.Add(Figure(IconKind.Damage, BuildFigures.HitPrefix + RosterNames.Of(wedge.Against), wedge.Hit, string.Empty));
+            }
+
+            if (type.DamageMax > 0)
+            {
+                figures.Add(Figure(IconKind.Damage, BuildFigures.PerSecondLabel, BuildFigures.PerSecondOf(type), string.Empty));
+            }
+
+            if (type.DamageMax > 0 && wedge.Gold > 0)
+            {
+                figures.Add(Figure(IconKind.Gold, BuildFigures.PerGoldLabel, BuildFigures.PerGoldOf(type, wedge.Gold), string.Empty));
             }
 
             if (type.CooldownTicks > 0)

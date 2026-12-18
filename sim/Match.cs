@@ -77,7 +77,7 @@ namespace Sim
     /// modifier is held and where that arithmetic lives.
     /// </para>
     /// </remarks>
-    public sealed class Match
+    public sealed partial class Match
     {
         /// <summary>
         /// How many ticks a second is worth. The simulation counts ticks and
@@ -406,6 +406,9 @@ namespace Sim
             _released = new int[wave.Count];
             _leakedByOrder = new int[wave.Count];
             _leakedRaisedByOrder = new int[wave.Count];
+            _travelledByOrder = new Fix64[wave.Count];
+            _furthestByOrder = new Fix64[wave.Count];
+            _endedByOrder = new int[wave.Count];
 
             bool walkersPulse = false;
             bool walkersRaise = false;
@@ -1274,6 +1277,7 @@ namespace Sim
                     }
 
                     _leakedBodies.Add(new LeakedBody(creep.Id, creep.OrderIndex, creep.Raised, creep.Hp, creep.Type.MaxHp));
+                    Ended(creep.OrderIndex, creep.Raised, _routeLength);
 
                     events?.CreepLeaked(creep.Id);
                 }
@@ -2215,6 +2219,7 @@ namespace Sim
             target.Phase = CreepPhase.Dying;
             target.TicksInState = 0;
             _killed++;
+            Ended(target.OrderIndex, target.Raised, target.Distance);
 
             if (_credited != NoTower)
             {
@@ -2384,42 +2389,13 @@ namespace Sim
         /// against each other, and there is no cell it could mean.
         /// </para>
         /// </remarks>
-        private int Resolved(UnitType shooter, int roll, ref Creep target)
-        {
-            ArmourType armour = target.Type.ArmourType;
-
-            if (shooter.AttackType == AttackType.None && armour == ArmourType.None)
-            {
-                return roll;
-            }
-
-            if (shooter.AttackType == AttackType.None || armour == ArmourType.None)
-            {
-                throw new SimulationException(
-                    shooter.ToString()
-                    + " is shooting "
-                    + target.Type.ToString()
-                    + ", and exactly one of them is in the damage matrix. A table types both halves of a "
-                    + "shot or neither, so this is a defense and a wave read out of two tables that were "
-                    + "never checked against each other.");
-            }
-
-            // Nothing counters anything: the anchor schedule that named a
-            // shooter as some threat's answer is gone, and the roster has no
-            // other route to a counter yet. The term stays in the damage model
-            // because the model is what it belongs to -- see DamageModel.Dealt.
-            // The armour it is carrying rather than the armour it was authored
-            // with. One fused expression, evaluated here rather than cached,
-            // because it is read once per landing and a landing is already the
-            // rarest thing in the tick.
-            return DamageModel.Dealt(
+        private int Resolved(UnitType shooter, int roll, ref Creep target) =>
+            DamageModel.Shot(
                 _rules,
+                shooter,
+                target.Type,
                 roll,
-                0,
-                shooter.AttackType,
-                armour,
                 Effects.Modified(target.Type.Armour, target.Effects.ArmourMagnitude));
-        }
 
         /// <summary>
         /// Finds a live creep by reference, or returns -1. A linear scan on

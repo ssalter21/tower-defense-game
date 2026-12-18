@@ -77,6 +77,38 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void ATowerWedgeCarriesTheGoldItWouldStandOnAndAHitOnlyOnceACreepIsChosen()
+        {
+            UnitTypeTable types = StreamingContent.ReadUnitTypes();
+            UpgradeLadder ladder = StreamingContent.ReadUpgrades(types);
+            ComposedRound round = Opening(100, types);
+            UnitType minion = types.ById(1);
+
+            HexWheelWedge archer = HexWheelChoices.EveryRoot(round).Single(wedge => wedge.Type.Id == ArcherId);
+
+            Assert.That(archer.Gold, Is.EqualTo(round.PriceOf(archer.Type)));
+            Assert.That(archer.Hit, Is.Empty, "No creep chosen, no hit.");
+
+            round.Against = minion;
+            archer = HexWheelChoices.EveryRoot(round).Single(wedge => wedge.Type.Id == ArcherId);
+
+            Assert.That(archer.Against, Is.SameAs(minion));
+            Assert.That(archer.Hit, Is.EqualTo(BuildFigures.HitOf(round.Rules, archer.Type, minion)));
+            Assert.That(
+                archer.Hit,
+                Does.EndWith(DamageModel.OneShot(round.Rules, archer.Type, minion, archer.Type.DamageMax).ToString()));
+
+            PlaceAnArcher(round, out int column, out int row);
+            HexWheelWedge ranger = HexWheelChoices.Upgrades(round, ladder, column, row).First();
+
+            Assert.That(ranger.Type.Id, Is.EqualTo(RangerId));
+            Assert.That(ranger.Gold, Is.EqualTo(round.PriceOf(archer.Type) + round.PriceOf(ranger.Type)), "Everything the tower would have cost.");
+            Assert.That(
+                BuildFigures.PerSecond(archer.Type) * Rates.AttackPeriodTicks(archer.Type),
+                Is.EqualTo((archer.Type.DamageMin + archer.Type.DamageMax) * 0.5f * Match.TicksPerSecond).Within(0.01f));
+        }
+
+        [Test]
         public void TheEntranceWheelOffersOnlyCreepsThePurseCanSend()
         {
             ComposedRound round = Opening(ShortPurse);

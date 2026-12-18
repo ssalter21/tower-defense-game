@@ -78,6 +78,12 @@ namespace View
 
         private Build _resolved;
 
+        private Run _played;
+
+        private RoundReview _lastRound;
+
+        private UnitType _against;
+
         /// <summary>
         /// A round composed against everything a <see cref="BuildPhase"/> is
         /// resolved against.
@@ -141,7 +147,7 @@ namespace View
                 throw new ArgumentNullException(nameof(run));
             }
 
-            return new ComposedRound(
+            var round = new ComposedRound(
                 run.Round + 1,
                 run.Carrying,
                 run.Ladder,
@@ -152,7 +158,65 @@ namespace View
                 run.Map,
                 run.Board,
                 run.Rules);
+
+            round._played = run;
+
+            return round;
         }
+
+        public event Action AgainstChanged;
+
+        public UnitType Against
+        {
+            get => _against;
+            set
+            {
+                if (ReferenceEquals(value, _against))
+                {
+                    return;
+                }
+
+                _against = value;
+                AgainstChanged?.Invoke();
+            }
+        }
+
+        public RoundReview LastRound
+        {
+            get
+            {
+                if (_lastRound == null && _played != null && _played.Round > 0)
+                {
+                    _lastRound = RoundReview.Of(_played, _played.Round - 1);
+                }
+
+                return _lastRound;
+            }
+        }
+
+        public TowerTally LastRoundAt(int column, int row)
+        {
+            Placement? placement = Board.PlacementOn(column, row);
+            RoundReview review = placement.HasValue ? LastRound : null;
+
+            if (review == null)
+            {
+                return null;
+            }
+
+            foreach (TowerTally tower in review.Towers)
+            {
+                if (tower.Placement == placement.Value.Id)
+                {
+                    return tower;
+                }
+            }
+
+            return null;
+        }
+
+        public float CrossingSeconds(UnitType creep) =>
+            Rates.CrossingTicks(_map, creep) / (float)Match.TicksPerSecond;
 
         /// <summary>Which round of the run this is.</summary>
         public int Wave { get; }

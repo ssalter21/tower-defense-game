@@ -262,6 +262,12 @@ namespace Tests.PlayMode
 
             loop.Press();
 
+            Assert.That(loop.Mode, Is.EqualTo(RunMode.Scoring), "Leaving a watched round opens the sheet first.");
+            Assert.That(loop.Sheet.IsShown, Is.True);
+            Assert.That(root.MatchView, Is.Null);
+
+            loop.Press();
+
             Assert.That(loop.Mode, Is.EqualTo(RunMode.Building), "And back again for the next round.");
             Assert.That(root.MatchView, Is.Null);
             Assert.That(root.Controls, Is.Null);
@@ -339,6 +345,10 @@ namespace Tests.PlayMode
                 header.Gold.text,
                 Is.EqualTo(RosterNames.Gold(loop.Run.Purse.Gold)),
                 "Watching shows the run's own purse and not a composed one.");
+            Assert.That(header.Action.text, Is.EqualTo(RunLoop.ScoresLabel));
+
+            loop.Press();
+
             Assert.That(header.Action.text, Is.EqualTo(RunLoop.GoOnLabel));
 
             loop.Press();
@@ -356,6 +366,7 @@ namespace Tests.PlayMode
                 "Watching wave two, the run has not been handed wave three's token yet: the count is "
                 + "through the wave on screen, not the one the run is about to build.");
 
+            loop.Press();
             loop.Press();
             header.Follow();
 
@@ -436,6 +447,7 @@ namespace Tests.PlayMode
             Assert.That(root.Playback.Tick, Is.EqualTo(0), "And it scrubs back, by re-simulating.");
             Assert.That(root.MatchView.IsFinished, Is.False);
 
+            loop.Press();
             loop.Press();
 
             Assert.That(loop.Mode, Is.EqualTo(RunMode.Building), "A round that was watched is left, not waited on.");
@@ -555,6 +567,7 @@ namespace Tests.PlayMode
             Assert.That(root.MatchView.Match.Layout, Is.SameAs(sent.Defense));
             Assert.That(root.MatchView.Match.Seed, Is.EqualTo(defending));
 
+            loop.Press();
             loop.Press();
 
             Assert.That(loop.Mode, Is.EqualTo(RunMode.Building));
@@ -679,8 +692,12 @@ namespace Tests.PlayMode
 
             loop.Press();
 
-            Assert.That(loop.Mode, Is.EqualTo(RunMode.Building));
             Assert.That(control.IsUp, Is.False, "And it goes down again with the match.");
+
+            loop.Press();
+
+            Assert.That(loop.Mode, Is.EqualTo(RunMode.Building));
+            Assert.That(control.IsUp, Is.False);
         }
 
         /// <summary>
@@ -716,8 +733,10 @@ namespace Tests.PlayMode
             Compose(root, "archer 6 2 2");
             loop.Press();
             loop.Press();
+            loop.Press();
 
             Compose(root, "archer 7 4 0");
+            loop.Press();
             loop.Press();
             loop.Press();
 
@@ -821,6 +840,11 @@ namespace Tests.PlayMode
                 Assert.That(root.MatchView.IsRunning, Is.True, "And the match it resolved to is drawn.");
 
                 loop.Press();
+
+                if (loop.Mode == RunMode.Scoring)
+                {
+                    loop.Press();
+                }
             }
         }
 

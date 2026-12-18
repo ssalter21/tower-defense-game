@@ -48,17 +48,51 @@ namespace Sim
             Type.Bubble.Payload == BubblePayload.Damage ? BubblePayload.None : Type.Bubble.Payload;
     }
 
+    public sealed class CreepTally
+    {
+        internal CreepTally(
+            UnitType type,
+            int sent,
+            int furthestThousandths,
+            int averageThousandths,
+            int leaked,
+            int leakCost)
+        {
+            Type = type;
+            Sent = sent;
+            FurthestThousandths = furthestThousandths;
+            AverageThousandths = averageThousandths;
+            Leaked = leaked;
+            LeakCost = leakCost;
+        }
+
+        public UnitType Type { get; }
+
+        public int Sent { get; }
+
+        public int FurthestThousandths { get; }
+
+        public int AverageThousandths { get; }
+
+        public int Leaked { get; }
+
+        public int LeakCost { get; }
+    }
+
     public sealed class RoundReview
     {
         private readonly TowerTally[] _towers;
 
-        internal RoundReview(int round, int waves, int leaked, int killed, TowerTally[] towers)
+        private readonly CreepTally[] _creeps;
+
+        internal RoundReview(int round, int waves, int leaked, int killed, TowerTally[] towers, CreepTally[] creeps)
         {
             Round = round;
             Waves = waves;
             Leaked = leaked;
             Killed = killed;
             _towers = towers;
+            _creeps = creeps;
         }
 
         public static RoundReview Of(Run run, int round)
@@ -80,6 +114,23 @@ namespace Sim
         public int Killed { get; }
 
         public IReadOnlyList<TowerTally> Towers => _towers;
+
+        public IReadOnlyList<CreepTally> Creeps => _creeps;
+
+        public int LeakCost
+        {
+            get
+            {
+                int total = 0;
+
+                for (int index = 0; index < _creeps.Length; index++)
+                {
+                    total += _creeps[index].LeakCost;
+                }
+
+                return total;
+            }
+        }
 
         public long Damage
         {

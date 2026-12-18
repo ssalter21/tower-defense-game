@@ -255,7 +255,15 @@ namespace View
             Draw();
         }
 
+        public event Action<RoundReview> Drawn;
+
         private void Draw()
+        {
+            DrawRows();
+            Drawn?.Invoke(Review);
+        }
+
+        private void DrawRows()
         {
             _rows.Clear();
             _list.Clear();

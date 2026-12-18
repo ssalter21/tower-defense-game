@@ -184,7 +184,8 @@ namespace View
 
             UnitType creep = _round.CreepIn(index);
             VisualElement box = _boxes[index];
-            _card.Show(creep, _round.PriceOf(creep));
+            _round.Against = creep;
+            _card.Show(creep, _round.PriceOf(creep), _round.CrossingSeconds(creep));
             _card.PlaceWith(() => _card.Above(box.worldBound, Document.rootVisualElement.worldBound));
         }
 
@@ -197,7 +198,8 @@ namespace View
 
             UnitType creep = _choiceCreeps[choice];
             Button row = _choices[choice];
-            _card.Show(creep, _round.PriceOf(creep));
+            _round.Against = creep;
+            _card.Show(creep, _round.PriceOf(creep), _round.CrossingSeconds(creep));
             _card.PlaceWith(() => _card.Beside(_list.worldBound, row.worldBound, Document.rootVisualElement.worldBound));
         }
 

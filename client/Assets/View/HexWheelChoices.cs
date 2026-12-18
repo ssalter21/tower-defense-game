@@ -15,7 +15,10 @@ namespace View
             IReadOnlyList<HexWheelWedge> outward,
             bool sent = false,
             bool takeable = true,
-            bool capstone = false)
+            bool capstone = false,
+            int gold = 0,
+            string hit = null,
+            UnitType against = null)
         {
             Type = type ?? throw new ArgumentNullException(nameof(type));
             Word = RosterNames.Of(type);
@@ -25,6 +28,9 @@ namespace View
             Takeable = takeable && !refused;
             Capstone = capstone;
             Outward = outward ?? Nothing;
+            Gold = gold;
+            Hit = hit ?? string.Empty;
+            Against = against;
         }
 
         private HexWheelWedge()
@@ -69,6 +75,12 @@ namespace View
 
         public IReadOnlyList<HexWheelWedge> Outward { get; }
 
+        public int Gold { get; }
+
+        public string Hit { get; } = string.Empty;
+
+        public UnitType Against { get; }
+
         public static HexWheelWedge Unfilled() => new HexWheelWedge();
 
         public static HexWheelWedge Selling(UnitType standing, int refund, bool takeable) =>
@@ -83,7 +95,14 @@ namespace View
 
             foreach (UnitType root in Required(round).Palette)
             {
-                wedges.Add(new HexWheelWedge(root, RosterNames.Gold(round.PriceOf(root)), !round.CanAfford(root), null));
+                wedges.Add(new HexWheelWedge(
+                    root,
+                    RosterNames.Gold(round.PriceOf(root)),
+                    !round.CanAfford(root),
+                    null,
+                    gold: round.PriceOf(root),
+                    hit: HitOf(round, root),
+                    against: round.Against));
             }
 
             return wedges;
@@ -100,7 +119,10 @@ namespace View
                     RosterNames.Gold(round.PriceOf(root)),
                     !round.CanAfford(root),
                     null,
-                    takeable: round.Allows(BuildAction.Of(ActionKind.Place, root.Id, column, row))));
+                    takeable: round.Allows(BuildAction.Of(ActionKind.Place, root.Id, column, row)),
+                    gold: round.PriceOf(root),
+                    hit: HitOf(round, root),
+                    against: round.Against));
             }
 
             return wedges;
@@ -153,7 +175,14 @@ namespace View
             {
                 if (round.CanAfford(root))
                 {
-                    wedges.Add(new HexWheelWedge(root, RosterNames.Gold(round.PriceOf(root)), false, null));
+                    wedges.Add(new HexWheelWedge(
+                        root,
+                        RosterNames.Gold(round.PriceOf(root)),
+                        false,
+                        null,
+                        gold: round.PriceOf(root),
+                        hit: HitOf(round, root),
+                        against: round.Against));
                 }
             }
 
@@ -173,7 +202,10 @@ namespace View
                     root,
                     RosterNames.Gold(round.PriceOf(root)),
                     !round.CanAfford(root),
-                    Climb(round, ladder, types, root)));
+                    Climb(round, ladder, types, root),
+                    gold: round.PriceOf(root),
+                    hit: HitOf(round, root),
+                    against: round.Against));
             }
 
             return wedges;
@@ -210,7 +242,10 @@ namespace View
                     capstone ? round.CapstoneTokens < 1 : !round.CanAfford(rung),
                     null,
                     takeable: round.Allows(BuildAction.Of(ActionKind.Upgrade, rung.Id, column, row)),
-                    capstone: capstone));
+                    capstone: capstone,
+                    gold: round.RefundOn(column, row) + (capstone ? 0 : round.PriceOf(rung)),
+                    hit: HitOf(round, rung),
+                    against: round.Against));
             }
 
             if (!capstoneOffered && CapstoneAbove(ladder, standing.Id))
@@ -249,18 +284,23 @@ namespace View
             var rungs = new List<HexWheelWedge>();
             var seen = new HashSet<int> { root.Id };
             int from = root.Id;
+            int gold = round.PriceOf(root);
 
             while (NextEdge(ladder, from, out UpgradeEdge edge) && seen.Add(edge.To))
             {
                 UnitType rung = types.ById(edge.To);
                 bool capstone = ladder.IsCapstoneEdge(edge.From, edge.To);
+                gold += capstone ? 0 : round.PriceOf(rung);
 
                 rungs.Add(new HexWheelWedge(
                     rung,
                     capstone ? RosterNames.CapstoneToken() : RosterNames.Gold(round.PriceOf(rung)),
                     false,
                     null,
-                    capstone: capstone));
+                    capstone: capstone,
+                    gold: gold,
+                    hit: HitOf(round, rung),
+                    against: round.Against));
 
                 from = edge.To;
             }
@@ -316,6 +356,9 @@ namespace View
 
             return false;
         }
+
+        public static string HitOf(ComposedRound round, UnitType tower) =>
+            BuildFigures.HitOf(Required(round).Rules, tower, round.Against);
 
         private static ComposedRound Required(ComposedRound round) =>
             round ?? throw new ArgumentNullException(nameof(round));

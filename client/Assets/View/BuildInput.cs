@@ -61,7 +61,7 @@ namespace View
             input._camera = camera;
             input._otherChrome = otherChrome;
             input.Bonus = BonusHover.Build(host.transform, camera, round.Map, round.Rules);
-            input.Range = RangeHover.Build(host.transform, camera, round.Map, round.Rules, round.StandingOn);
+            input.Range = RangeHover.Build(host.transform, camera, round.Map, round.Rules, round.StandingOn, round.LastRoundAt);
 
             wheel.Keep(otherChrome == null ? 0f : RunHeader.BarHeight, WaveBar.BarHeight);
             wave.Changed += input.Redraw;

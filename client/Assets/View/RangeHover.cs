@@ -35,6 +35,18 @@ namespace View
 
         private UnitType _type;
 
+        private Func<int, int, TowerTally> _lastRound;
+
+        private VisualElement _card;
+
+        public const string CardName = "LastWave";
+
+        public const float CardGap = 24f;
+
+        public VisualElement Card => _card;
+
+        public TowerTally Tally { get; private set; }
+
         public UIDocument Document { get; private set; }
 
         public ReachMarks Marks => _marks;
@@ -50,7 +62,16 @@ namespace View
             Camera camera,
             HexMap map,
             Ruleset rules,
-            Func<int, int, UnitType> standingOn)
+            Func<int, int, UnitType> standingOn) =>
+            Build(parent, camera, map, rules, standingOn, null);
+
+        public static RangeHover Build(
+            Transform parent,
+            Camera camera,
+            HexMap map,
+            Ruleset rules,
+            Func<int, int, UnitType> standingOn,
+            Func<int, int, TowerTally> lastRound)
         {
             if (parent == null) throw new ArgumentNullException(nameof(parent));
             if (map is null) throw new ArgumentNullException(nameof(map));
@@ -64,6 +85,7 @@ namespace View
             hover._map = map;
             hover._rules = rules;
             hover._standingOn = standingOn;
+            hover._lastRound = lastRound;
             hover._marks = new ReachMarks(map);
             hover.Assemble(host.AddComponent<UIDocument>());
 
@@ -109,6 +131,7 @@ namespace View
                 IsShown = true;
                 _marks.Find(type, _rules, column, row);
                 _face.style.display = DisplayStyle.Flex;
+                Tell(_lastRound?.Invoke(column, row));
                 Follow();
             }
 
@@ -126,6 +149,7 @@ namespace View
             _type = null;
             _marks.Clear();
             _face.style.display = DisplayStyle.None;
+            Tell(null);
         }
 
         public bool TryPickTower(Vector2 screenPoint, out int column, out int row)
@@ -204,6 +228,42 @@ namespace View
 
             _marks.Project(world => RuntimePanelUtils.CameraTransformWorldToPanel(panel, world, _camera));
             _face.MarkDirtyRepaint();
+
+            if (Tally != null)
+            {
+                Vector3 top = HexGeometry.ToWorld(Column, Row, _map.LevelAt(Column, Row)) + (Vector3.up * BodyHeight);
+                Vector2 at = RuntimePanelUtils.CameraTransformWorldToPanel(panel, top, _camera);
+                Rect area = Document.rootVisualElement.layout;
+                float width = ChromeTheme.Size.Readout;
+                float height = float.IsNaN(_card.layout.height) ? 0f : _card.layout.height;
+                float left = at.x + CardGap + width <= area.width - RuntimePanel.Margin ? at.x + CardGap : at.x - CardGap - width;
+
+                _card.style.left = Mathf.Max(RuntimePanel.Margin, left);
+                _card.style.top = Mathf.Clamp(at.y - (height * 0.5f), RuntimePanel.Margin, Mathf.Max(RuntimePanel.Margin, area.height - RuntimePanel.Margin - height));
+            }
+        }
+
+        private void Tell(TowerTally tally)
+        {
+            Tally = tally;
+            _card.Clear();
+
+            if (tally == null)
+            {
+                _card.style.display = DisplayStyle.None;
+
+                return;
+            }
+
+            Label title = ChromeTheme.Label(ChromeTheme.Caps(BuildFigures.LastWaveLabel), TextRole.Caption, "Title");
+            title.style.color = ChromeTheme.Palette.Gold;
+            title.style.marginBottom = ChromeTheme.Space.S;
+            _card.Add(title);
+            _card.Add(HexWheelReadout.Figure(IconKind.Damage, TowerReviewSection.DamageHeading, ScoreSheet.Value(tally.Damage), string.Empty));
+            _card.Add(HexWheelReadout.Figure(IconKind.Damage, TowerReviewSection.KillsHeading, ScoreSheet.Value(tally.Kills), string.Empty));
+            _card.Add(HexWheelReadout.Figure(IconKind.Gold, TowerReviewSection.SpentHeading, RosterNames.Gold(tally.GoldSpent), string.Empty));
+            _card.Add(HexWheelReadout.Figure(IconKind.Gold, TowerReviewSection.PerGoldHeading, TowerReviewSection.PerGold(tally), string.Empty));
+            _card.style.display = DisplayStyle.Flex;
         }
 
         private void Assemble(UIDocument document)
@@ -225,6 +285,16 @@ namespace View
             _face.generateVisualContent += Draw;
 
             document.rootVisualElement.Add(_face);
+
+            _card = new VisualElement { name = CardName, pickingMode = PickingMode.Ignore };
+            ChromeTheme.Surface(_card, ChromeTheme.Radius.L);
+            ChromeTheme.DropShadow(_card, ChromeTheme.Radius.L);
+            ChromeTheme.Pad(_card, ChromeTheme.Space.M, ChromeTheme.Space.L);
+            _card.style.backgroundColor = ChromeTheme.Palette.InkSolid;
+            _card.style.position = Position.Absolute;
+            _card.style.width = ChromeTheme.Size.Readout;
+            _card.style.display = DisplayStyle.None;
+            document.rootVisualElement.Add(_card);
         }
 
         private void Draw(MeshGenerationContext context)

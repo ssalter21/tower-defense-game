@@ -145,6 +145,44 @@ namespace Sim
             return (int)amount;
         }
 
+        public static int OneShot(Ruleset rules, UnitType shooter, UnitType target, int roll)
+        {
+            if (target is null)
+            {
+                throw new ArgumentNullException(nameof(target));
+            }
+
+            return Shot(rules, shooter, target, roll, target.Armour);
+        }
+
+        internal static int Shot(Ruleset rules, UnitType shooter, UnitType target, int roll, int armourPoints)
+        {
+            if (shooter is null)
+            {
+                throw new ArgumentNullException(nameof(shooter));
+            }
+
+            ArmourType armour = target.ArmourType;
+
+            if (shooter.AttackType == AttackType.None && armour == ArmourType.None)
+            {
+                return roll;
+            }
+
+            if (shooter.AttackType == AttackType.None || armour == ArmourType.None)
+            {
+                throw new SimulationException(
+                    shooter.ToString()
+                    + " is shooting "
+                    + target.ToString()
+                    + ", and exactly one of them is in the damage matrix. A table types both halves of a "
+                    + "shot or neither, so this is a defense and a wave read out of two tables that were "
+                    + "never checked against each other.");
+            }
+
+            return Dealt(rules, roll, 0, shooter.AttackType, armour, armourPoints);
+        }
+
         /// <summary>One stage of the pipeline, applied to the running amount.</summary>
         private static long Apply(
             StatStage stage,

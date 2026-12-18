@@ -72,6 +72,7 @@ namespace Tests.PlayMode
             Assert.That(root.Playback.Tick, Is.GreaterThan(0), "The committed round plays.");
 
             loop.Press();
+            loop.Press();
             yield return null;
 
             Assert.That(loop.Mode, Is.EqualTo(RunMode.Building), "And the run moves on to the next build phase.");

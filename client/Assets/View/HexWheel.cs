@@ -86,6 +86,8 @@ namespace View
 
         private readonly Vector2[] _anchorCorners = new Vector2[6];
 
+        public const string HitName = "Hit";
+
         private HexWheelReadout _readout;
 
         private bool _showsCovered;
@@ -570,6 +572,15 @@ namespace View
                 Centred(price);
                 ChromeTheme.OverScene(price);
                 label.Add(price);
+            }
+
+            if (!string.IsNullOrEmpty(wedge.Hit))
+            {
+                Label hit = ChromeTheme.Label(BuildFigures.WedgeHitPrefix + wedge.Hit, TextRole.Small, HitName);
+                hit.style.color = ChromeTheme.Palette.Text;
+                Centred(hit);
+                ChromeTheme.OverScene(hit);
+                label.Add(hit);
             }
 
             _face.Add(label);

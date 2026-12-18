@@ -511,7 +511,7 @@ namespace View.Editor
             while (loop.Mode != RunMode.Over)
             {
                 PlayOneRound(root, loop);
-                loop.GoOn();
+                GoOnToTheNextRound(loop);
             }
         }
 
@@ -670,6 +670,12 @@ namespace View.Editor
                     ReviewEarlier(loop, shot);
                     return;
 
+                case "score":
+                    PlayOneRound(root, loop);
+                    loop.GoOn();
+                    ReviewEarlier(loop, shot);
+                    return;
+
                 case "build-placed":
                     Place(root, shot, out _, out _);
                     Send(root, shot.creeps);
@@ -734,6 +740,25 @@ namespace View.Editor
                     root.Pointer.Range.Show(rangedColumn, rangedRow);
                     return;
 
+                case "build-standing-hover":
+                    Placement standing = root.Composing.Board.Placements[0];
+                    root.Building.Lit(standing.Column, standing.Row);
+                    root.Pointer.Range.Show(standing.Column, standing.Row);
+                    return;
+
+                case "build-against":
+                    Send(root, Mathf.Max(1, shot.creeps));
+                    root.Wave.Inspect(root.Composing.Slots.Count - 1);
+                    root.Wave.StopInspecting();
+
+                    if (!OpenableCell(root, shot.cell, out int againstColumn, out int againstRow))
+                    {
+                        throw new InvalidOperationException("No empty cell opens the wheel.");
+                    }
+
+                    OpenWheel(root, shot, againstColumn, againstRow);
+                    return;
+
                 case "build-bonus-hover":
                     HoverOn(root, shot.cell == "damage" ? MapCell.DamageBonus : MapCell.RangeBonus);
                     return;
@@ -761,7 +786,7 @@ namespace View.Editor
                     throw new InvalidDataException(
                         "No state called \"" + shot.state + "\". It is build, build-placed, build-hover, "
                         + "build-wheel, build-offer, build-creep-card, build-creep-list, build-celebrate, watch, "
-                        + "watch-resume, over, lobby-wait, lobby-watch, lobby-score, menu or settings.");
+                        + "watch-resume, over, score, build-standing-hover, build-against, lobby-wait, lobby-watch, lobby-score, menu or settings.");
             }
         }
 

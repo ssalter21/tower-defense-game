@@ -167,10 +167,12 @@ namespace Tests.PlayMode
 
             loop.Press();
             loop.Press();
+            loop.Press();
             header.Follow();
 
             Assert.That(header.IsCelebrating, Is.False, "Nor at wave two.");
 
+            loop.Press();
             loop.Press();
             loop.Press();
             header.Follow();
@@ -341,6 +343,7 @@ namespace Tests.PlayMode
             Assert.That(root.Playback.Tick, Is.EqualTo(offence), "And so is Offence.");
             Assert.That(root.Playback.Speed, Is.EqualTo(4f));
 
+            loop.Press();
             loop.Press();
             loop.Press();
 

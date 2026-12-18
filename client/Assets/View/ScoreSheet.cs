@@ -82,6 +82,8 @@ namespace View
 
         public TowerReviewSection Towers { get; private set; }
 
+        public WaveReviewSection Wave { get; private set; }
+
         public Run Reviewing { get; set; }
 
         public ScrollView Sections => _sections;
@@ -117,7 +119,7 @@ namespace View
         public void Follow()
         {
             RunMode mode = _loop.Mode;
-            bool shown = mode == RunMode.Scoring || mode == RunMode.Over;
+            bool shown = mode == RunMode.Scoring || (mode == RunMode.Over && _loop.InLobby);
 
             if (shown != _shown)
             {
@@ -202,6 +204,8 @@ namespace View
 
             _sections.Add(SectionHead(TowerReviewSection.SectionLabel));
             _sections.Add(Towers.Root);
+            _sections.Add(SectionHead(WaveReviewSection.SectionLabel));
+            _sections.Add(Wave.Root);
             Towers.Follow(reviewed);
         }
 
@@ -394,9 +398,11 @@ namespace View
             Sheet.Add(_sections);
 
             Towers = new TowerReviewSection();
+            Wave = new WaveReviewSection();
+            Towers.Drawn += Wave.Show;
 
             Sheet.Add(Unsigned.Quiet(string.Join(", ", OverTitle, ThisWaveLabel, SoFarLabel, WholeRunLabel,
-                HigherIsBetter, LowerIsBetter, YouMark) + ", " + TowerReviewSection.Words()));
+                HigherIsBetter, LowerIsBetter, YouMark) + ", " + TowerReviewSection.Words() + ", " + WaveReviewSection.Words()));
         }
     }
 }

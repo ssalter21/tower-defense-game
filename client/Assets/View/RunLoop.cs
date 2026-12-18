@@ -263,7 +263,7 @@ namespace View
                 switch (Mode)
                 {
                     case RunMode.Building: return CommitLabel;
-                    case RunMode.Watching: return InLobby && !Run.IsOver ? ScoresLabel : GoOnLabel;
+                    case RunMode.Watching: return !Run.IsOver ? ScoresLabel : GoOnLabel;
                     case RunMode.Scoring: return GoOnLabel;
                     case RunMode.Over: return BackToMenuLabel;
                     default: return string.Empty;
@@ -357,8 +357,9 @@ namespace View
             if (seat != null)
             {
                 loop.Wait = LobbyWait.Build(root.transform, loop);
-                loop.Sheet = ScoreSheet.Build(root.transform, loop);
             }
+
+            loop.Sheet = ScoreSheet.Build(root.transform, loop);
 
             loop.OpenBuildPhase();
 
@@ -734,11 +735,20 @@ namespace View
         /// </summary>
         public void GoOn()
         {
-            if (Mode == RunMode.Watching && InLobby && !Run.IsOver)
+            if (Mode == RunMode.Watching && !Run.IsOver)
             {
                 _root.EndMatch();
                 WatchingAttack = TheDefence;
-                Scored();
+
+                if (InLobby)
+                {
+                    Scored();
+                }
+                else
+                {
+                    Mode = RunMode.Scoring;
+                }
+
                 FollowAll();
 
                 return;

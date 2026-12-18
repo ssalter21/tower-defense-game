@@ -492,6 +492,7 @@ namespace Tests.PlayMode
             }
 
             loop.Press();
+            loop.Press();
             yield return null;
 
             Assert.That(loop.Wave, Is.EqualTo(wave + 1));
