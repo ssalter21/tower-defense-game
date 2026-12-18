@@ -765,6 +765,14 @@ namespace View.Editor
                     OpenWheel(root, shot, againstColumn, againstRow);
                     return;
 
+                case "build-picked-card":
+                    PickedCard(root, loop, shot);
+                    return;
+
+                case "build-forecast":
+                    Forecasted(root, loop);
+                    return;
+
                 case "build-bonus-hover":
                     HoverOn(root, shot.cell == "damage" ? MapCell.DamageBonus : MapCell.RangeBonus);
                     return;
@@ -792,8 +800,78 @@ namespace View.Editor
                     throw new InvalidDataException(
                         "No state called \"" + shot.state + "\". It is build, build-placed, build-hover, "
                         + "build-wheel, build-offer, build-creep-card, build-creep-list, build-celebrate, watch, "
-                        + "watch-resume, over, score, build-standing-hover, build-against, lobby-wait, lobby-watch, lobby-score, menu or settings.");
+                        + "watch-resume, over, score, build-standing-hover, build-against, build-picked-card, build-forecast, lobby-wait, "
+                        + "lobby-watch, lobby-score, menu or settings.");
             }
+        }
+
+        private static Modifier PlayToAnOffer(MatchRoot root, RunLoop loop, Func<Modifier, bool> wanted)
+        {
+            while (true)
+            {
+                foreach (Modifier row in root.Composing.Offer)
+                {
+                    if (wanted(row))
+                    {
+                        return row;
+                    }
+                }
+
+                if (loop.Wave >= ModifierTable.OfferRounds[ModifierTable.OfferRounds.Count - 1])
+                {
+                    throw new InvalidOperationException("No offer this run makes holds the row the shot wants.");
+                }
+
+                PlayTo(root, loop, loop.Wave + 1);
+            }
+        }
+
+        private static void PickedCard(MatchRoot root, RunLoop loop, ShotSpec shot)
+        {
+            Modifier pick = PlayToAnOffer(root, loop, row => row.Kind == ModifierKind.Towers);
+            loop.Picks.Choose(pick.Id);
+            loop.Picks.Follow();
+
+            UnitType tower = null;
+
+            foreach (UnitType row in root.Composing.Palette)
+            {
+                if (tower == null && pick.Touches(row) && row.DamageMax > 0)
+                {
+                    tower = row;
+                }
+            }
+
+            if (tower == null || !OpenableCell(root, shot.cell, out int column, out int hexRow))
+            {
+                throw new InvalidOperationException("No tower the pick changes can be shown on an empty hex.");
+            }
+
+            OpenWheel(root, shot, column, hexRow);
+
+            for (int index = 0; index < root.Wheel.Wedges.Count; index++)
+            {
+                if (root.Wheel.Wedges[index].Type?.Id == tower.Id)
+                {
+                    root.Wheel.Hover(index);
+                }
+            }
+        }
+
+        private static void Forecasted(MatchRoot root, RunLoop loop)
+        {
+            Modifier forecast = PlayToAnOffer(root, loop, row => row.IsForecast);
+
+            foreach (BuildAction action in CoverThenUpgradeBot.Decide(loop.Run))
+            {
+                root.Composing.Do(action);
+            }
+
+            root.Building.Follow();
+            SendOneOfEach(root);
+            loop.Picks.Choose(forecast.Id);
+            loop.Picks.ConfirmForecast();
+            loop.Picks.Follow();
         }
 
         private static void ReviewEarlier(RunLoop loop, ShotSpec shot)

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using Sim;
+using UnityEngine.UIElements;
 using View;
 
 namespace Tests.PlayMode
@@ -113,6 +114,57 @@ namespace Tests.PlayMode
             Assert.That(round.LastRoundAt(otherColumn, otherRow), Is.Null);
         }
 
+        [Test]
+        public void AMergedTowerIsOneRowOnTheDamageMeterAndOnTheSheetAndBothReadItsWork()
+        {
+            MatchRoot root = Playfield();
+            RunLoop loop = RunLoop.Build(root, TheMatchOnScreen.Art(), () => Wealthy(root), Scratch());
+
+            while (loop.Composing.CapstoneTokens < 1)
+            {
+                loop.Press();
+                loop.Press();
+                loop.Press();
+            }
+
+            ComposedRound round = loop.Composing;
+            (int column, int row, int otherColumn, int otherRow) = RangerBesideBishop(round, byTheRoute: true);
+            round.Do(BuildAction.Merge(VolleyId, column, row, otherColumn, otherRow));
+
+            loop.Press();
+
+            Assert.That(loop.Mode, Is.EqualTo(RunMode.Watching));
+
+            Sim.Match match = root.MatchView.Match;
+            int volley = Enumerable.Range(0, match.Layout.Towers.Count).Single(i => match.Layout.Towers[i].Type.Id == VolleyId);
+
+            Assert.That(match.Layout.Towers.Count, Is.EqualTo(1), "The two halves stand as one tower.");
+
+            root.Playback.SeekToEnd();
+            root.Meter.Follow();
+
+            long dealt = root.MatchView.Match.DamageByTower[volley];
+            TowerTally tally = RoundReview.Of(loop.Run, loop.Run.Round - 1).Towers.Single(tower => tower.Type.Id == VolleyId);
+
+            Assert.That(dealt, Is.GreaterThan(0L));
+            Assert.That(root.Meter.RowAt(0).Q<Label>(DamageMeter.NameName).text, Is.EqualTo(RosterNames.Of(round.TypeOf(VolleyId))));
+            Assert.That(root.Meter.RowAt(0).Q<Label>(DamageMeter.FigureName).text, Is.EqualTo(ScoreSheet.Value(dealt)));
+            Assert.That(root.Meter.RowAt(1).style.display.value, Is.EqualTo(DisplayStyle.None));
+            Assert.That(tally.Damage, Is.EqualTo(dealt), "One opponent, so the sheet's figure is the meter's at the end.");
+
+            loop.Press();
+
+            Assert.That(loop.Mode, Is.EqualTo(RunMode.Scoring));
+
+            TowerReviewSection towers = loop.Sheet.Towers;
+
+            Assert.That(towers.Rows, Has.Count.EqualTo(1));
+            Assert.That(towers.Rows[0].Q<Label>(TowerReviewSection.NameName).text, Is.EqualTo(RosterNames.Of(round.TypeOf(VolleyId))));
+            Assert.That(towers.Rows[0].Q<Label>(TowerReviewSection.DamageName).text, Is.EqualTo(ScoreSheet.Value(tally.Damage)));
+            Assert.That(towers.Rows[0].Q<Label>(TowerReviewSection.KillsName).text, Is.EqualTo(ScoreSheet.Value(tally.Kills)));
+            Assert.That(towers.Rows[0].Q<Label>(TowerReviewSection.SpentName).text, Is.EqualTo(RosterNames.Gold(tally.GoldSpent)));
+        }
+
         private static Run Wealthy(MatchRoot root)
         {
             UnitTypeTable types = StreamingContent.ReadUnitTypes();
@@ -125,9 +177,9 @@ namespace Tests.PlayMode
             return new Run(root.Map, rules, types, ladder, pool, TheMatchOnScreen.Seed, fieldSize: 1, deathEndsTheRun: false);
         }
 
-        private static (int Column, int Row, int OtherColumn, int OtherRow) RangerBesideBishop(ComposedRound round)
+        private static (int Column, int Row, int OtherColumn, int OtherRow) RangerBesideBishop(ComposedRound round, bool byTheRoute = false)
         {
-            (int column, int row) = Place(round, ArcherId, null);
+            (int column, int row) = Place(round, ArcherId, null, byTheRoute);
             (int otherColumn, int otherRow) = Place(round, ClericId, (column, row));
 
             round.Do(BuildAction.Of(ActionKind.Upgrade, RangerId, column, row));
@@ -136,13 +188,18 @@ namespace Tests.PlayMode
             return (column, row, otherColumn, otherRow);
         }
 
-        private static (int Column, int Row) Place(ComposedRound round, int typeId, (int Column, int Row)? beside)
+        private static (int Column, int Row) Place(ComposedRound round, int typeId, (int Column, int Row)? beside, bool byTheRoute = false)
         {
             for (int row = 0; row < round.Map.Height; row++)
             {
                 for (int column = 0; column < round.Map.Width; column++)
                 {
                     if (beside.HasValue && !Board.AreAdjacent(beside.Value.Column, beside.Value.Row, column, row))
+                    {
+                        continue;
+                    }
+
+                    if (byTheRoute && !ByTheRoute(round.Map, column, row))
                     {
                         continue;
                     }
@@ -161,6 +218,22 @@ namespace Tests.PlayMode
             Assert.Fail("No cell on the shipped map takes unit " + typeId + ".");
 
             return (-1, -1);
+        }
+
+        private static bool ByTheRoute(HexMap map, int column, int row)
+        {
+            for (int other = 0; other < map.Height; other++)
+            {
+                for (int across = 0; across < map.Width; across++)
+                {
+                    if (map.CellAt(across, other) == MapCell.Route && Board.AreAdjacent(column, row, across, other))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         private static ComposedRound Opening(int gold, int tokens)

@@ -54,6 +54,8 @@ namespace View
             public static readonly Color Capstone = Hex(0xB98BFF);
             public static readonly Color CapstoneDeep = Hex(0x3B2463);
             public static readonly Color Bar = Hex(0x8FA7B5);
+            public static readonly Color Pick = Hex(0x8EE07A);
+            public static readonly Color PickDeep = Hex(0x24502A);
             public static readonly Color Shadow = Hex(0x000000, 0.55f);
             public static readonly Color Clear = new Color(0f, 0f, 0f, 0f);
         }

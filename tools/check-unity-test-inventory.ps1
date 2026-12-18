@@ -61,6 +61,7 @@ $declaration = @'
  19  client/Assets/Tests/EditMode/ImportedArtTests.cs
   5  client/Assets/Tests/EditMode/LaunchSettingsTests.cs
   4  client/Assets/Tests/EditMode/MatchContentTests.cs
+  3  client/Assets/Tests/EditMode/ModifierWordsTests.cs
   2  client/Assets/Tests/EditMode/PortraitTests.cs
   4  client/Assets/Tests/EditMode/RoadTilingMeshTests.cs
   3  client/Assets/Tests/EditMode/RosterNamesTests.cs
@@ -74,7 +75,7 @@ $declaration = @'
  18  client/Assets/Tests/PlayMode/BuildingTests.cs
  13  client/Assets/Tests/PlayMode/CameraRigTests.cs
   6  client/Assets/Tests/PlayMode/ChromeLayoutTests.cs
-  3  client/Assets/Tests/PlayMode/FusionPlayTests.cs
+  4  client/Assets/Tests/PlayMode/FusionPlayTests.cs
  14  client/Assets/Tests/PlayMode/HexFloorTests.cs
   7  client/Assets/Tests/PlayMode/HexPickingTests.cs
   7  client/Assets/Tests/PlayMode/HorizonTests.cs
@@ -83,6 +84,7 @@ $declaration = @'
  40  client/Assets/Tests/PlayMode/MatchViewTests.cs
   2  client/Assets/Tests/PlayMode/ParityRunTests.cs
   4  client/Assets/Tests/PlayMode/PlayableHeadPoisonTests.cs
+  5  client/Assets/Tests/PlayMode/PicksPlayTests.cs
  10  client/Assets/Tests/PlayMode/PlayablesSamplingTests.cs
   6  client/Assets/Tests/PlayMode/PlaybackTests.cs
   3  client/Assets/Tests/PlayMode/PlayfieldRebuildTests.cs

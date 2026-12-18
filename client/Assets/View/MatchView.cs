@@ -90,6 +90,8 @@ namespace View
 
         private UnitTypeTable _types;
 
+        private readonly Dictionary<int, UnitType> _walking = new Dictionary<int, UnitType>();
+
         private Ruleset _rules;
 
         private Material _projectileMaterial;
@@ -198,6 +200,7 @@ namespace View
             if (wave is null) throw new ArgumentNullException(nameof(wave));
 
             _types = types ?? throw new ArgumentNullException(nameof(types));
+            Walking(wave);
             _art = art ?? throw new ArgumentNullException(nameof(art));
             _look = look ?? EffectLook.Shipped;
 
@@ -600,10 +603,10 @@ namespace View
                 // The pool it is carrying, straight off the same row and
                 // never interpolated: a pool a creep half has is a pool nothing
                 // could spend.
-                view.Marks.Show(creep.Hp, _types.ById(creep.TypeId).MaxHp, creep.Shield);
+                view.Marks.Show(creep.Hp, RowOf(creep.TypeId).MaxHp, creep.Shield);
                 view.Marks.Afflictions(creep.SpeedMagnitude, creep.ArmourMagnitude, creep.State == CreepState.Dying, Decorations.Glow);
                 view.Struck(Decorations.HitAge(creep.Id, alpha), Decorations.Glow);
-                view.Dissolve(DyingFraction(creep, before, paired, alpha), _types.ById(creep.TypeId).DyingTicks, Decorations.Glow);
+                view.Dissolve(DyingFraction(creep, before, paired, alpha), RowOf(creep.TypeId).DyingTicks, Decorations.Glow);
             }
 
             _creepPool.EndSync();
@@ -622,7 +625,7 @@ namespace View
                 return 0f;
             }
 
-            int dyingTicks = _types.ById(creep.TypeId).DyingTicks;
+            int dyingTicks = RowOf(creep.TypeId).DyingTicks;
 
             if (dyingTicks <= 0)
             {
@@ -797,6 +800,24 @@ namespace View
         /// rather than for "a creep", because a view carries its type's model
         /// and cannot be lent to a body of another.
         /// </summary>
+        private void Walking(WaveScript wave)
+        {
+            _walking.Clear();
+
+            foreach (UnitOrder order in wave.Orders)
+            {
+                _walking[order.Type.Id] = order.Type;
+
+                if (order.Type.Raises is UnitType raised)
+                {
+                    _walking[raised.Id] = raised;
+                }
+            }
+        }
+
+        private UnitType RowOf(int typeId) =>
+            _walking.TryGetValue(typeId, out UnitType row) ? row : _types.ById(typeId);
+
         private CreepView MakeCreepView(int unitId)
         {
             var host = new GameObject("Creep " + _types.ById(unitId).Label);

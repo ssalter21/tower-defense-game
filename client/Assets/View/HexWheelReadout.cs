@@ -277,45 +277,68 @@ namespace View
             return tile;
         }
 
-        private static VisualElement Figures(HexWheelWedge wedge)
+        private VisualElement Figures(HexWheelWedge wedge)
         {
             UnitType type = wedge.Type;
             var figures = new VisualElement { name = "Figures", pickingMode = PickingMode.Ignore };
 
             if (type.DamageMax > 0)
             {
-                figures.Add(Figure(IconKind.Damage, DamageLabel, DamageOf(type), string.Empty));
+                figures.Add(Figure(IconKind.Damage, DamageLabel, DamageOf(type), string.Empty, PickedRows.Was(type, DamageOf)));
             }
 
             if (wedge.Hit.Length > 0 && !(wedge.Against is null))
             {
-                figures.Add(Figure(IconKind.Damage, BuildFigures.HitPrefix + RosterNames.Of(wedge.Against), wedge.Hit, string.Empty));
+                figures.Add(Figure(IconKind.Damage, BuildFigures.HitPrefix + RosterNames.Of(wedge.Against), wedge.Hit, string.Empty, HitWas(wedge)));
             }
 
             if (type.DamageMax > 0)
             {
-                figures.Add(Figure(IconKind.Damage, BuildFigures.PerSecondLabel, BuildFigures.PerSecondOf(type), string.Empty));
+                figures.Add(Figure(IconKind.Damage, BuildFigures.PerSecondLabel, BuildFigures.PerSecondOf(type), string.Empty, PickedRows.Was(type, BuildFigures.PerSecondOf)));
             }
 
             if (type.DamageMax > 0 && wedge.Gold > 0)
             {
-                figures.Add(Figure(IconKind.Gold, BuildFigures.PerGoldLabel, BuildFigures.PerGoldOf(type, wedge.Gold), string.Empty));
+                figures.Add(Figure(IconKind.Gold, BuildFigures.PerGoldLabel, BuildFigures.PerGoldOf(type, wedge.Gold), string.Empty, PickedRows.Was(type, row => BuildFigures.PerGoldOf(row, wedge.Gold))));
             }
 
             if (type.CooldownTicks > 0)
             {
-                figures.Add(Figure(IconKind.Cooldown, CooldownLabel, CooldownOf(type), SecondsUnit));
+                figures.Add(Figure(IconKind.Cooldown, CooldownLabel, CooldownOf(type), SecondsUnit, PickedRows.Was(type, CooldownOf)));
             }
 
             if (type.RangeMilliHex > 0)
             {
-                figures.Add(Figure(IconKind.Range, RangeLabel, RangeOf(type), HexUnit));
+                figures.Add(Figure(IconKind.Range, RangeLabel, RangeOf(type), HexUnit, PickedRows.Was(type, RangeOf)));
             }
 
             return figures;
         }
 
-        public static VisualElement Figure(IconKind kind, string caption, string number, string unit)
+        public Ruleset Rules { get; set; }
+
+        private string HitWas(HexWheelWedge wedge)
+        {
+            if (Rules is null)
+            {
+                return string.Empty;
+            }
+
+            string before = BuildFigures.HitOf(Rules, PickedRows.BaseOf(wedge.Type), PickedRows.BaseOf(wedge.Against));
+
+            return before == wedge.Hit ? string.Empty : before;
+        }
+
+        public const string WasPrefix = "was ";
+
+        public const string BeforeYourPick = " before your pick";
+
+        public const string NowName = "Now";
+
+        public static VisualElement Figure(IconKind kind, string caption, string number, string unit) =>
+            Figure(kind, caption, number, unit, string.Empty);
+
+        public static VisualElement Figure(IconKind kind, string caption, string number, string unit, string was)
         {
             var row = new VisualElement { name = caption, pickingMode = PickingMode.Ignore };
             row.style.flexDirection = FlexDirection.Row;
@@ -331,6 +354,12 @@ namespace View
             row.Add(label);
 
             Label figure = ChromeTheme.Label(number, TextRole.Figure, "Figure");
+
+            if (!string.IsNullOrEmpty(was))
+            {
+                figure.style.color = ChromeTheme.Palette.Pick;
+            }
+
             row.Add(figure);
 
             if (!string.IsNullOrEmpty(unit))
@@ -342,7 +371,23 @@ namespace View
                 row.Add(suffix);
             }
 
-            return row;
+            if (string.IsNullOrEmpty(was))
+            {
+                return row;
+            }
+
+            row.name = NowName;
+
+            var changed = new VisualElement { name = caption, pickingMode = PickingMode.Ignore };
+            changed.Add(row);
+
+            Label before = ChromeTheme.Label(WasPrefix + was + BeforeYourPick, TextRole.Small, "Was");
+            before.style.color = ChromeTheme.Palette.TextMuted;
+            before.style.alignSelf = Align.FlexEnd;
+            before.style.marginTop = -ChromeTheme.Space.XS;
+            changed.Add(before);
+
+            return changed;
         }
 
         private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);

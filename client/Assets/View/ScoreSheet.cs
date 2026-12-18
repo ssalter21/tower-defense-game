@@ -74,6 +74,8 @@ namespace View
 
         public Label Subtitle { get; private set; }
 
+        public Label Picks { get; private set; }
+
         public IReadOnlyList<VisualElement> Metrics => _metrics;
 
         public VisualElement Sheet { get; private set; }
@@ -173,6 +175,8 @@ namespace View
             Title.text = over ? OverTitle : WavePrefix + _loop.Run.Round.ToString(CultureInfo.InvariantCulture);
             Subtitle.text = over ? _loop.LobbyEnding : _loop.ScoreProblem ?? string.Empty;
             Subtitle.style.display = Subtitle.text.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+            Picks.text = ModifierWords.Held(reviewed.Picks, reviewed.Modifiers);
+            Picks.style.display = Picks.text.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
 
             if (score == null)
             {
@@ -390,6 +394,13 @@ namespace View
             Subtitle.style.whiteSpace = WhiteSpace.Normal;
             Subtitle.style.unityTextAlign = TextAnchor.MiddleCenter;
             Sheet.Add(Subtitle);
+
+            Picks = ChromeTheme.Label(string.Empty, TextRole.Body, "Picks");
+            Picks.style.color = ChromeTheme.Palette.Pick;
+            Picks.style.marginTop = ChromeTheme.Space.XS;
+            Picks.style.whiteSpace = WhiteSpace.Normal;
+            Picks.style.unityTextAlign = TextAnchor.MiddleCenter;
+            Sheet.Add(Picks);
 
             _sections = new ScrollView(ScrollViewMode.Vertical) { name = "Sections" };
             _sections.horizontalScrollerVisibility = ScrollerVisibility.Hidden;

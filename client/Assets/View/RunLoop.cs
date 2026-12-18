@@ -169,6 +169,77 @@ namespace View
 
         public ScoreSheet Sheet { get; private set; }
 
+        public PicksChrome Picks { get; private set; }
+
+        public int ForecastsSpent { get; private set; }
+
+        public RoundForecast LastForecast { get; private set; }
+
+        public IReadOnlyList<string> ForecastNames { get; private set; } = Array.Empty<string>();
+
+        public bool ForecastAgainstLastRound { get; private set; }
+
+        private int _forecastVersion;
+
+        public int ForecastsHeld =>
+            Mode == RunMode.Building && _root.Composing != null
+                ? Run.Modifiers.ForecastsIn(_root.Composing.PicksInForce)
+                : Run.ForecastsHeld;
+
+        public bool CanForecast => Mode == RunMode.Building && _root.Composing != null && ForecastsHeld > ForecastsSpent;
+
+        public bool ForecastIsStale =>
+            LastForecast != null && (_root.Composing == null || _root.Composing.Version != _forecastVersion);
+
+        public RoundForecast Forecast()
+        {
+            if (!CanForecast)
+            {
+                throw new InvalidOperationException(
+                    "A forecast was asked for with none left to spend, or outside a build phase. The button "
+                    + "that asks for one is shown only while one is held and unspent.");
+            }
+
+            ComposedRound composing = _root.Composing;
+            var names = new List<string>();
+            RoundForecast forecast;
+
+            if (InLobby)
+            {
+                var against = new List<RoundOrders>();
+
+                foreach (LobbyMember other in Lobby.Lobby.FieldAt(Run.Round).Others)
+                {
+                    against.Add(other.Orders);
+                    names.Add(other.Player);
+                }
+
+                forecast = Run.Forecast(composing.Phase, against.ToArray());
+            }
+            else
+            {
+                forecast = Run.Forecast(composing.Phase);
+
+                for (int index = 0; index < forecast.Pairings.Count; index++)
+                {
+                    names.Add(ForecastWords.Opponent(index));
+                }
+            }
+
+            if (Run.ForecastsHeld <= ForecastsSpent)
+            {
+                composing.LockPick();
+            }
+
+            ForecastsSpent++;
+            LastForecast = forecast;
+            ForecastNames = names;
+            ForecastAgainstLastRound = InLobby;
+            _forecastVersion = composing.Version;
+
+            return forecast;
+        }
+
         /// <summary>The run every round of the session is played into.</summary>
         public Run Run { get; private set; }
 
@@ -360,6 +431,7 @@ namespace View
             }
 
             loop.Sheet = ScoreSheet.Build(root.transform, loop);
+            loop.Picks = PicksChrome.Build(loop.Header, loop);
 
             loop.OpenBuildPhase();
 
@@ -379,6 +451,7 @@ namespace View
 
             if (Wait != null) Wait.Follow();
             if (Sheet != null) Sheet.Follow();
+            if (Picks != null) Picks.Follow();
         }
 
         public void Press()
@@ -846,6 +919,8 @@ namespace View
         {
             ComposedRound round = ComposedRound.For(Run);
             _ = round.LastRound;
+            LastForecast = null;
+            ForecastNames = Array.Empty<string>();
             _root.BeginBuilding(round, _art, Header == null ? null : Header.Document);
         }
 

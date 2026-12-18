@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Sim;
 
 namespace View
@@ -70,9 +71,19 @@ namespace View
 
         private readonly WaveScript _carried;
 
-        private readonly UnitType[] _palette;
+        private readonly UnitType[] _basePalette;
 
-        private readonly UnitType[] _roster;
+        private readonly UnitType[] _baseRoster;
+
+        private UnitType[] _palette;
+
+        private UnitType[] _roster;
+
+        private IReadOnlyList<int> _held = Array.Empty<int>();
+
+        private IReadOnlyList<Modifier> _offer = Array.Empty<Modifier>();
+
+        private UnitTypeTable _inForce;
 
         private BuildPhase _phase;
 
@@ -117,8 +128,11 @@ namespace View
             _types = types ?? throw new ArgumentNullException(nameof(types));
             _map = map ?? throw new ArgumentNullException(nameof(map));
             _standing = board ?? throw new ArgumentNullException(nameof(board));
-            _palette = Buildable(types, ladder, costs);
-            _roster = Walkers(types, costs);
+            _basePalette = Buildable(types, ladder, costs);
+            _baseRoster = Walkers(types, costs);
+            _palette = _basePalette;
+            _roster = _baseRoster;
+            _inForce = types;
 
             // The row opens holding what the run carries, in the order it was
             // last sent in. A round that changes nothing about its wave sends
@@ -158,11 +172,136 @@ namespace View
                 run.Rules);
 
             round._played = run;
+            round._held = run.Picks;
+            round._offer = Offered(run);
+            round.TakeInForce();
 
             return round;
         }
 
-        public UnitType Against { get; set; }
+        private static IReadOnlyList<Modifier> Offered(Run run)
+        {
+            var offered = new List<Modifier>();
+
+            foreach (int id in run.Offer)
+            {
+                if (!run.Picks.Contains(id))
+                {
+                    offered.Add(run.Modifiers.ById(id));
+                }
+            }
+
+            return offered;
+        }
+
+        public IReadOnlyList<Modifier> Offer => _offer;
+
+        public bool HasOffer => _offer.Count > 0;
+
+        public ModifierTable Modifiers => _types.Modifiers;
+
+        public int Picked { get; private set; }
+
+        public bool Declined { get; private set; }
+
+        public bool OfferSettled => !HasOffer || Picked != 0 || Declined;
+
+        public IReadOnlyList<int> Held => _held;
+
+        public IReadOnlyList<int> PicksInForce
+        {
+            get
+            {
+                if (Picked == 0)
+                {
+                    return _held;
+                }
+
+                var picks = new List<int>(_held) { Picked };
+
+                return picks;
+            }
+        }
+
+        public Ruleset RulesInForce => Modifiers.Under(_rules, PicksInForce);
+
+        public int Version { get; private set; }
+
+        public bool PickLocked { get; private set; }
+
+        public void LockPick() => PickLocked = true;
+
+        public void Pick(int modifierId)
+        {
+            RequireUnlocked();
+
+            bool offered = false;
+
+            foreach (Modifier row in _offer)
+            {
+                offered |= row.Id == modifierId;
+            }
+
+            if (!offered)
+            {
+                throw new ArgumentException(
+                    "Modifier " + modifierId.ToString(CultureInfo.InvariantCulture)
+                    + " is not in this round's offer, so it cannot be picked.",
+                    nameof(modifierId));
+            }
+
+            Picked = modifierId;
+            Declined = false;
+            TakeInForce();
+        }
+
+        public void TakeNone()
+        {
+            RequireUnlocked();
+            Picked = 0;
+            Declined = HasOffer;
+            TakeInForce();
+        }
+
+        private void RequireUnlocked()
+        {
+            if (PickLocked)
+            {
+                throw new InvalidOperationException(
+                    "This round's choice was fixed when its forecast was spent. A forecast is played against "
+                    + "the choice it was taken under, so changing it afterwards would buy a second look.");
+            }
+        }
+
+        public UnitType InForce(UnitType type) => type is null ? null : _inForce.ById(type.Id);
+
+        private void TakeInForce()
+        {
+            _inForce = PickedRows.Under(_types, PicksInForce);
+            _palette = InForce(_basePalette);
+            _roster = InForce(_baseRoster);
+            Version++;
+        }
+
+        private UnitType[] InForce(UnitType[] rows)
+        {
+            var mapped = new UnitType[rows.Length];
+
+            for (int index = 0; index < rows.Length; index++)
+            {
+                mapped[index] = _inForce.ById(rows[index].Id);
+            }
+
+            return mapped;
+        }
+
+        private UnitType _against;
+
+        public UnitType Against
+        {
+            get => InForce(_against);
+            set => _against = value;
+        }
 
         public RoundReview LastRound
         {
@@ -253,7 +392,7 @@ namespace View
         /// What has been composed so far. What a commit hands to
         /// <see cref="Run.Advance"/>, unchanged.
         /// </summary>
-        public BuildPhase Phase => _phase;
+        public BuildPhase Phase => Picked == 0 ? _phase : _phase.Picking(Picked);
 
         /// <summary>What would be standing if this round were committed now.</summary>
         public Board Board => _resolved.Board;
@@ -321,9 +460,9 @@ namespace View
         /// What the box at <paramref name="index"/> is sending. Never null,
         /// because a composed wave carries no empty slot.
         /// </summary>
-        public UnitType CreepIn(int index) => _types.ById(Slots[index].TypeId);
+        public UnitType CreepIn(int index) => _inForce.ById(Slots[index].TypeId);
 
-        public UnitType TypeOf(int typeId) => _types.ById(typeId);
+        public UnitType TypeOf(int typeId) => _inForce.ById(typeId);
 
         /// <summary>
         /// The creeps that may fill the box at <paramref name="index"/>, in
@@ -584,7 +723,7 @@ namespace View
         /// What stands on a cell of the composed board, or null where nothing
         /// does. Includes what this round has placed and not yet committed.
         /// </summary>
-        public UnitType StandingOn(int column, int row) => Board.TypeOn(column, row);
+        public UnitType StandingOn(int column, int row) => InForce(Board.TypeOn(column, row));
 
         public int RefundOn(int column, int row) => Board.PlacementOn(column, row)?.Gold ?? 0;
 
@@ -638,6 +777,7 @@ namespace View
 
             _resolved = Resolve(grown);
             _phase = grown;
+            Version++;
         }
 
         /// <summary>
@@ -673,7 +813,7 @@ namespace View
 
                 if (Allows(BuildAction.Of(ActionKind.Upgrade, edge.To, column, row)))
                 {
-                    rungs.Add(_types.ById(edge.To));
+                    rungs.Add(_inForce.ById(edge.To));
                 }
             }
 
@@ -744,6 +884,7 @@ namespace View
 
             _resolved = Resolve(sending);
             _phase = sending;
+            Version++;
         }
 
         /// <summary>

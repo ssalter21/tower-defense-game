@@ -323,7 +323,7 @@ public class CommandStreamTests
             .ToArray();
 
         Assert.Equal(
-            new[] { "Advance(BuildPhase)", "MatchAt(Int32, Int32, Boolean)", "OfferAt(Int32)" },
+            new[] { "Advance(BuildPhase)", "Forecast(BuildPhase)", "Forecast(BuildPhase, RoundOrders[])", "MatchAt(Int32, Int32, Boolean)", "OfferAt(Int32)" },
             moves);
 
         // And Advance is still the only one of them that takes anything a view
@@ -344,7 +344,7 @@ public class CommandStreamTests
         // Advance."
         foreach (MethodInfo reader in typeof(Run)
             .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Where(method => !method.IsSpecialName && method.Name != nameof(Run.Advance)))
+            .Where(method => !method.IsSpecialName && method.Name != nameof(Run.Advance) && method.Name != nameof(Run.Forecast)))
         {
             foreach (ParameterInfo parameter in reader.GetParameters())
             {

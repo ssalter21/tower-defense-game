@@ -82,7 +82,9 @@ namespace View
 
         public void Show(UnitType creep, int price) => Show(creep, price, -1f);
 
-        public void Show(UnitType creep, int price, float crossingSeconds)
+        public void Show(UnitType creep, int price, float crossingSeconds) => Show(creep, price, crossingSeconds, crossingSeconds);
+
+        public void Show(UnitType creep, int price, float crossingSeconds, float crossingBefore)
         {
             if (creep is null)
             {
@@ -118,7 +120,7 @@ namespace View
 
             var figures = new VisualElement { name = "Figures", pickingMode = PickingMode.Ignore };
 
-            foreach (VisualElement figure in Figures(creep, price, crossingSeconds))
+            foreach (VisualElement figure in Figures(creep, price, crossingSeconds, crossingBefore))
             {
                 figures.Add(figure);
             }
@@ -241,13 +243,13 @@ namespace View
             return heading;
         }
 
-        private static IEnumerable<VisualElement> Figures(UnitType creep, int price, float crossingSeconds)
+        private static IEnumerable<VisualElement> Figures(UnitType creep, int price, float crossingSeconds, float crossingBefore)
         {
-            yield return HexWheelReadout.Figure(IconKind.Health, HealthLabel, HealthOf(creep), string.Empty);
+            yield return HexWheelReadout.Figure(IconKind.Health, HealthLabel, HealthOf(creep), string.Empty, PickedRows.Was(creep, HealthOf));
 
             if (price > 0)
             {
-                yield return HexWheelReadout.Figure(IconKind.Health, BuildFigures.HealthPerGoldLabel, BuildFigures.HealthPerGoldOf(creep, price), string.Empty);
+                yield return HexWheelReadout.Figure(IconKind.Health, BuildFigures.HealthPerGoldLabel, BuildFigures.HealthPerGoldOf(creep, price), string.Empty, PickedRows.Was(creep, row => BuildFigures.HealthPerGoldOf(row, price)));
             }
 
             if (creep.Shield > 0)
@@ -257,14 +259,14 @@ namespace View
 
             if (creep.Armour != 0)
             {
-                yield return HexWheelReadout.Figure(IconKind.Defence, ArmourLabel, Number(creep.Armour), string.Empty);
+                yield return HexWheelReadout.Figure(IconKind.Defence, ArmourLabel, Number(creep.Armour), string.Empty, PickedRows.Was(creep, row => Number(row.Armour)));
             }
 
-            yield return HexWheelReadout.Figure(IconKind.Faster, SpeedLabel, SpeedOf(creep), SpeedUnit);
+            yield return HexWheelReadout.Figure(IconKind.Faster, SpeedLabel, SpeedOf(creep), SpeedUnit, PickedRows.Was(creep, SpeedOf));
 
             if (crossingSeconds > 0f)
             {
-                yield return HexWheelReadout.Figure(IconKind.Faster, BuildFigures.CrossingLabel, BuildFigures.SecondsOf(crossingSeconds), HexWheelReadout.SecondsUnit);
+                yield return HexWheelReadout.Figure(IconKind.Faster, BuildFigures.CrossingLabel, BuildFigures.SecondsOf(crossingSeconds), HexWheelReadout.SecondsUnit, CrossingWas(crossingSeconds, crossingBefore));
             }
             yield return HexWheelReadout.Figure(IconKind.Leak, LeakLabel, Number(creep.Cost), LeakUnit);
 
@@ -272,6 +274,13 @@ namespace View
             {
                 yield return HexWheelReadout.Figure(IconKind.Gold, BountyLabel, Number(creep.Bounty), BountyUnit);
             }
+        }
+
+        private static string CrossingWas(float now, float before)
+        {
+            string was = BuildFigures.SecondsOf(before);
+
+            return was == BuildFigures.SecondsOf(now) ? string.Empty : was;
         }
 
         private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);

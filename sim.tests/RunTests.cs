@@ -407,7 +407,7 @@ public class RunTests
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToArray();
 
-        Assert.Equal(new[] { "Advance", "MatchAt", "OfferAt" }, members);
+        Assert.Equal(new[] { "Advance", "Forecast", "MatchAt", "OfferAt" }, members);
         Assert.Null(typeof(Run).GetProperty("Health")!.SetMethod);
         Assert.Null(typeof(RunOutcome).GetProperty("HealthRemaining")!.SetMethod);
 

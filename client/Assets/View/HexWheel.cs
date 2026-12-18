@@ -62,6 +62,10 @@ namespace View
 
         private const float MarkerFill = 0.22f;
 
+        public const float PartnerLeaderBeyond = 34f;
+
+        public const string PartnerPrefix = "Joins with ";
+
         private readonly List<HexWheelWedge> _wedges = new List<HexWheelWedge>();
 
         private readonly List<VisualElement> _labels = new List<VisualElement>();
@@ -87,6 +91,12 @@ namespace View
         private readonly Vector2[] _anchorCorners = new Vector2[6];
 
         private readonly Vector2[] _partnerCorners = new Vector2[6];
+
+        public Label PartnerTag { get; private set; }
+
+        public Vector2 PartnerCentre { get; private set; }
+
+        public Vector2 PartnerLeaderEnd { get; private set; }
 
         public const string HitName = "Hit";
 
@@ -422,7 +432,14 @@ namespace View
                 {
                     _partnerCorners[corner] = ToPanel(partner + HexGeometry.Corner(corner));
                 }
+
+                PartnerCentre = ToPanel(partner);
+                Vector2 away = PartnerCentre - Centre;
+                Vector2 heading = away.sqrMagnitude > 1f ? away.normalized : Vector2.right;
+                PartnerLeaderEnd = Centre + (heading * (OuterRadius + PartnerLeaderBeyond));
             }
+
+            FollowPartnerTag();
 
             FindCovered();
             _marks.Project(ToPanel);
@@ -529,7 +546,11 @@ namespace View
             _marker.style.bottom = 0f;
             _marker.generateVisualContent += DrawMarker;
 
-            _readout = new HexWheelReadout();
+            _readout = new HexWheelReadout { Rules = Rules };
+
+            PartnerTag = ChromeTheme.Badge(string.Empty, ChromeTheme.Palette.Capstone, ChromeTheme.Palette.InkSolid, "PartnerTag");
+            PartnerTag.style.position = Position.Absolute;
+            PartnerTag.style.display = DisplayStyle.None;
             document.rootVisualElement.Add(_readout.Card);
         }
 
@@ -582,6 +603,29 @@ namespace View
             }
 
             _face.Add(_marker);
+            _face.Add(PartnerTag);
+        }
+
+        private void FollowPartnerTag()
+        {
+            if (!MarksPartner)
+            {
+                PartnerTag.style.display = DisplayStyle.None;
+
+                return;
+            }
+
+            PartnerTag.text = PartnerPrefix + RosterNames.Of(Partner.Joins);
+            PartnerTag.style.display = DisplayStyle.Flex;
+
+            float width = PartnerTag.resolvedStyle.width;
+            float height = PartnerTag.resolvedStyle.height;
+            width = float.IsNaN(width) || width <= 0f ? LabelWidth : width;
+            height = float.IsNaN(height) || height <= 0f ? ChromeTheme.Size.Badge : height;
+
+            bool right = PartnerLeaderEnd.x >= Centre.x;
+            PartnerTag.style.left = right ? PartnerLeaderEnd.x + AnchorDotRadius : PartnerLeaderEnd.x - AnchorDotRadius - width;
+            PartnerTag.style.top = PartnerLeaderEnd.y - (height * 0.5f);
         }
 
         private VisualElement AddLabel(HexWheelWedge wedge, Vector2 offset)
@@ -907,7 +951,16 @@ namespace View
 
             if (MarksPartner)
             {
-                DrawHex(painter, _partnerCorners, ChromeTheme.Palette.Capstone);
+                DrawLink(painter, Anchor, PartnerCentre, 7f, 4f);
+                DrawHex(painter, _partnerCorners, ChromeTheme.Palette.Capstone, 10f, 6f);
+                DrawLink(painter, PartnerCentre, PartnerLeaderEnd, 5f, 2.5f);
+
+                painter.fillColor = ChromeTheme.Palette.Capstone;
+                painter.strokeColor = ChromeTheme.Palette.InkSolid;
+                painter.lineWidth = 2f;
+                Circle(painter, PartnerLeaderEnd, AnchorDotRadius);
+                painter.Fill();
+                painter.Stroke();
             }
 
             if (MarksPartner || offset)
@@ -921,19 +974,38 @@ namespace View
             }
         }
 
-        private static void DrawHex(Painter2D painter, Vector2[] corners, Color colour)
+        private static void DrawLink(Painter2D painter, Vector2 from, Vector2 to, float under, float over)
+        {
+            painter.strokeColor = ChromeTheme.Palette.InkSolid;
+            painter.lineWidth = under;
+            painter.BeginPath();
+            painter.MoveTo(from);
+            painter.LineTo(to);
+            painter.Stroke();
+
+            painter.strokeColor = ChromeTheme.Palette.Capstone;
+            painter.lineWidth = over;
+            painter.BeginPath();
+            painter.MoveTo(from);
+            painter.LineTo(to);
+            painter.Stroke();
+        }
+
+        private static void DrawHex(Painter2D painter, Vector2[] corners, Color colour) => DrawHex(painter, corners, colour, 6f, 3f);
+
+        private static void DrawHex(Painter2D painter, Vector2[] corners, Color colour, float under, float over)
         {
             painter.fillColor = ChromeTheme.Fade(colour, MarkerFill);
             Outline(painter, corners);
             painter.Fill();
 
             painter.strokeColor = ChromeTheme.Palette.InkSolid;
-            painter.lineWidth = 6f;
+            painter.lineWidth = under;
             Outline(painter, corners);
             painter.Stroke();
 
             painter.strokeColor = colour;
-            painter.lineWidth = 3f;
+            painter.lineWidth = over;
             Outline(painter, corners);
             painter.Stroke();
         }
