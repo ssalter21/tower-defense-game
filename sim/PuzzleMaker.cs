@@ -134,7 +134,10 @@ namespace Sim
 
         public static long DaysFromCivil(int year, int month, int day)
         {
-            if (month < 1 || month > 12 || day < 1 || day > 31 || year < 1 || year > 9999)
+            bool leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+            int[] lengths = { 31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+
+            if (month < 1 || month > 12 || year < 1 || year > 9999 || day < 1 || day > lengths[month - 1])
             {
                 throw new SimulationException(
                     "The date " + year.ToString(CultureInfo.InvariantCulture) + "-" + month.ToString(CultureInfo.InvariantCulture)
@@ -201,6 +204,11 @@ namespace Sim
                 _stamp = content.StampUnder(_map);
                 _dice = new Pcg32(Hash64.Start(MakeLabel).Add(unchecked((long)seed)).Add((int)kind, step).Value);
                 _creeps = Sendable(content);
+
+                if (_creeps.Length < 2)
+                {
+                    throw Refused("the roster has fewer than two creeps that can be sent");
+                }
             }
 
             internal PuzzleMade Hold()
@@ -578,7 +586,7 @@ namespace Sim
                 UnitType walker = _creeps[(int)_dice.NextBelow((uint)_creeps.Length)];
                 int tick = Arrival.TickReaching(_map, walker, 0, column, row);
 
-                return TimedOrder.Of(type.Id, column, row, tick < 0 ? 0 : tick);
+                return TimedOrder.Of(type.Id, column, row, tick < 0 ? 0 : tick > OrderTable.LatestTick ? OrderTable.LatestTick : tick);
             }
 
             private bool Holds(PuzzleRound round, BuildPhase answer, out int score)
@@ -762,24 +770,6 @@ namespace Sim
                 }
 
                 return sendable.ToArray();
-            }
-
-            private static bool Same(IReadOnlyList<BuildAction> one, IReadOnlyList<BuildAction> other)
-            {
-                if (one.Count != other.Count)
-                {
-                    return false;
-                }
-
-                for (int index = 0; index < one.Count; index++)
-                {
-                    if (one[index] != other[index])
-                    {
-                        return false;
-                    }
-                }
-
-                return true;
             }
 
             private static void SortDescending(List<(BuildPhase Answer, int Score)> scored)

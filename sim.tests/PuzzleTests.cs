@@ -343,6 +343,8 @@ public sealed class PuzzleMakerTests
         Assert.Equal(0, PuzzleMaker.DaysFromCivil(1970, 1, 1));
         Assert.Equal(20805, PuzzleMaker.DaysFromCivil(2026, 12, 18));
         Assert.Equal(11016, PuzzleMaker.DaysFromCivil(2000, 2, 29));
+        Assert.Throws<SimulationException>(() => PuzzleMaker.DaysFromCivil(2026, 2, 29));
+        Assert.Throws<SimulationException>(() => PuzzleMaker.DaysFromCivil(2026, 4, 31));
     }
 }
 
