@@ -52,6 +52,12 @@ namespace View
 
         private VisualElement _healthFill;
 
+        private VisualElement _healthGroup;
+
+        public const float LeakPulseScale = 0.15f;
+
+        public float HealthPulse { get; private set; }
+
         private VisualElement _goldGroup;
 
         private ChromeIcon _goldIcon;
@@ -128,11 +134,12 @@ namespace View
                 + " of "
                 + Number(_loop.Run.Waves);
 
-            int health = _loop.Run.Health;
+            int health = _loop.HealthOnScreen;
             int pool = _loop.Run.Outcome.HealthPoolGold;
 
             _healthCount.Set(health, ChromeTheme.Palette.Text);
             _healthFill.style.width = Length.Percent(pool > 0 ? 100f * Mathf.Clamp01((float)health / pool) : 0f);
+            FollowPulse(_loop.LeakPulse);
 
             FollowGold();
             FollowGrants();
@@ -165,6 +172,15 @@ namespace View
                     ChromeMotion.Show(_endingSheet, true);
                 }
             }
+        }
+
+        private void FollowPulse(float pulse)
+        {
+            HealthPulse = pulse;
+            _healthFill.style.backgroundColor = Color.Lerp(ChromeTheme.Palette.Health, ChromeTheme.Palette.Text, pulse * 0.7f);
+
+            float scale = 1f + (LeakPulseScale * pulse);
+            _healthGroup.style.scale = new Scale(new Vector3(scale, scale, 1f));
         }
 
         private void FollowGold()
@@ -411,6 +427,7 @@ namespace View
         private VisualElement HealthGroup()
         {
             VisualElement group = Group("HealthGroup");
+            _healthGroup = group;
             group.Add(Spaced(ChromeIcons.Of(IconKind.Health, ChromeTheme.Size.IconLarge, ChromeTheme.Palette.Health)));
 
             var column = new VisualElement { name = "HealthColumn", pickingMode = PickingMode.Ignore };

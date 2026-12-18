@@ -635,6 +635,11 @@ namespace Tests.PlayMode
             int health = loop.Run.Health;
 
             Assert.That(health, Is.LessThan(800), "Something got past this round's defence.");
+            Assert.That(header.Health.text, Is.EqualTo("Health 800 of 800"), "The pool falls as the leaks are watched, not before.");
+
+            root.Playback.SeekToEnd();
+            header.Follow();
+
             Assert.That(header.Health.text, Is.EqualTo("Health " + health + " of 800"));
             Assert.That(
                 root.MatchView.Match.Layout,

@@ -213,6 +213,37 @@ namespace View
             Animate();
         }
 
+        public void Refresh(IReadOnlyList<HexWheelWedge> wedges)
+        {
+            if (wedges is null) throw new ArgumentNullException(nameof(wedges));
+
+            if (!IsOpen)
+            {
+                return;
+            }
+
+            int hovered = Hovered;
+
+            _wedges.Clear();
+            _wedges.AddRange(wedges);
+            DrawLabels();
+
+            Hovered = hovered >= 0 && hovered < _wedges.Count ? hovered : Outside;
+
+            if (Hovered == Outside)
+            {
+                _readout.Hide();
+            }
+            else
+            {
+                Lift(Hovered, true);
+                _readout.Show(_wedges[Hovered], GroundWords.Of(_map.CellAt(Column, Row), Rules));
+            }
+
+            Follow();
+            Animate();
+        }
+
         public void Close()
         {
             if (IsOpen)

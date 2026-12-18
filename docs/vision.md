@@ -169,8 +169,8 @@ levels deep.
   rock. A range hex lets the tower on it shoot further, and a damage hex lets it hit harder.
 - **A game is played on a map drawn from its seed.** A map is a **seed, not an asset**. Every player of a
   lobby shares the run's seed and so its map, and the generator holds every candidate to written terrain
-  rules, among them a cap on how much road one buildable hex reaches. The simulation draws it; the client
-  does not yet. Candidates are to be **filtered by sweeping them rather than by taste** as well *(designed,
+  rules, among them a cap on how much road one buildable hex reaches. The simulation draws it and the client
+  plays it ([ADR-0079](adr/0079-every-run-draws-its-own-board.md)). Candidates are to be **filtered by sweeping them rather than by taste** as well *(designed,
   not built)*. Whether maps also rotate, and how the `(map, stage)` pool survives a turnover, are
   [open questions](open-questions.md).
   [ADR-0077](adr/0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md).

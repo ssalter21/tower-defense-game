@@ -79,6 +79,20 @@ namespace View
 
         private int _speedIndex;
 
+        private WatchDirector _director;
+
+        public const string AutoSpeedLabel = "Auto speed";
+
+        public const string AutoCameraLabel = "Auto camera";
+
+        public const string AutoSpeedTip = "Speed follows the fight";
+
+        public const string AutoCameraTip = "Camera follows the fight";
+
+        public Button AutoSpeed { get; private set; }
+
+        public Button AutoCamera { get; private set; }
+
         public SliderInt Scrubber { get; private set; }
 
         public Label Readout { get; private set; }
@@ -115,6 +129,8 @@ namespace View
 
             _played.style.width = Length.Percent(
                 _playback.FinalTick > 0 ? 100f * _playback.Tick / _playback.FinalTick : 0f);
+
+            FollowAuto();
 
             Readout.text = string.Format(
                 CultureInfo.InvariantCulture,
@@ -164,12 +180,18 @@ namespace View
             _speedButton.Add(_speedLabel);
             ChromeTooltip.Attach(_speedButton, SpeedLabel(Speeds[0]));
 
+            AutoSpeed = AddToggle(bar, "AutoSpeed", AutoSpeedLabel, AutoSpeedTip, ToggleAutoSpeed);
+            AutoSpeed.style.display = playback.Plan == null ? DisplayStyle.None : DisplayStyle.Flex;
+
             Button end = ChromeTheme.Button("ToTheEnd", "To the end", JumpToTheEnd, ButtonRole.Quiet, -1f, ChromeTheme.Size.ButtonHeight);
             end.style.paddingLeft = ChromeTheme.Space.M;
             end.style.paddingRight = ChromeTheme.Space.M;
             GapAfter(end);
             bar.Add(end);
             _buttons.Add(end);
+
+            AutoCamera = AddToggle(bar, "AutoCamera", AutoCameraLabel, AutoCameraTip, ToggleAutoCamera);
+            AutoCamera.style.display = DisplayStyle.None;
 
             Scrubber = AddScrubber(bar);
             Readout = AddReadout(bar);
@@ -344,11 +366,81 @@ namespace View
         /// </remarks>
         private void Scrub(int tick)
         {
+            _playback.AutoPaced = false;
             Pause(true);
             _playback.SeekTo(tick);
         }
 
-        private void TogglePause() => Pause(!_playback.IsPaused);
+        private void TogglePause()
+        {
+            _playback.AutoPaced = false;
+            Pause(!_playback.IsPaused);
+        }
+
+        public void Attach(WatchDirector director)
+        {
+            _director = director;
+            AutoCamera.style.display = director == null ? DisplayStyle.None : DisplayStyle.Flex;
+            FollowAuto();
+        }
+
+        public void ToggleAutoSpeed()
+        {
+            _playback.AutoPaced = !_playback.AutoPaced;
+            FollowAuto();
+        }
+
+        public void ToggleAutoCamera()
+        {
+            if (_director != null)
+            {
+                _director.Direct(!_director.Directing);
+            }
+
+            FollowAuto();
+        }
+
+        private void FollowAuto()
+        {
+            if (_playback.IsAutoPacing)
+            {
+                float speed = _playback.CurrentSpeed;
+                float step = speed < 1f ? 20f : 10f;
+                _speedLabel.text = SpeedFigure(Mathf.Round(speed * step) / step);
+            }
+            else
+            {
+                _speedLabel.text = SpeedFigure(Speeds[_speedIndex]);
+            }
+
+            Lit(AutoSpeed, _playback.IsAutoPacing);
+            Lit(AutoCamera, _director != null && _director.Directing);
+        }
+
+        private static void Lit(Button toggle, bool on)
+        {
+            if (toggle == null)
+            {
+                return;
+            }
+
+            toggle.style.color = on ? ChromeTheme.Palette.Gold : ChromeTheme.Palette.TextMuted;
+            toggle.style.borderBottomColor = on ? ChromeTheme.Palette.Gold : ChromeTheme.Palette.Clear;
+            toggle.style.borderBottomWidth = ChromeTheme.Border.Strong;
+        }
+
+        private Button AddToggle(VisualElement bar, string name, string words, string tip, Action pressed)
+        {
+            Button toggle = ChromeTheme.Button(name, words, pressed, ButtonRole.Quiet, -1f, ChromeTheme.Size.ButtonHeight);
+            toggle.style.paddingLeft = ChromeTheme.Space.M;
+            toggle.style.paddingRight = ChromeTheme.Space.M;
+            ChromeTooltip.Attach(toggle, tip);
+            GapAfter(toggle);
+            bar.Add(toggle);
+            _buttons.Add(toggle);
+
+            return toggle;
+        }
 
         private void Pause(bool paused)
         {
@@ -359,6 +451,7 @@ namespace View
 
         private void CycleSpeed()
         {
+            _playback.AutoPaced = false;
             _speedIndex = (_speedIndex + 1) % Speeds.Length;
             _playback.Speed = Speeds[_speedIndex];
             _speedLabel.text = SpeedFigure(Speeds[_speedIndex]);
@@ -367,6 +460,7 @@ namespace View
 
         private void JumpToTheEnd()
         {
+            _playback.AutoPaced = false;
             _playback.SeekToEnd();
             Follow();
         }

@@ -101,6 +101,12 @@ namespace View
 
         public const float CameraScrollSettlePerSecond = 20f;
 
+        public const float CameraGlidePerSecond = 1.5f;
+
+        public const float CameraDirectedCloser = 0.6f;
+
+        public const float CameraShakeShare = 0.012f;
+
         /// <summary>
         /// How far one second of a held flight key moves the pivot, as a
         /// fraction of the camera's current distance. A fraction rather than a

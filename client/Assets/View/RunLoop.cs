@@ -706,6 +706,63 @@ namespace View
 
         private int ShownOpponent => InLobby ? Opponent : WatchedOpponent;
 
+        private WatchPlan WatchedDefence =>
+            Mode == RunMode.Watching && !WatchingAttack && Run.Round > 0 && _root.Playback != null
+                ? _root.Playback.Plan
+                : null;
+
+        public int HealthBeforeTheRound
+        {
+            get
+            {
+                IReadOnlyList<RoundOutcome> rounds = Run.Outcome.Rounds;
+                long taken = 0;
+
+                for (int round = 0; round < rounds.Count - 1; round++)
+                {
+                    taken += rounds[round].LeakCostTaken;
+                }
+
+                int pool = Run.Outcome.HealthPoolGold;
+
+                return taken >= pool ? 0 : pool - (int)taken;
+            }
+        }
+
+        public int HealthOnScreen
+        {
+            get
+            {
+                WatchPlan plan = WatchedDefence;
+
+                if (plan == null)
+                {
+                    return Run.Health;
+                }
+
+                int before = HealthBeforeTheRound;
+                int after = Run.Health;
+                int tick = _root.Playback.Tick;
+
+                if (plan.Leaks == 0)
+                {
+                    return tick >= plan.FinalTick ? after : before;
+                }
+
+                return before - (int)((long)(before - after) * plan.LeakedBy(tick) / plan.Leaks);
+            }
+        }
+
+        public float LeakPulse
+        {
+            get
+            {
+                WatchPlan plan = WatchedDefence;
+
+                return plan == null ? 0f : plan.PulseAt(_root.Playback.Tick, _root.Playback.Alpha);
+            }
+        }
+
         public bool Remembers(bool attacking) => _marks.ContainsKey((ShownOpponent, attacking));
 
         /// <summary>
@@ -722,6 +779,7 @@ namespace View
                 _art,
                 _marks.TryGetValue((ShownOpponent, attacking), out PlaybackMark mark) ? mark : (PlaybackMark?)null);
             _root.MatchView.Sounds.Attacking = attacking;
+            _root.Meter.Title = attacking ? DamageMeter.TheirTowers : DamageMeter.YourTowers;
 
             // Last, for the reason the mode is written last: a refusal above
             // this has to leave the loop naming the direction that is actually
@@ -783,8 +841,12 @@ namespace View
             FollowAll();
         }
 
-        private void OpenBuildPhase() =>
-            _root.BeginBuilding(ComposedRound.For(Run), _art, Header == null ? null : Header.Document);
+        private void OpenBuildPhase()
+        {
+            ComposedRound round = ComposedRound.For(Run);
+            _ = round.LastRound;
+            _root.BeginBuilding(round, _art, Header == null ? null : Header.Document);
+        }
 
         /// <summary>
         /// The end of the run: what it came to, and the session proved and

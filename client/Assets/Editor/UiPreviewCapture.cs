@@ -659,6 +659,12 @@ namespace View.Editor
                     root.Playback.IsPaused = true;
                     return;
 
+                case "watch-leak":
+                    PlayOneRound(root, loop);
+                    root.Playback.SeekTo(Mathf.Max(0, root.Playback.Plan.FirstLeakTick));
+                    root.Playback.IsPaused = true;
+                    return;
+
                 case "lobby-watch":
                     PlayOneRound(root, loop);
                     loop.Pick(loop.Opponents.Count - 1);

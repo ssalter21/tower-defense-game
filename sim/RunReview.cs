@@ -13,6 +13,8 @@ namespace Sim
 
         private readonly List<Board> _boards = new List<Board>();
 
+        private readonly List<RoundReview?> _reviews = new List<RoundReview?>();
+
         internal int OpponentsAt(int round)
         {
             RequirePlayed(round);
@@ -21,6 +23,26 @@ namespace Sim
         }
 
         internal RoundReview ReviewAt(int round)
+        {
+            RequirePlayed(round);
+
+            while (_reviews.Count <= round)
+            {
+                _reviews.Add(null);
+            }
+
+            if (_reviews[round] is RoundReview kept)
+            {
+                return kept;
+            }
+
+            RoundReview review = Reviewed(round);
+            _reviews[round] = review;
+
+            return review;
+        }
+
+        private RoundReview Reviewed(int round)
         {
             int opponents = OpponentsAt(round);
             TowerLayout defense = _sent[round].Defense;

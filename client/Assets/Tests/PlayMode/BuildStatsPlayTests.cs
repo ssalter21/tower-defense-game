@@ -79,7 +79,13 @@ namespace Tests.PlayMode
             loop.Press();
 
             Assert.That(loop.Mode, Is.EqualTo(RunMode.Building));
+
+            var first = System.Diagnostics.Stopwatch.StartNew();
             Assert.That(root.Pointer.Range.Show(column, row), Is.True);
+            first.Stop();
+            TestContext.WriteLine("The first point at a standing tower took " + first.Elapsed.TotalMilliseconds.ToString("0.00") + " ms.");
+
+            Assert.That(root.Composing.LastRound, Is.SameAs(RoundReview.Of(loop.Run, 0)), "The review was worked out before the build phase opened, and once.");
 
             TowerTally tally = root.Pointer.Range.Tally;
             TowerTally expected = RoundReview.Of(loop.Run, 0).Towers.Single();
@@ -174,6 +180,36 @@ namespace Tests.PlayMode
             Assert.That(
                 Figure(root.Wheel.Readout, BuildFigures.HitPrefix + RosterNames.Of(creep)),
                 Is.EqualTo(root.Wheel.Wedges[index].Hit));
+        }
+
+        [Test]
+        public void ChoosingACreepWhileTheWheelIsOpenRedrawsItsHits()
+        {
+            MatchRoot root = Playfield();
+            root.BeginRun(TheMatchOnScreen.Seed, Scratch(), TheMatchOnScreen.Art());
+            ComposedRound round = root.Composing;
+
+            root.Wave.Open(0);
+            root.Wave.Choose(round.Sendable(0)[0]);
+            (int column, int row, int index) = Placeable(root);
+
+            Assert.That(root.Pointer.Open(column, row), Is.True);
+            root.Wheel.Hover(index);
+
+            Assert.That(root.Wheel.Document.rootVisualElement.Query<Label>(HexWheel.HitName).ToList(), Is.Empty);
+            Assert.That(root.Pointer.FollowAgainst(), Is.False, "Nothing has been chosen yet.");
+
+            root.Wave.Inspect(0);
+            UnitType creep = round.CreepIn(0);
+
+            Assert.That(root.Pointer.FollowAgainst(), Is.True, "The open wheel notices the choice.");
+            Assert.That(root.Wheel.IsOpen, Is.True, "And stays open.");
+            Assert.That(root.Wheel.Hovered, Is.EqualTo(index), "On the same wedge.");
+            Assert.That(root.Wheel.Document.rootVisualElement.Query<Label>(HexWheel.HitName).ToList(), Is.Not.Empty);
+            Assert.That(
+                Figure(root.Wheel.Readout, BuildFigures.HitPrefix + RosterNames.Of(creep)),
+                Is.EqualTo(root.Wheel.Wedges[index].Hit));
+            Assert.That(root.Pointer.FollowAgainst(), Is.False, "Once.");
         }
 
         [Test]

@@ -56,6 +56,8 @@ namespace View
 
         private float _scrollLeft;
 
+        private Vector3 _shake;
+
         private Vector3 _framedPivot;
         private float _framedDistance;
 
@@ -102,6 +104,32 @@ namespace View
         /// <see cref="ResetView"/> brings the pivot back to.
         /// </summary>
         public Vector3 FramedPivot => _framedPivot;
+
+        public event System.Action Steered;
+
+        public void Steer() => Steered?.Invoke();
+
+        public Vector3 Shake
+        {
+            get => _shake;
+
+            set
+            {
+                _shake = value;
+                Apply();
+            }
+        }
+
+        public void Glide(Vector3 pivot, float distance, float seconds)
+        {
+            float follow = 1f - Mathf.Exp(-SceneFraming.CameraGlidePerSecond * Mathf.Max(seconds, 0f));
+
+            PointAt(
+                Vector3.Lerp(_pivot, pivot, follow),
+                _yaw,
+                _pitch,
+                Mathf.Lerp(_distance, distance, follow));
+        }
 
         /// <summary>
         /// Builds the rig and its camera under <paramref name="parent"/>,
@@ -391,7 +419,7 @@ namespace View
 
             if (Camera != null)
             {
-                Camera.transform.localPosition = new Vector3(0f, 0f, -_distance);
+                Camera.transform.localPosition = new Vector3(_shake.x, _shake.y, _shake.z - _distance);
             }
         }
 
@@ -416,6 +444,7 @@ namespace View
 
                 if (mouse.rightButton.isPressed && drag != Vector2.zero)
                 {
+                    Steer();
                     Orbit(
                         drag.x * SceneFraming.CameraOrbitDegreesPerPixel,
                         drag.y * SceneFraming.CameraOrbitDegreesPerPixel);
@@ -426,6 +455,7 @@ namespace View
                 // the cursor exactly.
                 if (mouse.middleButton.isPressed && drag != Vector2.zero)
                 {
+                    Steer();
                     Fly(
                         new Vector3(-drag.x, 0f, -drag.y)
                         * SceneFraming.CameraPanDistanceFractionPerPixel);
@@ -435,6 +465,7 @@ namespace View
 
                 if (scroll != 0f)
                 {
+                    Steer();
                     Scroll(scroll);
                 }
             }
@@ -447,6 +478,7 @@ namespace View
             {
                 if (keyboard.fKey.wasPressedThisFrame)
                 {
+                    Steer();
                     ResetView();
                 }
 
@@ -454,6 +486,7 @@ namespace View
 
                 if (held != Vector3.zero)
                 {
+                    Steer();
                     Fly(
                         held * (SceneFraming.CameraFlyDistanceFractionPerSecond * Time.deltaTime));
                 }

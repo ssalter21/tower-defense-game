@@ -67,8 +67,9 @@ $declaration = @'
   4  client/Assets/Tests/EditMode/SceneRootTests.cs
  10  client/Assets/Tests/EditMode/SynthTests.cs
  15  client/Assets/Tests/EditMode/UnitArtFileTests.cs
+ 10  client/Assets/Tests/EditMode/WatchPlanTests.cs
   4  client/Assets/Tests/PlayMode/BoardSceneryViewTests.cs
- 5  client/Assets/Tests/PlayMode/BuildStatsPlayTests.cs
+ 6  client/Assets/Tests/PlayMode/BuildStatsPlayTests.cs
  18  client/Assets/Tests/PlayMode/BuildingTests.cs
  13  client/Assets/Tests/PlayMode/CameraRigTests.cs
   6  client/Assets/Tests/PlayMode/ChromeLayoutTests.cs
@@ -93,6 +94,7 @@ $declaration = @'
  16  client/Assets/Tests/PlayMode/TerrainPlayTests.cs
   3  client/Assets/Tests/PlayMode/TowerReviewPlayTests.cs
   6  client/Assets/Tests/PlayMode/TowerScoreTests.cs
+  7  client/Assets/Tests/PlayMode/WatchPlayTests.cs
  21  client/Assets/Tests/PlayMode/WaveTests.cs
   4  client/Assets/Tests/PlayMode/WheelPlayTests.cs
   4  client/Assets/Tests/PlayMode/WeaponSocketTests.cs

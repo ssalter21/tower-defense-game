@@ -28,6 +28,8 @@ namespace View
 
         private bool _opens;
 
+        private UnitType _openedAgainst;
+
         public HexWheel Wheel => _wheel;
 
         public BonusHover Bonus { get; private set; }
@@ -160,7 +162,21 @@ namespace View
             Range.Hide();
             _wave.Close();
             _wheel.Open(column, row, wedges);
+            _openedAgainst = _round.Against;
             _board.Lit(column, row);
+
+            return true;
+        }
+
+        public bool FollowAgainst()
+        {
+            if (!_wheel.IsOpen || ReferenceEquals(_round.Against, _openedAgainst))
+            {
+                return false;
+            }
+
+            _openedAgainst = _round.Against;
+            _wheel.Refresh(HexWheelChoices.At(_round, _wheel.Column, _wheel.Row));
 
             return true;
         }
@@ -218,6 +234,8 @@ namespace View
 
         private void Update()
         {
+            FollowAgainst();
+
             Mouse mouse = Mouse.current;
 
             if (mouse != null)

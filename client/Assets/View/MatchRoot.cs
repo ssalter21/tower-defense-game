@@ -146,6 +146,12 @@ namespace View
 
         public RangeHover Ranges { get; private set; }
 
+        public WatchDirector Director { get; private set; }
+
+        public DamageMeter Meter { get; private set; }
+
+        public bool CameraDirected { get; set; } = true;
+
         public MainMenu Menu { get; private set; }
 
         private void Awake()
@@ -458,6 +464,7 @@ namespace View
             // They are wired to the view that exists when they are built, and
             // there is a new view every round, so they come and go with it.
             Playback = new PlaybackController(view);
+            Playback.Pace(WatchPlan.Of(new Match(match.Map, match.Rules, match.Layout, match.Wave, match.Seed)));
 
             if (resume.HasValue)
             {
@@ -465,6 +472,10 @@ namespace View
             }
 
             Controls = PlaybackControls.Build(transform, Playback);
+            Director = WatchDirector.Build(transform, Playback, Playback.Plan, CameraRig, view.Route, CameraDirected);
+            Director.DirectingChanged += directing => CameraDirected = directing;
+            Controls.Attach(Director);
+            Meter = DamageMeter.Build(transform, view, Playback);
             Ranges = RangeHover.Build(transform, CameraRig.Camera, Map, match.Rules, StandingIn(match.Layout));
             Ranges.FollowPointer(Controls.Document);
             SoundDirector.Score(MusicPhase.Watch);
@@ -617,10 +628,14 @@ namespace View
         {
             SoundDirector.Score(MusicPhase.Build);
             Retire(Ranges);
+            Retire(Meter);
+            Retire(Director);
             Retire(Controls);
             Retire(MatchView);
 
             Ranges = null;
+            Meter = null;
+            Director = null;
             Controls = null;
             Playback = null;
             MatchView = null;

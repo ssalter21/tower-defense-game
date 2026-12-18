@@ -222,6 +222,15 @@ public class RoundReviewTests
     }
 
     [Fact]
+    public void A_review_is_worked_out_once_and_kept()
+    {
+        Run run = Fortified(rounds: 2, fieldSize: 2);
+
+        Assert.Same(RoundReview.Of(run, 1), RoundReview.Of(run, 1));
+        Assert.NotSame(RoundReview.Of(run, 0), RoundReview.Of(run, 1));
+    }
+
+    [Fact]
     public void A_review_moves_nothing_the_run_holds()
     {
         Run reviewed = Fortified(rounds: 2, fieldSize: 2);
