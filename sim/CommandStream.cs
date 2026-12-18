@@ -535,7 +535,7 @@ namespace Sim
             return read;
         }
 
-        /// <summary>The bytes. Always the current format version -- there is one writer.</summary>
+        /// <summary>The bytes, in the layout of the format version this record is stamped with -- the current one for every record made here.</summary>
         public byte[] ToBytes()
         {
             bool timed = Header.FormatVersion >= RecordFormat.TimedCommandVersion;

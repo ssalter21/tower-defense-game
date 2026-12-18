@@ -186,10 +186,10 @@ namespace Sim
             switch (header.FormatVersion)
             {
                 case 0:
-                    return ReadVersion0(cursor, header, halvesMayBeEmpty, timed: false);
+                    return ReadBody(cursor, header, halvesMayBeEmpty, timed: false);
 
                 case 1:
-                    return ReadVersion0(cursor, header, halvesMayBeEmpty, timed: true);
+                    return ReadBody(cursor, header, halvesMayBeEmpty, timed: true);
 
                 default:
                     throw cursor.Fault(
@@ -201,7 +201,7 @@ namespace Sim
             }
         }
 
-        /// <summary>The bytes. Always the current format version -- there is one writer.</summary>
+        /// <summary>The bytes, in the layout of the format version this record is stamped with -- the current one for every record made here.</summary>
         public byte[] ToBytes()
         {
             byte[] ghost = Ghost.ToBytes();
@@ -268,7 +268,7 @@ namespace Sim
         /// Version 0: <c>u16 stage</c>, then a whole defense record and a whole
         /// wave record.
         /// </summary>
-        private static RoundRecord ReadVersion0(
+        private static RoundRecord ReadBody(
             ByteCursor cursor, RecordHeader header, bool halvesMayBeEmpty, bool timed)
         {
             int stage = cursor.U16("the stage");

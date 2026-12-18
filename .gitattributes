@@ -63,3 +63,6 @@ client/Assets/StreamingAssets/**  text eol=lf
 *.png binary
 *.jpg binary
 *.wav binary
+
+# And the stored rounds, for the reason the command streams above are binary.
+*.round  binary

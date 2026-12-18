@@ -334,10 +334,6 @@ namespace Sim
             return new Board(shrunk, _issued);
         }
 
-        /// <summary>
-        /// The defense this board is, in the canonical order a match, a record
-        /// and the field pool all read: ascending by row and then by column.
-        /// </summary>
         public static bool AreAdjacent(int column, int row, int otherColumn, int otherRow)
         {
             long q = column - (long)((row - (row & 1)) / 2);
@@ -419,6 +415,10 @@ namespace Sim
             return new Board(merged, _issued);
         }
 
+        /// <summary>
+        /// The defense this board is, in the canonical order a match, a record
+        /// and the field pool all read: ascending by row and then by column.
+        /// </summary>
         public TowerLayout Layout()
         {
             Placement[] ordered = InCanonicalOrder();

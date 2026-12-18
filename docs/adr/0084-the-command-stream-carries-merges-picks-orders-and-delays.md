@@ -43,6 +43,12 @@ moved: the trace, the landmarks, the defense goldens and every number of `conten
 were, and only its stamp line says format 5. **The simulation version stays at 16**, because a format-5 stream
 with no merge, pick, order or delay resolves exactly as the same stream at format 4 did.
 
+`content/run.commands` holds none of the new fields, so two frozen fixtures hold them instead:
+`content/golden/command-5.commands`, a format-5 stream carrying a merge, two picks, two orders and a delayed
+slot, and `content/golden/round-1.round`, a format-1 stored round carrying two picks and two orders. Each is read
+back and compared with the values it was written from, so a change to the layout made to the writer and the
+reader together still goes red. Neither is replayed: the picks and orders in them are refused when played.
+
 ## The stored round, format 1
 
 A stored round at format 1 is format 0 ([ADR-0057](0057-a-stored-round-is-a-wall-and-a-wave-at-a-stage.md)) and
@@ -55,7 +61,8 @@ u16 order_count
   per order:  u16 order_id, i16 column, i16 row, u32 tick
 ```
 
-The picks are **the modifiers in force** for the run at that round, as a set, so they ascend. The orders are
+The picks are **the modifiers in force** for the run at that round, as a set, so they ascend — unlike a build
+phase's picks, which are stored in the order they were made. The orders are
 the ones given in that round. **A slot's delay is not stored again here:** the wave record inside a stored
 round already carries a `u32` tick offset per order, which is where a slot's release lands once a delay is
 applied, so a second copy would be free to disagree with the first. A stored round at format 0 reads with no

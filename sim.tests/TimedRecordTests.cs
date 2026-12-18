@@ -12,36 +12,18 @@ public class TimedRecordTests
     public void A_command_carrying_a_merge_a_pick_an_order_and_a_delay_round_trips_through_the_current_version()
     {
         Run run = TheCommands.Fresh();
-        IReadOnlyList<RecordCommand> decisions = TheCommands.Decisions(run);
-        WaveSlot[] slots = decisions[1].Slots.ToArray();
-
-        slots[0] = slots[0].Delayed(135);
-
-        BuildPhase phase = BuildPhase
-            .Of(slots)
-            .With(BuildAction.Merge(20, 0, 0, 1, 0))
-            .With(BuildAction.Of(ActionKind.Place, 3, 9, 0))
-            .Picking(7)
-            .Picking(3)
-            .Ordering(Early)
-            .Ordering(Late);
-        var commands = new List<RecordCommand>(decisions) { [1] = RecordCommand.Of(2, phase) };
-
+        IReadOnlyList<RecordCommand> commands = EveryShape(run);
         byte[] bytes = CommandStream.Of(run, commands).ToBytes();
         CommandStream read = CommandStream.FromBytes(bytes);
 
         Assert.Equal(5, read.Header.FormatVersion);
         Assert.Equal(commands, read.Commands);
         Assert.Equal(bytes, read.ToBytes());
-        Assert.Equal(new[] { 7, 3 }, read.Commands[1].Picks);
-        Assert.Equal(new[] { Early, Late }, read.Commands[1].Orders);
-        Assert.Equal(135, read.Commands[1].Slots[0].Delay);
-        Assert.Equal(BuildAction.Merge(20, 0, 0, 1, 0), read.Commands[1].Actions[0]);
-        Assert.Equal(phase.Picks, read.Commands[1].ToPhase().Picks);
-        Assert.Equal(phase.Orders, read.Commands[1].ToPhase().Orders);
-        Assert.Equal(phase.Slots, read.Commands[1].ToPhase().Slots);
+        Assert.Equal(commands[1].ToPhase().Picks, read.Commands[1].ToPhase().Picks);
+        Assert.Equal(commands[1].ToPhase().Orders, read.Commands[1].ToPhase().Orders);
+        Assert.Equal(commands[1].ToPhase().Slots, read.Commands[1].ToPhase().Slots);
 
-        int plain = CommandStream.Of(run, decisions).ToBytes().Length;
+        int plain = CommandStream.Of(run, TheCommands.Decisions(run)).ToBytes().Length;
 
         Assert.Equal(
             plain
@@ -50,6 +32,36 @@ public class TimedRecordTests
                 + (2 * RecordFormat.PickBytes)
                 + (2 * RecordFormat.TimedOrderBytes),
             bytes.Length);
+    }
+
+    [Fact]
+    public void The_frozen_command_stream_at_version_5_reads_back_every_shape_it_was_written_with()
+    {
+        string path = RepoLayout.GoldenCommandFile(5);
+        byte[] frozen = File.ReadAllBytes(path);
+        CommandStream read = CommandStream.FromBytes(Path.GetFileName(path), frozen);
+
+        Assert.Equal(5, read.Header.FormatVersion);
+        Assert.Equal(EveryShape(TheCommands.Fresh()), read.Commands);
+        Assert.Equal(new[] { 7, 3 }, read.Commands[1].Picks);
+        Assert.Equal(new[] { Early, Late }, read.Commands[1].Orders);
+        Assert.Equal(135, read.Commands[1].Slots[0].Delay);
+        Assert.Equal(BuildAction.Merge(20, 0, 0, 1, 0), read.Commands[1].Actions[0]);
+        Assert.Equal(frozen, read.ToBytes());
+    }
+
+    [Fact]
+    public void The_frozen_stored_round_at_version_1_reads_back_its_picks_and_orders()
+    {
+        string path = Path.Combine(RepoLayout.GoldenDirectory, "round-1.round");
+        byte[] frozen = File.ReadAllBytes(path);
+        RoundRecord read = RoundRecord.FromBytes(Path.GetFileName(path), frozen);
+
+        Assert.Equal(1, read.Header.FormatVersion);
+        Assert.Equal(Stage, read.Stage);
+        Assert.Equal(new[] { 2, 9 }, read.Picks);
+        Assert.Equal(new[] { Early, Late }, read.Orders);
+        Assert.Equal(frozen, read.ToBytes());
     }
 
     [Fact]
@@ -195,15 +207,7 @@ public class TimedRecordTests
     public void A_stored_round_carries_its_picks_and_orders_through_the_current_version()
     {
         UnitTypeTable types = TheMatch.Types();
-        RoundRecord written = RoundRecord.Of(
-            TheMatch.Map(),
-            TheMatch.Layout(types),
-            TheMatch.Wave(types),
-            types,
-            Stage,
-            GhostRecord.NoMapHandle,
-            new[] { 2, 9 },
-            new[] { Early, Late });
+        RoundRecord written = Timed(types);
         byte[] bytes = written.ToBytes();
 
         RoundRecord read = RoundRecord.FromBytes("round", bytes);
@@ -251,6 +255,36 @@ public class TimedRecordTests
                 new[] { 9, 2 },
                 Array.Empty<TimedOrder>()));
     }
+
+    internal static IReadOnlyList<RecordCommand> EveryShape(Run run)
+    {
+        IReadOnlyList<RecordCommand> decisions = TheCommands.Decisions(run);
+        WaveSlot[] slots = decisions[1].Slots.ToArray();
+
+        slots[0] = slots[0].Delayed(135);
+
+        BuildPhase phase = BuildPhase
+            .Of(slots)
+            .With(BuildAction.Merge(20, 0, 0, 1, 0))
+            .With(BuildAction.Of(ActionKind.Place, 3, 9, 0))
+            .Picking(7)
+            .Picking(3)
+            .Ordering(Early)
+            .Ordering(Late);
+
+        return new List<RecordCommand>(decisions) { [1] = RecordCommand.Of(2, phase) };
+    }
+
+    internal static RoundRecord Timed(UnitTypeTable types) =>
+        RoundRecord.Of(
+            TheMatch.Map(),
+            TheMatch.Layout(types),
+            TheMatch.Wave(types),
+            types,
+            Stage,
+            GhostRecord.NoMapHandle,
+            new[] { 2, 9 },
+            new[] { Early, Late });
 
     private static RoundRecord Plain(UnitTypeTable types) =>
         RoundRecord.Of(
