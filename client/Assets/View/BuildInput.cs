@@ -36,6 +36,8 @@ namespace View
 
         public RangeHover Range { get; private set; }
 
+        public OrderPins Orders { get; private set; }
+
         public static BuildInput Build(
             Transform parent,
             ComposedRound round,
@@ -72,6 +74,8 @@ namespace View
                 round.LastRoundAt,
                 (column, row) => FusionWords.Of(round.Ladder, round.TypeOf, round.StandingOn(column, row)));
 
+            input.Orders = OrderPins.Build(host.transform, camera, round);
+
             wheel.Keep(otherChrome == null ? 0f : RunHeader.BarHeight, WaveBar.BarHeight);
             wave.Changed += input.Redraw;
 
@@ -80,6 +84,13 @@ namespace View
 
         public void Point(Vector2 screenPoint)
         {
+            if (_round.Aiming != null)
+            {
+                Aim(screenPoint);
+
+                return;
+            }
+
             if (_wheel.IsOpen)
             {
                 Bonus.Hide();
@@ -96,10 +107,12 @@ namespace View
                 _board.Unlit();
                 Bonus.Hide();
                 Range.Hide();
+                _round.PointNowhere();
 
                 return;
             }
 
+            _round.Point(column, row);
             Bonus.Show(column, row);
             Range.Show(column, row);
 
@@ -123,6 +136,13 @@ namespace View
 
         public bool Click(Vector2 screenPoint)
         {
+            if (_round.Aiming != null)
+            {
+                return !IsOverChrome(screenPoint)
+                    && HexPicking.TryPick(_camera, screenPoint, _round.Map, out int aimedColumn, out int aimedRow)
+                    && PlaceOrder(aimedColumn, aimedRow);
+            }
+
             if (_wheel.IsOpen)
             {
                 int wedge = _wheel.WedgeAt(screenPoint);
@@ -225,8 +245,56 @@ namespace View
 
         public bool Shortcut(int index) => index < HexWheel.ShortcutCount && Choose(index);
 
+        public bool PlaceOrder(int column, int row)
+        {
+            if (_round.Aiming == null)
+            {
+                return false;
+            }
+
+            bool placed = _round.PlaceAimed(column, row) >= 0;
+
+            SoundDirector.Play(placed ? Sound.PlaceTower : Sound.Refusal);
+            Orders.HideAim();
+            Orders.Follow();
+
+            return placed;
+        }
+
+        private void Aim(Vector2 screenPoint)
+        {
+            if (_wheel.IsOpen)
+            {
+                _wheel.Close();
+            }
+
+            Bonus.Hide();
+            Range.Hide();
+
+            if (IsOverChrome(screenPoint) || !HexPicking.TryPick(_camera, screenPoint, _round.Map, out int column, out int row))
+            {
+                _round.PointNowhere();
+                Orders.HideAim();
+                _board.Unlit();
+
+                return;
+            }
+
+            _round.Point(column, row);
+            Orders.ShowAim(column, row);
+            _board.Lit(column, row);
+        }
+
         public bool Dismiss()
         {
+            if (_round.Aiming != null)
+            {
+                _round.StopAiming();
+                Orders.HideAim();
+
+                return true;
+            }
+
             if (!_wheel.IsOpen)
             {
                 return false;

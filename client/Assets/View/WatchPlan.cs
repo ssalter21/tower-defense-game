@@ -38,6 +38,8 @@ namespace View
 
         public const int KillFlashTicks = 8;
 
+        public const int OrderTicksAfter = Match.TicksPerSecond;
+
         private readonly long[] _damage;
 
         private readonly int[] _kills;
@@ -58,6 +60,10 @@ namespace View
 
         private readonly float[] _subjects;
 
+        private readonly int[] _orderTicks;
+
+        private readonly float[] _orderPlaces;
+
         public WatchPlan(
             int finalTick,
             float routeLength,
@@ -69,7 +75,9 @@ namespace View
             float[] focus,
             float[] lead,
             int[] leakTicks,
-            int[][] killTicksByTower)
+            int[][] killTicksByTower,
+            int[] orderTicks = null,
+            float[] orderPlaces = null)
         {
             int windows = WindowOf(finalTick) + 1;
 
@@ -93,6 +101,14 @@ namespace View
             _lead = lead;
             _leakTicks = leakTicks ?? throw new ArgumentNullException(nameof(leakTicks));
             _killTicksByTower = killTicksByTower ?? throw new ArgumentNullException(nameof(killTicksByTower));
+            _orderTicks = orderTicks ?? Array.Empty<int>();
+            _orderPlaces = orderPlaces ?? new float[_orderTicks.Length];
+
+            if (_orderPlaces.Length != _orderTicks.Length)
+            {
+                throw new ArgumentException("Every order the plan watches needs one place on the road, or NaN for none.");
+            }
+
             _speeds = Paced();
             _subjects = Cut();
         }
@@ -110,6 +126,21 @@ namespace View
         public int Windows => _damage.Length;
 
         public IReadOnlyList<int> LeakTicks => _leakTicks;
+
+        public IReadOnlyList<int> OrderTicks => _orderTicks;
+
+        public bool AroundAnOrder(int tick)
+        {
+            foreach (int order in _orderTicks)
+            {
+                if (tick >= order - OrderMarks.CountdownTicks && tick <= order + OrderTicksAfter)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         public static int WindowOf(int tick) => Math.Max(0, tick) / WindowTicks;
 
@@ -217,6 +248,21 @@ namespace View
                 lead.Add(float.NaN);
             }
 
+            var orderTicks = new List<int>();
+            var orderPlaces = new List<float>();
+
+            foreach (PlacedOrder order in match.Layout.Orders)
+            {
+                if (order.Tick >= match.Tick)
+                {
+                    continue;
+                }
+
+                int index = Arrival.RouteIndexOf(match.Map, order.Column, order.Row);
+                orderTicks.Add(order.Tick);
+                orderPlaces.Add(index == Arrival.OffTheRoad ? float.NaN : index);
+            }
+
             var killTicksByTower = new int[towers][];
 
             for (int tower = 0; tower < towers; tower++)
@@ -235,7 +281,9 @@ namespace View
                 focus.ToArray(),
                 lead.ToArray(),
                 leakTicks.ToArray(),
-                killTicksByTower);
+                killTicksByTower,
+                orderTicks.ToArray(),
+                orderPlaces.ToArray());
         }
 
         private static void Sample(
@@ -405,7 +453,7 @@ namespace View
             {
                 int window = WindowOf(tick);
                 float interest = window < _damage.Length ? InterestOf(window, peak) : 0f;
-                float share = Math.Min(1f, interest / FullInterest);
+                float share = AroundAnOrder(tick) ? 1f : Math.Min(1f, interest / FullInterest);
 
                 target[tick] = quiet + ((fight - quiet) * share);
             }
@@ -431,6 +479,29 @@ namespace View
             }
 
             return speeds;
+        }
+
+        private bool OrderPlaceIn(int window, out float place)
+        {
+            int start = window * WindowTicks;
+            int end = start + WindowTicks - 1;
+
+            for (int index = 0; index < _orderTicks.Length; index++)
+            {
+                int from = _orderTicks[index] - OrderMarks.CountdownTicks;
+                int to = _orderTicks[index] + OrderTicksAfter;
+
+                if (end >= from && start <= to && !float.IsNaN(_orderPlaces[index]))
+                {
+                    place = _orderPlaces[index];
+
+                    return true;
+                }
+            }
+
+            place = float.NaN;
+
+            return false;
         }
 
         private static void Beat(float[] beat, int tick)
@@ -482,6 +553,12 @@ namespace View
                 if (_leaks[window] > 0 || (window + 1 < _leaks.Length && _leaks[window + 1] > 0))
                 {
                     current = RouteLength;
+                    held = 0f;
+                    quiet = 0f;
+                }
+                else if (OrderPlaceIn(window, out float place))
+                {
+                    current = place;
                     held = 0f;
                     quiet = 0f;
                 }

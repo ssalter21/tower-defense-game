@@ -132,6 +132,8 @@ namespace View
         /// <summary>The effects the event stream drives, and the only thing it drives.</summary>
         public MatchDecorations Decorations { get; private set; }
 
+        public OrderMarks OrderMarks { get; private set; }
+
         public MatchSounds Sounds { get; } = new MatchSounds();
 
         /// <summary>The creep views, live and idle.</summary>
@@ -246,6 +248,8 @@ namespace View
             // Instant-resolve, and it is the same call as everything else:
             // construct, run, and never pull a snapshot.
             FinalTick = new Match(map, rules, layout, wave, seed).Resolve().FinalTick;
+            OrderMarks = new OrderMarks(transform, map, layout.Orders, FinalTick);
+            Decorations.Orders = OrderMarks;
 
             // Starting a match and seeking to its first tick are the same
             // thing, so they are the same code. Nothing about a seek is a
@@ -313,6 +317,7 @@ namespace View
             DrawTowers(blend);
             DrawProjectiles(blend);
             Decorations.Pose(blend);
+            OrderMarks?.Pose(Previous == null ? Current.Tick : Previous.Tick + blend);
         }
 
         private readonly Dictionary<int, Vector3> _settledCreepPositions = new Dictionary<int, Vector3>();
@@ -472,6 +477,7 @@ namespace View
             }
 
             Decorations?.DestroyAssets();
+            OrderMarks?.Destroy();
         }
 
         /// <summary>

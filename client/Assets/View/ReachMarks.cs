@@ -48,6 +48,8 @@ namespace View
             }
         }
 
+        public Color Tint { get; set; } = ChromeTheme.Palette.Mine;
+
         public IReadOnlyList<Hex> Covered => _reach;
 
         public IReadOnlyList<Hex> Hidden => _hidden;
@@ -103,6 +105,33 @@ namespace View
             }
         }
 
+        public void FindArea(int column, int row, int radiusMilliHex)
+        {
+            Clear();
+
+            if (!_map.IsOnTheGrid(column, row))
+            {
+                return;
+            }
+
+            Hex centre = Hex.FromOddRowOffset(column, row);
+            int level = _map.LevelAt(centre);
+
+            for (int cellRow = 0; cellRow < _map.Height; cellRow++)
+            {
+                for (int cellColumn = 0; cellColumn < _map.Width; cellColumn++)
+                {
+                    Hex cell = Hex.FromOddRowOffset(cellColumn, cellRow);
+
+                    if (cell == centre || Reach.Encloses(centre, level, radiusMilliHex, cell, _map.LevelAt(cell)))
+                    {
+                        _reach.Add(cell);
+                        _reached.Add(cell);
+                    }
+                }
+            }
+        }
+
         public void Project(Func<Vector3, Vector2> toPanel)
         {
             _reachCorners.Clear();
@@ -139,7 +168,7 @@ namespace View
 
             for (int index = 0; index < _reach.Count; index++)
             {
-                painter.fillColor = ChromeTheme.Fade(ChromeTheme.Palette.Mine, _route.Contains(_reach[index]) ? RouteReachFill : ReachFill);
+                painter.fillColor = ChromeTheme.Fade(Tint, _route.Contains(_reach[index]) ? RouteReachFill : ReachFill);
                 Outline(painter, _reachCorners[index]);
                 painter.Fill();
             }
@@ -156,7 +185,7 @@ namespace View
 
             for (int pass = 0; pass < 2; pass++)
             {
-                Color line = pass == 0 ? ChromeTheme.Palette.InkSolid : ChromeTheme.Palette.Mine;
+                Color line = pass == 0 ? ChromeTheme.Palette.InkSolid : Tint;
                 painter.strokeColor = ChromeTheme.Fade(line, strength);
                 painter.lineWidth = pass == 0 ? 5f : 2.5f;
                 painter.lineCap = LineCap.Round;
@@ -187,7 +216,7 @@ namespace View
         {
             foreach (Vector2 pip in _coveredPips)
             {
-                painter.fillColor = ChromeTheme.Palette.Mine;
+                painter.fillColor = Tint;
                 Circle(painter, pip, PipRadius);
                 painter.Fill();
 

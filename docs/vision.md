@@ -338,6 +338,10 @@ one. **Orders fire during a wave, but they are given before it**: a defense plac
 an area effect at a hex on a tick of the fight — a slow, an armour strip or a flat strike — and a sender may hold
 any wave slot back up to a minute, both free. No input reaches a wave once it starts; what the watched wave adds is
 the moment a player placed and is waiting for ([ADR-0089](adr/0089-a-defense-gives-timed-orders-and-a-sender-holds-slots-back.md)).
+An order is placed on a hex and timed on a strip in seconds, helped only by when an unhindered creep of each kind
+would walk onto that hex; when it fires the watched wave counts it down, holds at 1× and draws it from its tick
+([ADR-0090](adr/0090-orders-are-placed-on-a-board-and-a-timeline-and-drawn-by-their-tick.md)); the words, layout
+and looks are not signed.
 
 **Nothing is forecast, save the one forecast a run can pick.** The `forecast` modifier grants one for the run: it
 plays the coming round once for the board and wave as they stand — against the real field solo, against the other

@@ -515,7 +515,54 @@ namespace View.Editor
             }
         }
 
-        private static void PlayOneRound(MatchRoot root, RunLoop loop)
+        private static void PlayOneRound(MatchRoot root, RunLoop loop) => PlayOneRound(root, loop, null);
+
+        private static readonly int[] OrderedTicks = { 300, 420 };
+
+        private static TimedOrder OrderOnTheRoad(ComposedRound round, int orderId, int along, int tick)
+        {
+            Hex.ToOddRowOffset(round.Map.Route[Mathf.Min(along, round.Map.Route.Count - 1)], out int column, out int row);
+
+            return TimedOrder.Of(orderId, column, row, tick);
+        }
+
+        private static void Ordered(MatchRoot root, RunLoop loop, int first, int second, int seekTo, bool sheet)
+        {
+            int along = root.Composing.Map.Route.Count / 3;
+
+            PlayOneRound(root, loop, round =>
+            {
+                round.Order(OrderOnTheRoad(round, first, along, OrderedTicks[0]));
+                round.Order(OrderOnTheRoad(round, second, along + 4, OrderedTicks[1]));
+            });
+
+            if (sheet)
+            {
+                loop.GoOn();
+                loop.Sheet.Follow();
+                VisualElement section = loop.Sheet.Orders.Root;
+                section.schedule.Execute(() => section.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(section));
+
+                return;
+            }
+
+            root.Playback.SeekTo(seekTo);
+            root.Playback.IsPaused = true;
+        }
+
+        private static void OrderPlaced(MatchRoot root, RunLoop loop)
+        {
+            ComposedRound round = root.Composing;
+
+            SendOneOfEach(root);
+            TimedOrder order = OrderOnTheRoad(round, 1, round.Map.Route.Count / 3, 0);
+            round.Order(TimedOrder.Of(order.OrderId, order.Column, order.Row, round.DefaultTickAt(order.Column, order.Row) + 60));
+            round.Point(order.Column, order.Row);
+            loop.Orders.Follow();
+            root.Pointer.Orders.Follow();
+        }
+
+        private static void PlayOneRound(MatchRoot root, RunLoop loop, Action<ComposedRound> orders)
         {
             ComposedRound round = root.Composing;
 
@@ -526,6 +573,7 @@ namespace View.Editor
 
             root.Building.Follow();
             SendOneOfEach(root);
+            orders?.Invoke(round);
 
             loop.Commit();
 
@@ -773,6 +821,37 @@ namespace View.Editor
                     Forecasted(root, loop);
                     return;
 
+                case "build-orders":
+                    OrderPlaced(root, loop);
+                    return;
+
+                case "build-hold":
+                    SendOneOfEach(root);
+                    root.Wave.HoldLonger(0);
+                    root.Wave.HoldLonger(0);
+                    root.Wave.HoldLonger(0);
+                    return;
+
+                case "watch-order-countdown":
+                    Ordered(root, loop, 3, 1, OrderedTicks[0] - 40, false);
+                    return;
+
+                case "watch-order-strike":
+                    Ordered(root, loop, 3, 1, OrderedTicks[0] + 5, false);
+                    return;
+
+                case "watch-order-slow":
+                    Ordered(root, loop, 1, 2, OrderedTicks[0] + 8, false);
+                    return;
+
+                case "watch-order-strip":
+                    Ordered(root, loop, 1, 2, OrderedTicks[1] + 8, false);
+                    return;
+
+                case "score-orders":
+                    Ordered(root, loop, 3, 1, 0, true);
+                    return;
+
                 case "build-bonus-hover":
                     HoverOn(root, shot.cell == "damage" ? MapCell.DamageBonus : MapCell.RangeBonus);
                     return;
@@ -800,7 +879,8 @@ namespace View.Editor
                     throw new InvalidDataException(
                         "No state called \"" + shot.state + "\". It is build, build-placed, build-hover, "
                         + "build-wheel, build-offer, build-creep-card, build-creep-list, build-celebrate, watch, "
-                        + "watch-resume, over, score, build-standing-hover, build-against, build-picked-card, build-forecast, lobby-wait, "
+                        + "watch-resume, over, score, build-standing-hover, build-against, build-picked-card, build-forecast, build-orders, build-hold, watch-order-countdown, "
+                        + "watch-order-strike, watch-order-slow, watch-order-strip, score-orders, lobby-wait, "
                         + "lobby-watch, lobby-score, menu or settings.");
             }
         }

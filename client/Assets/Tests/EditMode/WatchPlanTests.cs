@@ -198,6 +198,32 @@ namespace Tests.EditMode
             return new Match(record.Map, rules, record.Ghost.ToLayout(types), record.Wave.ToScript(types), record.Seed);
         }
 
+        [Test]
+        public void AnOrderIsWatchedAtOneTimesFromItsCountdownWithTheCameraOnItsHex()
+        {
+            int finalTick = (Windows * WatchPlan.WindowTicks) - 1;
+            const int fires = 300;
+            const float place = 12f;
+            var nothing = new float[Windows];
+
+            for (int window = 0; window < Windows; window++)
+            {
+                nothing[window] = float.NaN;
+            }
+
+            var plan = new WatchPlan(
+                finalTick, Route, -1, new long[Windows], new int[Windows], new int[Windows], new int[Windows],
+                nothing, nothing, new int[0], new int[0][], new[] { fires }, new[] { place });
+
+            Assert.That(plan.OrderTicks, Is.EqualTo(new[] { fires }));
+            Assert.That(plan.SpeedAt(0), Is.EqualTo(WatchPlan.QuietSpeed).Within(1e-4f));
+            Assert.That(plan.SpeedAt(fires - OrderMarks.CountdownTicks), Is.EqualTo(WatchPlan.FightSpeed).Within(1e-4f));
+            Assert.That(plan.SpeedAt(fires), Is.EqualTo(WatchPlan.FightSpeed).Within(1e-4f));
+            Assert.That(plan.SpeedAt(fires + WatchPlan.OrderTicksAfter), Is.EqualTo(WatchPlan.FightSpeed).Within(1e-4f));
+            Assert.That(plan.HasSubjectAt(0), Is.False);
+            Assert.That(plan.SubjectAt(fires), Is.EqualTo(place));
+        }
+
         private static WatchPlan Plan(
             int windows,
             Func<int, long> damage,

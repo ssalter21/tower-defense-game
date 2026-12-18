@@ -73,7 +73,7 @@ namespace View
 
         public const float StepperSize = 26f;
 
-        private const float CardHeight = ChromeTheme.Space.S * 2f + ChromeTheme.Size.Portrait + ChromeTheme.Space.XS + ChromeTheme.Type.Label + ChromeTheme.Space.XS + StepperSize;
+        private const float CardHeight = ChromeTheme.Space.S * 2f + ChromeTheme.Size.Portrait + ChromeTheme.Space.XS + ChromeTheme.Type.Label + ChromeTheme.Space.XS + StepperSize + ChromeTheme.Space.XS + StepperSize;
 
         private const float ListPortrait = 28f;
 
@@ -879,14 +879,24 @@ namespace View
             box.Add(name);
 
             Label order = ChromeTheme.Badge(
-                (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                (_round.ReleasePosition(index) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
                 ChromeTheme.Palette.Gold,
                 ChromeTheme.Palette.GoldInk,
                 "Order");
             Corner(order, left: true);
             box.Add(order);
 
+            int held = _round.HoldOf(index);
+            Label starts = ChromeTheme.Badge(
+                OrderWords.Clock(_round.FirstReleaseOf(index)),
+                held > 0 ? ChromeTheme.Palette.Mine : ChromeTheme.Palette.Control,
+                held > 0 ? ChromeTheme.Palette.InkSolid : ChromeTheme.Palette.Text,
+                "Starts");
+            Corner(starts, left: false);
+            box.Add(starts);
+
             box.Add(Stepper(index, creep, count));
+            box.Add(HoldStepper(index, held));
 
             int grabbed = index;
 
@@ -982,6 +992,59 @@ namespace View
             middle.Add(cost);
 
             row.Add(StepButton("More", IconKind.Plus, more ? ChromeTheme.Palette.Gold : ChromeTheme.Palette.TextDim, () => Increase(index)));
+
+            return row;
+        }
+
+        public void HoldLonger(int index) => HoldBy(index, OrderWords.HoldStepTicks);
+
+        public void HoldShorter(int index) => HoldBy(index, -OrderWords.HoldStepTicks);
+
+        private void HoldBy(int index, int ticks)
+        {
+            if (index < 0 || index >= _round.Slots.Count)
+            {
+                return;
+            }
+
+            int next = _round.HoldOf(index) + ticks;
+
+            if (!_round.CanHold(index, next))
+            {
+                _round.Refuse();
+
+                return;
+            }
+
+            Close();
+            _round.Hold(index, next);
+            SoundDirector.Play(Sound.Click);
+            Redraw();
+        }
+
+        private VisualElement HoldStepper(int index, int held)
+        {
+            var row = new VisualElement { name = "Hold", pickingMode = PickingMode.Ignore };
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            row.style.justifyContent = Justify.SpaceBetween;
+            row.style.width = ChromeTheme.Size.Card - ChromeTheme.Space.S * 2f;
+            row.style.height = StepperSize;
+            row.style.flexShrink = 0f;
+            row.style.marginTop = ChromeTheme.Space.XS;
+
+            bool shorter = _round.CanHold(index, held - OrderWords.HoldStepTicks);
+            bool longer = _round.CanHold(index, held + OrderWords.HoldStepTicks);
+
+            row.Add(StepButton("HoldShorter", IconKind.Minus, shorter ? ChromeTheme.Palette.Text : ChromeTheme.Palette.TextDim, () => HoldShorter(index)));
+
+            Label words = ChromeTheme.Label(OrderWords.HoldOf(held), TextRole.Caption, "HoldTime");
+            words.style.letterSpacing = 0f;
+            words.style.whiteSpace = WhiteSpace.NoWrap;
+            words.style.color = held > 0 ? ChromeTheme.Palette.Mine : ChromeTheme.Palette.TextMuted;
+            row.Add(words);
+
+            row.Add(StepButton("HoldLonger", IconKind.Plus, longer ? ChromeTheme.Palette.Mine : ChromeTheme.Palette.TextDim, () => HoldLonger(index)));
 
             return row;
         }

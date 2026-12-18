@@ -62,6 +62,7 @@ $declaration = @'
   5  client/Assets/Tests/EditMode/LaunchSettingsTests.cs
   4  client/Assets/Tests/EditMode/MatchContentTests.cs
   3  client/Assets/Tests/EditMode/ModifierWordsTests.cs
+  2  client/Assets/Tests/EditMode/OrderWordsTests.cs
   2  client/Assets/Tests/EditMode/PortraitTests.cs
   4  client/Assets/Tests/EditMode/RoadTilingMeshTests.cs
   3  client/Assets/Tests/EditMode/RosterNamesTests.cs
@@ -69,7 +70,7 @@ $declaration = @'
   4  client/Assets/Tests/EditMode/SceneRootTests.cs
  10  client/Assets/Tests/EditMode/SynthTests.cs
  15  client/Assets/Tests/EditMode/UnitArtFileTests.cs
- 11  client/Assets/Tests/EditMode/WatchPlanTests.cs
+ 12  client/Assets/Tests/EditMode/WatchPlanTests.cs
   4  client/Assets/Tests/PlayMode/BoardSceneryViewTests.cs
  6  client/Assets/Tests/PlayMode/BuildStatsPlayTests.cs
  18  client/Assets/Tests/PlayMode/BuildingTests.cs
@@ -82,6 +83,7 @@ $declaration = @'
   5  client/Assets/Tests/PlayMode/LobbyPlayTests.cs
   2  client/Assets/Tests/PlayMode/LocomotionTests.cs
  40  client/Assets/Tests/PlayMode/MatchViewTests.cs
+  7  client/Assets/Tests/PlayMode/OrdersPlayTests.cs
   2  client/Assets/Tests/PlayMode/ParityRunTests.cs
   4  client/Assets/Tests/PlayMode/PlayableHeadPoisonTests.cs
   5  client/Assets/Tests/PlayMode/PicksPlayTests.cs

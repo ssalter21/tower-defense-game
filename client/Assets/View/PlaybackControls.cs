@@ -95,6 +95,10 @@ namespace View
 
         public SliderInt Scrubber { get; private set; }
 
+        public IReadOnlyList<VisualElement> OrderMarks => _orderMarks;
+
+        private readonly List<VisualElement> _orderMarks = new List<VisualElement>();
+
         public Label Readout { get; private set; }
 
         public UIDocument Document { get; private set; }
@@ -309,6 +313,23 @@ namespace View
             _played.style.bottom = 0f;
             _played.style.backgroundColor = ChromeTheme.Palette.Gold;
             travel.Add(_played);
+
+            if (_playback.Plan != null && _playback.FinalTick > 0)
+            {
+                foreach (int tick in _playback.Plan.OrderTicks)
+                {
+                    var mark = new VisualElement { name = "OrderMark", pickingMode = PickingMode.Ignore };
+                    mark.style.position = Position.Absolute;
+                    mark.style.left = Length.Percent(100f * tick / _playback.FinalTick);
+                    mark.style.top = 0f;
+                    mark.style.bottom = 0f;
+                    mark.style.width = ChromeTheme.Space.XS;
+                    mark.style.marginLeft = -ChromeTheme.Space.XS * 0.5f;
+                    mark.style.backgroundColor = ChromeTheme.Palette.Mine;
+                    travel.Add(mark);
+                    _orderMarks.Add(mark);
+                }
+            }
 
             slider.SetValueWithoutNotify(_playback.Tick);
             slider.RegisterValueChangedCallback(changed => Scrub(changed.newValue));

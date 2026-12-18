@@ -786,9 +786,29 @@ namespace View
             Signature(emitter?.Bubble ?? BubbleSignature.None, emitterId, radiusMilliHex);
         }
 
+        public OrderMarks Orders { get; set; }
+
+        public int OrdersHeard { get; private set; }
+
         public void OrderFired(int orderId, int column, int row, int tick, int radiusMilliHex)
         {
             EventsHeard++;
+            OrdersHeard++;
+
+            if (Sounds == null || Orders == null || !Orders.Heard(column, row, out Vector3 at))
+            {
+                return;
+            }
+
+            foreach (PlacedOrder order in Orders.Orders)
+            {
+                if (order.Type.Id == orderId && order.Column == column && order.Row == row && order.Tick == tick)
+                {
+                    Sounds.Cue(OrderMarks.SoundOf(order.Type), -1 - orderId, at);
+
+                    return;
+                }
+            }
         }
 
 

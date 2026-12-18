@@ -521,7 +521,7 @@ namespace View
         public bool CanSendMore(int index) =>
             index >= 0
             && index < Slots.Count
-            && Resolves(Rewritten(index, WaveSlot.Of(Slots[index].TypeId, Slots[index].Count + One)));
+            && Resolves(Rewritten(index, WaveSlot.Of(Slots[index].TypeId, Slots[index].Count + One, Slots[index].Delay)));
 
         /// <summary>
         /// Puts one of <paramref name="creep"/> in the box at
@@ -558,14 +558,14 @@ namespace View
             // means something on screen counted the row wrong, which wants a
             // stack trace and not a wave quietly composed at the wrong position.
             Bounded(index, Slots.Count);
-            Compose(Rewritten(index, WaveSlot.Of(creep.Id, One)));
+            Compose(Rewritten(index, WaveSlot.Of(creep.Id, One, index < Slots.Count ? Slots[index].Delay : 0)));
         }
 
         /// <summary>Sends one more of what the box at <paramref name="index"/> holds.</summary>
         public void SendMore(int index)
         {
             Bounded(index, Slots.Count - One);
-            Compose(Rewritten(index, WaveSlot.Of(Slots[index].TypeId, Slots[index].Count + One)));
+            Compose(Rewritten(index, WaveSlot.Of(Slots[index].TypeId, Slots[index].Count + One, Slots[index].Delay)));
         }
 
         /// <summary>
@@ -599,7 +599,7 @@ namespace View
         private WaveSlot[] Lowered(int index) =>
             Slots[index].Count <= One
                 ? Without(index)
-                : Rewritten(index, WaveSlot.Of(Slots[index].TypeId, Slots[index].Count - One));
+                : Rewritten(index, WaveSlot.Of(Slots[index].TypeId, Slots[index].Count - One, Slots[index].Delay));
 
         /// <summary>
         /// Sends one fewer. At one more than is carried this empties the box,
@@ -777,6 +777,297 @@ namespace View
             _phase = grown;
             Version++;
         }
+
+        public const int OffRoadTick = 300;
+
+        private UnitType _timing;
+
+        public OrderTable OrderTypes => _types.Orders;
+
+        public IReadOnlyList<TimedOrder> Orders => _phase.Orders;
+
+        public bool CanOrderMore => _phase.Orders.Count < OrderTable.MostARound;
+
+        public OrderType Aiming { get; private set; }
+
+        public int Moving { get; private set; } = -1;
+
+        public int Selected { get; set; } = -1;
+
+        public int PointingColumn { get; private set; } = -1;
+
+        public int PointingRow { get; private set; } = -1;
+
+        public bool IsPointing => PointingColumn >= 0;
+
+        public UnitType Timing
+        {
+            get
+            {
+                UnitType chosen = InForce(_timing) ?? Against;
+
+                return chosen ?? (_roster.Length > 0 ? _roster[0] : null);
+            }
+
+            set => _timing = value;
+        }
+
+        public void Point(int column, int row)
+        {
+            if (column == PointingColumn && row == PointingRow)
+            {
+                return;
+            }
+
+            PointingColumn = column;
+            PointingRow = row;
+        }
+
+        public void PointNowhere() => Point(-1, -1);
+
+        public void Aim(OrderType type)
+        {
+            if (type != null && !CanOrderMore)
+            {
+                Refuse();
+
+                return;
+            }
+
+            Aiming = type;
+            Moving = -1;
+            Version++;
+        }
+
+        public void AimMove(int index)
+        {
+            if (index < 0 || index >= Orders.Count)
+            {
+                return;
+            }
+
+            Aiming = OrderTypes.ById(Orders[index].OrderId);
+            Moving = index;
+            Selected = index;
+            Version++;
+        }
+
+        public void StopAiming()
+        {
+            if (Aiming == null)
+            {
+                return;
+            }
+
+            Aiming = null;
+            Moving = -1;
+            Version++;
+        }
+
+        public bool Allows(TimedOrder order)
+        {
+            try
+            {
+                Resolve(_phase.Ordering(order));
+
+                return true;
+            }
+            catch (SimulationException)
+            {
+                return false;
+            }
+        }
+
+        public int Order(TimedOrder order)
+        {
+            TakeOrders(_phase.Ordering(order));
+            Selected = IndexOf(order);
+
+            return Selected;
+        }
+
+        public void Unorder(int index)
+        {
+            if (index < 0 || index >= Orders.Count)
+            {
+                return;
+            }
+
+            TakeOrders(_phase.WithoutOrder(index));
+            Selected = -1;
+
+            if (Moving == index)
+            {
+                Aiming = null;
+                Moving = -1;
+            }
+        }
+
+        public int Retime(int index, int tick)
+        {
+            if (index < 0 || index >= Orders.Count)
+            {
+                return -1;
+            }
+
+            TimedOrder was = Orders[index];
+
+            return Replace(index, TimedOrder.Of(was.OrderId, was.Column, was.Row, Clamp(tick)));
+        }
+
+        public int Reposition(int index, int column, int row)
+        {
+            if (index < 0 || index >= Orders.Count)
+            {
+                return -1;
+            }
+
+            TimedOrder was = Orders[index];
+
+            return Replace(index, TimedOrder.Of(was.OrderId, column, row, was.Tick));
+        }
+
+        public int PlaceAimed(int column, int row)
+        {
+            if (Aiming == null)
+            {
+                return -1;
+            }
+
+            int placed;
+
+            if (Moving >= 0)
+            {
+                placed = Reposition(Moving, column, row);
+            }
+            else
+            {
+                TimedOrder order = TimedOrder.Of(Aiming.Id, column, row, DefaultTickAt(column, row));
+
+                if (!CanOrderMore || !Allows(order))
+                {
+                    Refuse();
+
+                    return -1;
+                }
+
+                placed = Order(order);
+            }
+
+            Aiming = null;
+            Moving = -1;
+            Version++;
+
+            return placed;
+        }
+
+        public int DefaultTickAt(int column, int row)
+        {
+            UnitType creep = Timing;
+            int walking = creep is null ? Arrival.OffTheRoad : WalkingTick(creep, column, row);
+
+            return walking == Arrival.OffTheRoad ? OffRoadTick : Clamp(walking);
+        }
+
+        public int WalkingTick(UnitType creep, int column, int row) =>
+            creep is null ? Arrival.OffTheRoad : Arrival.TickReaching(_map, InForce(creep), 0, column, row);
+
+        public IReadOnlyList<SlotArrival> SlotsReaching(int column, int row) =>
+            Arrival.OfSlots(_map, Phase, _inForce, column, row);
+
+        public int FirstReleaseOf(int slot) => _phase.FirstReleaseOf(slot);
+
+        public int HoldOf(int slot) => slot >= 0 && slot < Slots.Count ? Slots[slot].Delay : 0;
+
+        public bool CanHold(int slot, int ticks) =>
+            slot >= 0 && slot < Slots.Count && ticks >= 0 && ticks <= BuildPhase.LongestDelay;
+
+        public void Hold(int slot, int ticks)
+        {
+            if (!CanHold(slot, ticks))
+            {
+                Refuse();
+
+                return;
+            }
+
+            BuildPhase held = _phase.Delaying(slot, ticks);
+
+            _resolved = Resolve(held);
+            _phase = held;
+            Version++;
+        }
+
+        public IReadOnlyList<int> ReleaseOrder()
+        {
+            var slots = new List<int>();
+
+            for (int slot = 0; slot < Slots.Count; slot++)
+            {
+                slots.Add(slot);
+            }
+
+            return slots.OrderBy(FirstReleaseOf).ThenBy(slot => slot).ToList();
+        }
+
+        public int ReleasePosition(int slot)
+        {
+            IReadOnlyList<int> order = ReleaseOrder();
+
+            for (int position = 0; position < order.Count; position++)
+            {
+                if (order[position] == slot)
+                {
+                    return position;
+                }
+            }
+
+            return -1;
+        }
+
+        private int Replace(int index, TimedOrder order)
+        {
+            BuildPhase without = _phase.WithoutOrder(index);
+            BuildPhase with = without.Ordering(order);
+
+            try
+            {
+                Resolve(with);
+            }
+            catch (SimulationException)
+            {
+                Refuse();
+
+                return index;
+            }
+
+            TakeOrders(with);
+            Selected = IndexOf(order);
+
+            return Selected;
+        }
+
+        private void TakeOrders(BuildPhase next)
+        {
+            _resolved = Resolve(next);
+            _phase = next;
+            Version++;
+        }
+
+        private int IndexOf(TimedOrder order)
+        {
+            for (int index = Orders.Count - 1; index >= 0; index--)
+            {
+                if (Orders[index].Equals(order))
+                {
+                    return index;
+                }
+            }
+
+            return -1;
+        }
+
+        private static int Clamp(int tick) => Math.Max(0, Math.Min(OrderTable.LatestTick, tick));
 
         /// <summary>
         /// The rungs the tower on a cell may be upgraded into right now, in the

@@ -171,6 +171,10 @@ namespace View
 
         public PicksChrome Picks { get; private set; }
 
+        public OrdersChrome Orders { get; private set; }
+
+        public MatchRoot Root => _root;
+
         public int ForecastsSpent { get; private set; }
 
         public RoundForecast LastForecast { get; private set; }
@@ -432,6 +436,7 @@ namespace View
 
             loop.Sheet = ScoreSheet.Build(root.transform, loop);
             loop.Picks = PicksChrome.Build(loop.Header, loop);
+            loop.Orders = OrdersChrome.Build(loop.Header, loop);
 
             loop.OpenBuildPhase();
 
