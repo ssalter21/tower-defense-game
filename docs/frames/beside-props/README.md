@@ -34,24 +34,34 @@ neighbour's asked tile taken. `Tests.EditMode/BesideStandingTests` holds each li
 ## The board
 
 [`../beside-props.txt`](../beside-props.txt) stands the three capstones with a Mage on the exact tile each
-prop asks for, three more Mages around each, and two neighbours of each left free. Which tile a prop asks for
+prop asks for, more Mages around each, and neighbours of each left free. Which tile a prop asks for
 was **computed from the resting facing** (`RoutePath.FacingFrom` — the nearest point of the route) rather
 than guessed, because "one tile to its right" is a different board cell for every tower:
 
 | capstone | stands at | faces | asks for | free neighbours |
 |---|---|---|---|---|
-| the Mortar | (9, 3) | (0.50, −0.87) | (8, 3) | (10, 2), (10, 4) |
-| the Consecration | (13, 3) | (0.00, −1.00) | (12, 3) | (14, 2), (14, 4) |
+| the Mortar | (4, 6) | (0.00, 1.00) | (5, 6) | (4, 7), and (3, 5), (3, 6), (3, 7) behind |
+| the Consecration | (8, 9) | (0.00, −1.00) | (7, 9) | (9, 8), (9, 10) |
 | the Overgrowth | (12, 9) | (0.00, 1.00) | (13, 9) | (13, 8), (13, 10) |
 
 The ring is Mages because Archers did not reach: an Archer's 3200 is three hexes on the flat and the loader
 refused `(9, 2)` because the climb between levels is counted against reach.
 
+**Two clusters moved on 18 December 2026.** Since 15 December a hill hides the route from a tower standing
+lower than a hex between them ([ADR-0077](../../adr/0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md)),
+and the loader refused two cells of the board this was, whatever stood on them: `(9, 2)`, a ring cell of the
+Mortar's at `(9, 3)`, and `(12, 3)`, the tile the Consecration's font asked for at `(13, 3)`. With `(9, 2)`
+empty the turret took it, a hollow behind the ring where the camera cannot see it. So the Mortar stands at
+`(4, 6)` with a Mage closing the tile behind and the turret left the one in front, and the Consecration at
+`(8, 9)`. **Those two facings were worked by hand** from the nearest road hex, `(4, 4)` straight above and
+`(8, 11)` straight below, and not read off `RoutePath.FacingFrom`; the frames show each prop off the tile it
+asked for.
+
 ## The frames
 
 `played/wide/` is the framing the built player uses and the one that decides; `played/close/` is a
 `-Distance 22` pass. The close pass earns its place on this board: the rig crops toward the middle of the
-corridor, and the three clusters stand in the upper and right middle, so every one of them is in the close
+corridor, and the three clusters stand in the left, lower and right middle, so every one of them is in the close
 frame with the prop legible. Both are committed — see [`.gitignore`](.gitignore).
 
 Frames are named after the board (`beside-props-tick-*.png`), which is `capture-match-frames.ps1`'s own
