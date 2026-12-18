@@ -20,8 +20,8 @@ namespace Sim
     /// <summary>
     /// One round, as the three numbers it is: what got past everybody else,
     /// what got past me, and what my defense was paid for the bodies it killed.
-    /// The first two are leak costs -- gold, priced one for one off whatever
-    /// walked to the exit -- and the third is gold too, off the bounty column of
+    /// The first two are leak costs -- gold, each body's price scaled by the
+    /// health it reached the exit with -- and the third is gold too, off the bounty column of
     /// whatever died.
     /// </summary>
     /// <remarks>
@@ -80,7 +80,7 @@ namespace Sim
                     + leakCost.ToString(CultureInfo.InvariantCulture)
                     + " in leak cost "
                     + direction
-                    + " it. A leak costs its creep's price one for one and a price is never negative, so a "
+                    + " it. A leak costs a share of its creep's price and a price is never negative, so a "
                     + "round below zero is a subtraction somebody performed twice.");
             }
 

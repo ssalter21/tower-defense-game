@@ -46,6 +46,16 @@ namespace View.Editor
         /// <summary>The exit.</summary>
         public const char ExitMark = 'E';
 
+        public const char WaterMark = '~';
+
+        public const char ForestMark = 'T';
+
+        public const char RockMark = '^';
+
+        public const char RangeBonusMark = 'R';
+
+        public const char DamageBonusMark = 'D';
+
         /// <summary>The letter the ground tier is written with. Tiers count up from it.</summary>
         public const char GroundLevelMark = 'a';
 
@@ -281,6 +291,11 @@ namespace View.Editor
                 case MapCell.Route: return CorridorMark;
                 case MapCell.Spawn: return SpawnMark;
                 case MapCell.Exit: return ExitMark;
+                case MapCell.Water: return WaterMark;
+                case MapCell.Forest: return ForestMark;
+                case MapCell.Rock: return RockMark;
+                case MapCell.RangeBonus: return RangeBonusMark;
+                case MapCell.DamageBonus: return DamageBonusMark;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(cell), cell, "No mark for this cell.");
             }
@@ -302,7 +317,7 @@ namespace View.Editor
             {
                 Hex.ToOddRowOffset(hex.Neighbour(direction), out int otherColumn, out int otherRow);
 
-                if (Holds(otherColumn, otherRow) && CellAt(otherColumn, otherRow) != MapCell.Ground)
+                if (Holds(otherColumn, otherRow) && MapCells.IsCorridor(CellAt(otherColumn, otherRow)))
                 {
                     touching++;
                 }

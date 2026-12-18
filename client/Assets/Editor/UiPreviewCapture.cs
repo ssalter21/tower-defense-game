@@ -101,6 +101,8 @@ namespace View.Editor
         /// </summary>
         private const float FrameAspect = 16f / 9f;
 
+        private static float _aspect = FrameAspect;
+
         /// <summary>
         /// How many frames a shot is left to settle before it is read.
         /// </summary>
@@ -115,6 +117,8 @@ namespace View.Editor
         private const int SettleFrames = 8;
 
         private static Spec _spec;
+
+        private static IDisposable _motion;
 
         private static Manifest _manifest;
 
@@ -167,6 +171,8 @@ namespace View.Editor
             /// <summary>Pixel width of a sheet. Height follows from the aspect.</summary>
             public int width = 1600;
 
+            public int height;
+
             public ShotSpec[] shots = Array.Empty<ShotSpec>();
         }
 
@@ -178,8 +184,9 @@ namespace View.Editor
             public string label;
 
             /// <summary>
-            /// Which moment of a run to draw: <c>build</c>, <c>build-placed</c>
-            /// or <c>build-offer</c>. See <see cref="ApplyState"/>.
+            /// Which moment of a run to draw: <c>build</c>, <c>build-placed</c>,
+            /// <c>build-hover</c>, <c>build-wheel</c> or <c>build-offer</c>. See
+            /// <see cref="ApplyState"/>.
             /// </summary>
             public string state = "build";
 
@@ -208,6 +215,26 @@ namespace View.Editor
 
             public int wave = 1;
 
+            public string cell;
+
+            public int hover = -1;
+
+            public int creeps = 2;
+
+            public string lobby;
+
+            public string name = "ana";
+
+            public int players = 2;
+
+            public int withheld;
+
+            public int back;
+
+            public bool towers;
+
+            public int seed;
+
             public string notes;
         }
 
@@ -231,6 +258,7 @@ namespace View.Editor
 
         public static void Run()
         {
+            using var motion = ChromeMotion.Stop();
             string specPath = BatchArguments.Value(SpecArgument);
 
             if (string.IsNullOrEmpty(specPath))
@@ -261,6 +289,8 @@ namespace View.Editor
             // armed for whatever the developer opens the editor for next.
             SessionState.SetBool(PendingKey, false);
 
+            _motion = ChromeMotion.Stop();
+
             try
             {
                 _spec = JsonUtility.FromJson<Spec>(File.ReadAllText(SessionState.GetString(SpecKey, string.Empty)));
@@ -281,7 +311,8 @@ namespace View.Editor
                 Directory.CreateDirectory(_spec.outDir);
 
                 int width = Mathf.Max(320, _spec.width);
-                int height = Mathf.Max(1, Mathf.RoundToInt(width / FrameAspect));
+                int height = _spec.height > 0 ? _spec.height : Mathf.Max(1, Mathf.RoundToInt(width / FrameAspect));
+                _aspect = (float)width / height;
 
                 // The screen as well as the texture. See the note on this class:
                 // the offer is pinned through a conversion that reads the screen,
@@ -304,6 +335,7 @@ namespace View.Editor
             catch (Exception error)
             {
                 Debug.LogError("UiPreviewCapture: could not start -- " + error);
+                RestoreMotion();
                 EditorApplication.Exit(1);
             }
         }
@@ -333,16 +365,17 @@ namespace View.Editor
             // with no sides and shows the background through every step.
             root.Build(record.Map, MatchSceneBuilder.Tiles(), MatchSceneBuilder.Scenery(), MatchSceneBuilder.Dressing());
 
-            RunLoop loop = OpensOnTheWrapper(shot)
-                ? null
-                : root.BeginRun(record.Seed, RunFolder(shot), MatchSceneBuilder.Art());
+            RunLoop loop = OpensOnTheWrapper(shot) ? null
+                : IsPuzzle(shot) ? root.BeginPuzzle(PuzzleFor(shot), MatchSceneBuilder.Art())
+                : IsLobby(shot) ? root.BeginLobbyRun(SeedOf(shot, record), LobbySeatFor(shot), MatchSceneBuilder.Art(), shot.seed > 0)
+                : root.BeginRun(SeedOf(shot, record), RunFolder(shot), MatchSceneBuilder.Art(), shot.seed > 0);
 
             Camera camera = root.CameraRig.Camera;
             camera.backgroundColor = SceneFraming.BackgroundColor;
 
             // Framed for the sheet rather than for whatever aspect a headless
             // editor reports, which is 640 by 480 and never rendered.
-            camera.aspect = FrameAspect;
+            camera.aspect = _aspect;
 
             // Pointed at the sheet for the whole shot rather than for the read,
             // because the offer is positioned off the camera's pixel rect every
@@ -360,10 +393,19 @@ namespace View.Editor
             {
                 OpenWrapper(shot, root, record.Seed);
             }
+            else if (IsPuzzle(shot))
+            {
+                ApplyPuzzle(shot, root, loop);
+            }
             else
             {
                 PlayTo(root, loop, shot.wave);
                 ApplyState(shot, root, loop);
+
+                if (shot.state != "build-celebrate" && loop.Header != null)
+                {
+                    loop.Header.DismissCelebration();
+                }
             }
 
             ApplyCandidate(shot, root, loop);
@@ -395,8 +437,78 @@ namespace View.Editor
                         + "board before the shot.");
                 }
 
+                GoOnToTheNextRound(loop);
+            }
+        }
+
+        private static void GoOnToTheNextRound(RunLoop loop)
+        {
+            do
+            {
                 loop.GoOn();
             }
+            while (loop.Mode == RunMode.Scoring);
+        }
+
+        private static bool IsLobby(ShotSpec shot) => shot.state.StartsWith("lobby-", StringComparison.Ordinal);
+
+        private static LobbySeat LobbySeatFor(ShotSpec shot)
+        {
+            string source = Path.Combine(Path.GetTempPath(), shot.lobby ?? string.Empty);
+            string folder = Path.Combine(Path.GetTempPath(), "UiPreviewCapture-lobby");
+
+            if (string.IsNullOrWhiteSpace(shot.lobby) || !Directory.Exists(source))
+            {
+                throw new InvalidDataException(
+                    "A lobby shot reads its other players from " + source + ", which is not there. "
+                    + "tools/capture-lobby.ps1 fills it with tools/seed-lobby.ps1 before it captures.");
+            }
+
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+
+            Directory.CreateDirectory(folder);
+
+            var bots = new SortedSet<string>(StringComparer.Ordinal);
+
+            foreach (string path in Directory.GetFiles(source, "*" + LobbyNaming.Extension))
+            {
+                if (LobbyNaming.TryParse(Path.GetFileName(path), out string bot, out _))
+                {
+                    bots.Add(bot);
+                }
+            }
+
+            var seated = new List<string>(bots);
+
+            if (seated.Count < shot.players - 1)
+            {
+                throw new InvalidDataException(
+                    source + " holds " + seated.Count + " players, and the shot sits " + (shot.players - 1)
+                    + " beside its own.");
+            }
+
+            seated = seated.GetRange(0, shot.players - 1);
+
+            for (int index = 0; index < seated.Count; index++)
+            {
+                bool held = index >= seated.Count - shot.withheld;
+
+                for (int stage = RoundRecord.FirstStage; stage <= shot.wave; stage++)
+                {
+                    if (held && stage == shot.wave)
+                    {
+                        continue;
+                    }
+
+                    string name = LobbyNaming.FileName(seated[index], stage);
+                    File.Copy(Path.Combine(source, name), Path.Combine(folder, name));
+                }
+            }
+
+            return new LobbySeat(shot.name, folder, Lobby.SmallestLobby);
         }
 
         private static void PlayToTheEnd(MatchRoot root, RunLoop loop)
@@ -404,11 +516,58 @@ namespace View.Editor
             while (loop.Mode != RunMode.Over)
             {
                 PlayOneRound(root, loop);
-                loop.GoOn();
+                GoOnToTheNextRound(loop);
             }
         }
 
-        private static void PlayOneRound(MatchRoot root, RunLoop loop)
+        private static void PlayOneRound(MatchRoot root, RunLoop loop) => PlayOneRound(root, loop, null);
+
+        private static readonly int[] OrderedTicks = { 300, 420 };
+
+        private static TimedOrder OrderOnTheRoad(ComposedRound round, int orderId, int along, int tick)
+        {
+            Hex.ToOddRowOffset(round.Map.Route[Mathf.Min(along, round.Map.Route.Count - 1)], out int column, out int row);
+
+            return TimedOrder.Of(orderId, column, row, tick);
+        }
+
+        private static void Ordered(MatchRoot root, RunLoop loop, int first, int second, int seekTo, bool sheet)
+        {
+            int along = root.Composing.Map.Route.Count / 3;
+
+            PlayOneRound(root, loop, round =>
+            {
+                round.Order(OrderOnTheRoad(round, first, along, OrderedTicks[0]));
+                round.Order(OrderOnTheRoad(round, second, along + 4, OrderedTicks[1]));
+            });
+
+            if (sheet)
+            {
+                loop.GoOn();
+                loop.Sheet.Follow();
+                VisualElement section = loop.Sheet.Orders.Root;
+                section.schedule.Execute(() => section.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(section));
+
+                return;
+            }
+
+            root.Playback.SeekTo(seekTo);
+            root.Playback.IsPaused = true;
+        }
+
+        private static void OrderPlaced(MatchRoot root, RunLoop loop)
+        {
+            ComposedRound round = root.Composing;
+
+            SendOneOfEach(root);
+            TimedOrder order = OrderOnTheRoad(round, 1, round.Map.Route.Count / 3, 0);
+            round.Order(TimedOrder.Of(order.OrderId, order.Column, order.Row, round.DefaultTickAt(order.Column, order.Row) + 60));
+            round.Point(order.Column, order.Row);
+            loop.Orders.Follow();
+            root.Pointer.Orders.Follow();
+        }
+
+        private static void PlayOneRound(MatchRoot root, RunLoop loop, Action<ComposedRound> orders)
         {
             ComposedRound round = root.Composing;
 
@@ -418,15 +577,175 @@ namespace View.Editor
             }
 
             root.Building.Follow();
-            root.Palette.Follow();
+            SendOneOfEach(root);
+            orders?.Invoke(round);
 
+            loop.Commit();
+
+            if (loop.InLobby)
+            {
+                loop.PollNow();
+
+                if (loop.Mode == RunMode.Waiting)
+                {
+                    throw new InvalidOperationException(
+                        "Wave " + loop.Wave + " is still waiting at the barrier (" + loop.Lobby.Barrier
+                        + (loop.Lobby.Problem == null ? string.Empty : "; " + loop.Lobby.Problem)
+                        + "), so the shot cannot play past it.");
+                }
+            }
+        }
+
+        private static void ComposeAndCommit(MatchRoot root, RunLoop loop)
+        {
+            foreach (BuildAction action in CoverThenUpgradeBot.Decide(loop.Run))
+            {
+                root.Composing.Do(action);
+            }
+
+            root.Building.Follow();
             SendOneOfEach(root);
 
             loop.Commit();
+            loop.PollNow();
         }
 
         private static bool OpensOnTheWrapper(ShotSpec shot) =>
-            shot.state == "menu" || shot.state == "settings";
+            shot.state == "menu" || shot.state == "settings" || shot.state == "pause" || shot.state == "puzzle-list";
+
+        private static bool IsPuzzle(ShotSpec shot) => shot.state.StartsWith("puzzle-", StringComparison.Ordinal) && shot.state != "puzzle-list";
+
+        private const string PuzzlePlayer = "ana";
+
+        private static string PuzzleFolder()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "UiPreviewCapture-puzzles");
+
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+
+            return PuzzleShelf.SolutionsIn(folder);
+        }
+
+        private static PuzzleEntry PuzzleFor(ShotSpec shot)
+        {
+            int id = Math.Max(1, shot.seed);
+            string folder = PuzzleFolder();
+            var found = PuzzleShelf.Texts(PuzzleShelf.Directory).First(text => text.Source == Puzzle.FileNameOf(id));
+            PuzzleEntry entry = PuzzleEntry.Of(found.Source, found.Text, found.Par, PuzzleShelf.Content(), folder, PuzzlePlayer);
+
+            if (shot.state == "puzzle-solved")
+            {
+                Directory.CreateDirectory(folder);
+                BuildPhase par = entry.ParAnswer;
+                File.WriteAllText(Path.Combine(folder, PuzzleSolution.FileNameOf(id, "ben")), PuzzleSolution.Of(entry.Puzzle, "ben", par).ToText());
+                File.WriteAllText(Path.Combine(folder, PuzzleSolution.FileNameOf(id, "cy")), PuzzleSolution.Of(entry.Puzzle, "cy", Worse(entry, par, 1)).ToText());
+                File.WriteAllText(Path.Combine(folder, PuzzleSolution.FileNameOf(id, "dee")), PuzzleSolution.Of(entry.Puzzle, "dee", Worse(entry, par, 2)).ToText());
+            }
+
+            entry.ReadBest();
+
+            return entry;
+        }
+
+        private static LaunchSettings PuzzleLaunch()
+        {
+            string lobby = Path.GetDirectoryName(PuzzleFolder());
+            var launch = new LaunchSettings { LobbyFolder = lobby };
+            string folder = PuzzleShelf.SolutionsIn(lobby);
+            string player = PuzzleShelf.PlayerOf(launch);
+            PuzzleContent content = PuzzleShelf.Content();
+            var texts = PuzzleShelf.Texts(PuzzleShelf.Directory);
+
+            for (int index = 0; index < 3; index++)
+            {
+                PuzzleEntry entry = PuzzleEntry.Of(texts[index].Source, texts[index].Text, texts[index].Par, content, folder, player);
+                BuildPhase answer = index == 1 || entry.Puzzle.Kind == PuzzleKind.Break ? entry.ParAnswer : Worse(entry, entry.ParAnswer, index);
+                entry.Record(entry.Round.Judge(answer));
+            }
+
+            return launch;
+        }
+
+        private static BuildPhase Worse(PuzzleEntry entry, BuildPhase par, int steps)
+        {
+            Run run = entry.Round.Fresh();
+            ComposedRound round = ComposedRound.For(run);
+            round.HoldAgainst(entry.Setup);
+            round.Adopt(par);
+
+            for (int step = 0; step < steps; step++)
+            {
+                BuildAction? extra = Extra(round);
+
+                if (extra == null)
+                {
+                    break;
+                }
+
+                round.Do(extra.Value);
+            }
+
+            return round.Phase;
+        }
+
+        private static BuildAction? Extra(ComposedRound round)
+        {
+            foreach (UnitType tower in round.Palette)
+            {
+                for (int row = 0; row < round.Map.Height; row++)
+                {
+                    for (int column = 0; column < round.Map.Width; column++)
+                    {
+                        BuildAction place = BuildAction.Of(ActionKind.Place, tower.Id, column, row);
+
+                        if (round.Allows(place))
+                        {
+                            return place;
+                        }
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private static void ApplyPuzzle(ShotSpec shot, MatchRoot root, RunLoop loop)
+        {
+            loop.Header.DismissCelebration();
+
+            switch (shot.state)
+            {
+                case "puzzle-build":
+                    break;
+
+                case "puzzle-break-sent":
+                    root.Wave.Open(0);
+                    root.Wave.Choose(root.Composing.Sendable(0)[0]);
+                    root.Wave.Increase(0);
+                    root.Wave.Increase(0);
+                    root.Wave.Close();
+                    break;
+
+                case "puzzle-solved":
+                    root.Composing.Adopt(loop.Puzzle.ParAnswer);
+                    loop.Press();
+                    loop.Press();
+                    loop.Sheet.Follow();
+                    break;
+
+                case "puzzle-failed":
+                    loop.Press();
+                    loop.Press();
+                    loop.Sheet.Follow();
+                    break;
+
+                default:
+                    throw new InvalidDataException("No puzzle state called '" + shot.state + "'.");
+            }
+        }
 
         private static string RunFolder(ShotSpec shot) =>
             shot.state == "over" ? EmptiedOverFolder() : Path.GetTempPath();
@@ -445,11 +764,28 @@ namespace View.Editor
 
         private static void OpenWrapper(ShotSpec shot, MatchRoot root, ulong seed)
         {
-            MainMenu menu = root.OpenMenu(seed, MatchSceneBuilder.Art(), new LaunchSettings());
+            MainMenu menu = root.OpenMenu(
+                seed,
+                MatchSceneBuilder.Art(),
+                shot.state == "pause" ? new LaunchSettings { LobbyFolder = Path.GetTempPath() }
+                : shot.state == "puzzle-list" ? PuzzleLaunch()
+                : new LaunchSettings());
 
             if (shot.state == "settings")
             {
                 menu.OpenSettings();
+            }
+
+            if (shot.state == "puzzle-list")
+            {
+                menu.OpenPuzzles();
+                menu.Puzzles.WaitUntilRead();
+            }
+
+            if (shot.state == "pause")
+            {
+                menu.StartRun();
+                menu.Pause();
             }
         }
 
@@ -471,7 +807,6 @@ namespace View.Editor
             }
 
             root.Wave.Close();
-            root.Palette.Follow();
         }
 
         private static bool Offered(IReadOnlyList<UnitType> sendable, UnitType creep)
@@ -493,7 +828,7 @@ namespace View.Editor
         /// <remarks>
         /// Every state here is reached through the same methods the pointer goes
         /// through — <see cref="ComposedRound.Do"/> and
-        /// <see cref="TowerPalette.Offer"/> — so a state that the rules would
+        /// <see cref="BuildInput.Open"/> — so a state that the rules would
         /// refuse a player is a state this cannot reach either. A sheet showing
         /// an arrangement the game cannot produce is worse than no sheet, since
         /// it gets chosen and then cannot be built.
@@ -509,9 +844,42 @@ namespace View.Editor
                     PlayToTheEnd(root, loop);
                     return;
 
+                case "lobby-wait":
+                    ComposeAndCommit(root, loop);
+                    return;
+
+                case "watch":
+                    PlayOneRound(root, loop);
+                    root.Playback.SeekTo(root.Playback.FinalTick / 3);
+                    root.Playback.IsPaused = true;
+                    return;
+
+                case "watch-leak":
+                    PlayOneRound(root, loop);
+                    root.Playback.SeekTo(Mathf.Max(0, root.Playback.Plan.FirstLeakTick));
+                    root.Playback.IsPaused = true;
+                    return;
+
+                case "lobby-watch":
+                    PlayOneRound(root, loop);
+                    loop.Pick(loop.Opponents.Count - 1);
+                    return;
+
+                case "lobby-score":
+                    PlayOneRound(root, loop);
+                    loop.GoOn();
+                    ReviewEarlier(loop, shot);
+                    return;
+
+                case "score":
+                    PlayOneRound(root, loop);
+                    loop.GoOn();
+                    ReviewEarlier(loop, shot);
+                    return;
+
                 case "build-placed":
                     Place(root, shot, out _, out _);
-                    Send(root, 2);
+                    Send(root, shot.creeps);
                     return;
 
                 case "build-hover":
@@ -528,31 +896,432 @@ namespace View.Editor
 
                 case "build-offer":
                     Place(root, shot, out int column, out int row);
-                    root.Palette.Offer(column, row);
-                    root.Palette.Follow();
+                    OpenWheel(root, shot, column, row);
+                    return;
 
-                    // Refused rather than drawn. An offer that did not open
-                    // renders as an ordinary build phase, so a sheet of it is a
-                    // picture of the wrong thing that looks entirely reasonable
-                    // -- which is the species of failure this project keeps
-                    // deleting.
-                    if (!root.Palette.IsOffering)
+                case "build-creep-card":
+                    Place(root, shot, out _, out _);
+                    Send(root, shot.creeps);
+                    root.Wave.Inspect(Mathf.Max(0, shot.hover));
+                    return;
+
+                case "build-creep-list":
+                    Place(root, shot, out _, out _);
+                    Send(root, shot.creeps);
+                    root.Wave.Open(root.Composing.Slots.Count);
+                    root.Wave.InspectChoice(Mathf.Max(0, shot.hover));
+                    return;
+
+                case "build-celebrate":
+                    loop.Header.Follow();
+                    return;
+
+                case "watch-resume":
+                    PlayOneRound(root, loop);
+                    root.Playback.SeekTo(root.Playback.FinalTick / 2);
+                    root.Playback.IsPaused = true;
+                    loop.Watch(attacking: true);
+                    root.Playback.SeekTo(root.Playback.FinalTick / 5);
+                    loop.Watch(attacking: false);
+                    return;
+
+                case "build-sell":
+                    Place(root, shot, out int soldColumn, out int soldRow);
+                    OpenWheel(root, shot, soldColumn, soldRow);
+                    root.Wheel.Hover(SellWedge(root));
+                    return;
+
+                case "build-bonus":
+                    OpenOn(root, shot, shot.cell == "damage" ? MapCell.DamageBonus : MapCell.RangeBonus);
+                    return;
+
+                case "build-range-hover":
+                    Place(root, shot, out int rangedColumn, out int rangedRow);
+                    root.Building.Lit(rangedColumn, rangedRow);
+                    root.Pointer.Range.Show(rangedColumn, rangedRow);
+                    return;
+
+                case "build-standing-hover":
+                    Placement standing = root.Composing.Board.Placements[0];
+                    root.Building.Lit(standing.Column, standing.Row);
+                    root.Pointer.Range.Show(standing.Column, standing.Row);
+                    return;
+
+                case "build-against":
+                    Send(root, Mathf.Max(1, shot.creeps));
+                    root.Wave.Inspect(root.Composing.Slots.Count - 1);
+                    root.Wave.StopInspecting();
+
+                    if (!OpenableCell(root, shot.cell, out int againstColumn, out int againstRow))
                     {
-                        throw new InvalidOperationException(
-                            "The ladder did not open on the "
-                            + root.Composing.StandingOn(column, row).Label
-                            + " at (" + column + ", " + row + "). Either nothing it becomes is authored "
-                            + "in content/upgrades.txt, or the purse cannot cover the rung: "
-                            + root.Composing.Gold + " gold is left.");
+                        throw new InvalidOperationException("No empty cell opens the wheel.");
                     }
 
+                    OpenWheel(root, shot, againstColumn, againstRow);
+                    return;
+
+                case "build-picked-card":
+                    PickedCard(root, loop, shot);
+                    return;
+
+                case "build-forecast":
+                    Forecasted(root, loop);
+                    return;
+
+                case "build-orders":
+                    OrderPlaced(root, loop);
+                    return;
+
+                case "build-hold":
+                    SendOneOfEach(root);
+                    root.Wave.HoldLonger(0);
+                    root.Wave.HoldLonger(0);
+                    root.Wave.HoldLonger(0);
+                    return;
+
+                case "watch-order-countdown":
+                    Ordered(root, loop, 3, 1, OrderedTicks[0] - 40, false);
+                    return;
+
+                case "watch-order-strike":
+                    Ordered(root, loop, 3, 1, OrderedTicks[0] + 5, false);
+                    return;
+
+                case "watch-order-slow":
+                    Ordered(root, loop, 1, 2, OrderedTicks[0] + 8, false);
+                    return;
+
+                case "watch-order-strip":
+                    Ordered(root, loop, 1, 2, OrderedTicks[1] + 8, false);
+                    return;
+
+                case "score-orders":
+                    Ordered(root, loop, 3, 1, 0, true);
+                    return;
+
+                case "build-bonus-hover":
+                    HoverOn(root, shot.cell == "damage" ? MapCell.DamageBonus : MapCell.RangeBonus);
+                    return;
+
+                case "build-sight":
+                    OpenBehindAHill(root);
+                    return;
+
+                case "build-wheel":
+                    if (!string.IsNullOrWhiteSpace(shot.place))
+                    {
+                        Place(root, shot, out _, out _);
+                    }
+
+                    if (!OpenableCell(root, shot.cell, out int emptyColumn, out int emptyRow))
+                    {
+                        throw new InvalidOperationException(
+                            "No empty cell opens the wheel" + (shot.cell == "edge" ? " near the screen's edge." : "."));
+                    }
+
+                    OpenWheel(root, shot, emptyColumn, emptyRow);
                     return;
 
                 default:
                     throw new InvalidDataException(
                         "No state called \"" + shot.state + "\". It is build, build-placed, build-hover, "
-                        + "build-offer, over, menu or settings.");
+                        + "build-wheel, build-offer, build-creep-card, build-creep-list, build-celebrate, watch, "
+                        + "watch-resume, over, score, build-standing-hover, build-against, build-picked-card, build-forecast, build-orders, build-hold, watch-order-countdown, "
+                        + "watch-order-strike, watch-order-slow, watch-order-strip, score-orders, lobby-wait, "
+                        + "lobby-watch, lobby-score, menu or settings.");
             }
+        }
+
+        private static Modifier PlayToAnOffer(MatchRoot root, RunLoop loop, Func<Modifier, bool> wanted)
+        {
+            while (true)
+            {
+                foreach (Modifier row in root.Composing.Offer)
+                {
+                    if (wanted(row))
+                    {
+                        return row;
+                    }
+                }
+
+                if (loop.Wave >= ModifierTable.OfferRounds[ModifierTable.OfferRounds.Count - 1])
+                {
+                    throw new InvalidOperationException("No offer this run makes holds the row the shot wants.");
+                }
+
+                PlayTo(root, loop, loop.Wave + 1);
+            }
+        }
+
+        private static void PickedCard(MatchRoot root, RunLoop loop, ShotSpec shot)
+        {
+            Modifier pick = PlayToAnOffer(root, loop, row => row.Kind == ModifierKind.Towers);
+            loop.Picks.Choose(pick.Id);
+            loop.Picks.Follow();
+
+            UnitType tower = null;
+
+            foreach (UnitType row in root.Composing.Palette)
+            {
+                if (tower == null && pick.Touches(row) && row.DamageMax > 0)
+                {
+                    tower = row;
+                }
+            }
+
+            if (tower == null || !OpenableCell(root, shot.cell, out int column, out int hexRow))
+            {
+                throw new InvalidOperationException("No tower the pick changes can be shown on an empty hex.");
+            }
+
+            OpenWheel(root, shot, column, hexRow);
+
+            for (int index = 0; index < root.Wheel.Wedges.Count; index++)
+            {
+                if (root.Wheel.Wedges[index].Type?.Id == tower.Id)
+                {
+                    root.Wheel.Hover(index);
+                }
+            }
+        }
+
+        private static void Forecasted(MatchRoot root, RunLoop loop)
+        {
+            Modifier forecast = PlayToAnOffer(root, loop, row => row.IsForecast);
+
+            foreach (BuildAction action in CoverThenUpgradeBot.Decide(loop.Run))
+            {
+                root.Composing.Do(action);
+            }
+
+            root.Building.Follow();
+            SendOneOfEach(root);
+            loop.Picks.Choose(forecast.Id);
+            loop.Picks.ConfirmForecast();
+            loop.Picks.Follow();
+        }
+
+        private static void ReviewEarlier(RunLoop loop, ShotSpec shot)
+        {
+            loop.Sheet.Follow();
+
+            for (int step = 0; step < shot.back; step++)
+            {
+                loop.Sheet.Towers.ShowEarlier();
+            }
+
+            if (shot.towers)
+            {
+                VisualElement towers = loop.Sheet.Towers.Root;
+                towers.RegisterCallback<GeometryChangedEvent>(_ =>
+                    loop.Sheet.Sections.scrollOffset = new Vector2(0f, Mathf.Max(0f, towers.layout.y - ChromeTheme.Size.ButtonHeightLarge)));
+            }
+        }
+
+        private static ulong SeedOf(ShotSpec shot, ReplayBundle record) =>
+            shot.seed > 0 ? (ulong)shot.seed : record.Seed;
+
+        private static int SellWedge(MatchRoot root)
+        {
+            for (int index = 0; index < root.Wheel.Wedges.Count; index++)
+            {
+                if (root.Wheel.Wedges[index].Sells)
+                {
+                    return index;
+                }
+            }
+
+            throw new InvalidOperationException("The wheel on the placed tower offers no sale.");
+        }
+
+        private static void OpenOn(MatchRoot root, ShotSpec shot, MapCell kind)
+        {
+            HexMap map = root.Map;
+
+            for (int row = 0; row < map.Height; row++)
+            {
+                for (int column = 0; column < map.Width; column++)
+                {
+                    if (map.CellAt(column, row) == kind && HexWheelChoices.Opens(root.Composing, column, row))
+                    {
+                        OpenWheel(root, shot, column, row);
+                        return;
+                    }
+                }
+            }
+
+            throw new InvalidOperationException("No " + kind + " hex opens the wheel on this map.");
+        }
+
+        private static void HoverOn(MatchRoot root, MapCell kind)
+        {
+            HexMap map = root.Map;
+
+            for (int row = 0; row < map.Height; row++)
+            {
+                for (int column = 0; column < map.Width; column++)
+                {
+                    if (map.CellAt(column, row) == kind)
+                    {
+                        root.Building.Lit(column, row);
+                        root.Pointer.Bonus.Show(column, row);
+                        return;
+                    }
+                }
+            }
+
+            throw new InvalidOperationException("No " + kind + " hex on this map.");
+        }
+
+        private static void OpenBehindAHill(MatchRoot root)
+        {
+            ComposedRound round = root.Composing;
+            HexMap map = round.Map;
+            UnitType best = null;
+            int bestColumn = 0;
+            int bestRow = 0;
+            int bestHidden = 0;
+
+            foreach (UnitType type in round.Palette)
+            {
+                for (int row = 0; row < map.Height; row++)
+                {
+                    for (int column = 0; column < map.Width; column++)
+                    {
+                        if (!round.Allows(BuildAction.Of(ActionKind.Place, type.Id, column, row)))
+                        {
+                            continue;
+                        }
+
+                        int hidden = RoadHidden(round, type, column, row);
+
+                        if (hidden > bestHidden)
+                        {
+                            best = type;
+                            bestColumn = column;
+                            bestRow = row;
+                            bestHidden = hidden;
+                        }
+                    }
+                }
+            }
+
+            if (best == null)
+            {
+                throw new InvalidOperationException("No affordable tower on this map has a hill between it and the road.");
+            }
+
+            root.Pointer.Open(bestColumn, bestRow);
+            root.Wheel.Settle();
+
+            for (int index = 0; index < root.Wheel.Wedges.Count; index++)
+            {
+                if (!root.Wheel.Wedges[index].Sells && root.Wheel.Wedges[index].Type.Id == best.Id)
+                {
+                    root.Wheel.Hover(index);
+                    Debug.Log(
+                        "UiPreviewCapture: the sight shot opens " + best.Label + " at " + bestColumn + "," + bestRow
+                        + " with " + bestHidden + " road hexes hidden");
+                    return;
+                }
+            }
+
+            throw new InvalidOperationException("The wheel at the hidden-road hex does not offer " + best.Label + ".");
+        }
+
+        private static int RoadHidden(ComposedRound round, UnitType type, int column, int row)
+        {
+            HexMap map = round.Map;
+            Hex from = Hex.FromOddRowOffset(column, row);
+            int range = SightedReach.RangeOf(map, round.Rules, type, column, row);
+            int hidden = 0;
+            int seen = 0;
+
+            foreach (Hex step in map.Route)
+            {
+                if (!SightedReach.InRange(map, from, range, step))
+                {
+                    continue;
+                }
+
+                if (Sight.Clear(map, from, step))
+                {
+                    seen++;
+                }
+                else
+                {
+                    hidden++;
+                }
+            }
+
+            return seen >= 2 ? hidden : 0;
+        }
+
+        private static void OpenWheel(MatchRoot root, ShotSpec shot, int column, int row)
+        {
+            if (!root.Pointer.Open(column, row))
+            {
+                throw new InvalidOperationException(
+                    "The wheel did not open at (" + column + ", " + row + "), so the sheet would be an "
+                    + "ordinary build phase under a caption claiming otherwise.");
+            }
+
+            root.Wheel.Settle();
+            root.Wheel.Hover(shot.hover);
+        }
+
+        private static bool OpenableCell(MatchRoot root, string where, out int column, out int row)
+        {
+            ComposedRound round = root.Composing;
+            HexMap map = round.Map;
+            Camera camera = root.CameraRig.Camera;
+            float height = RuntimePanel.ReferenceResolution.y;
+            float lowest = WaveBar.BarHeight / height;
+            float highest = 1f - (RunHeader.BarHeight / height);
+            bool edge = where == "edge";
+
+            column = 0;
+            row = 0;
+
+            bool any = false;
+            float best = float.MaxValue;
+
+            for (int candidateRow = 0; candidateRow < map.Height; candidateRow++)
+            {
+                for (int candidateColumn = 0; candidateColumn < map.Width; candidateColumn++)
+                {
+                    if (!(round.StandingOn(candidateColumn, candidateRow) is null)
+                        || HexWheelChoices.At(round, candidateColumn, candidateRow).Count == 0)
+                    {
+                        continue;
+                    }
+
+                    Vector3 viewport = camera.WorldToViewportPoint(
+                        HexGeometry.ToWorld(candidateColumn, candidateRow, map.LevelAt(candidateColumn, candidateRow)));
+
+                    if (viewport.z <= 0f || viewport.x < 0.02f || viewport.x > 0.98f
+                        || viewport.y < lowest || viewport.y > highest)
+                    {
+                        continue;
+                    }
+
+                    float score = edge
+                        ? (viewport.x * viewport.x) + ((viewport.y - lowest) * (viewport.y - lowest))
+                        : ((viewport.x - 0.5f) * (viewport.x - 0.5f)) + ((viewport.y - 0.5f) * (viewport.y - 0.5f));
+
+                    if (score >= best)
+                    {
+                        continue;
+                    }
+
+                    best = score;
+                    column = candidateColumn;
+                    row = candidateRow;
+                    any = true;
+                }
+            }
+
+            return any;
         }
 
         /// <summary>
@@ -565,7 +1334,7 @@ namespace View.Editor
         /// <b>One tower, and the number is load-bearing.</b> The purse is
         /// single, so every tower bought is a rung nobody can afford and a creep
         /// nobody can send: three of them spend an opening hundred down to
-        /// thirty, at which point <see cref="TowerPalette.Offer"/> correctly
+        /// thirty, at which point the wheel's every rung
         /// refuses to open - a tower with no affordable upgrade offers none. A
         /// sheet meant to show the ladder would have shown an empty board
         /// instead, and looked like a bug in the offer.
@@ -640,7 +1409,6 @@ namespace View.Editor
             }
 
             root.Building.Follow();
-            root.Palette.Follow();
         }
 
         private static void Climb(ComposedRound round, string label, int column, int row)
@@ -707,7 +1475,7 @@ namespace View.Editor
         /// empty, so the index sent to is always the box past the last one
         /// filled.
         /// </remarks>
-        private static void Send(MatchRoot root, int slots)
+        internal static void Send(MatchRoot root, int slots)
         {
             ComposedRound round = root.Composing;
 
@@ -733,7 +1501,6 @@ namespace View.Editor
             }
 
             root.Wave.Close();
-            root.Palette.Follow();
         }
 
         /// <summary>
@@ -747,7 +1514,7 @@ namespace View.Editor
         /// sheet of the offer half off the screen. Every candidate is still one
         /// <see cref="ComposedRound.Allows"/> accepted.
         /// </remarks>
-        private static bool FirstLegalCell(ComposedRound round, UnitType tower, out int column, out int row)
+        internal static bool FirstLegalCell(ComposedRound round, UnitType tower, out int column, out int row)
         {
             HexMap map = round.Map;
 
@@ -1073,8 +1840,18 @@ namespace View.Editor
                 Debug.LogError("UiPreviewCapture: could not write the manifest -- " + error);
                 code = 1;
             }
+            finally
+            {
+                RestoreMotion();
+            }
 
             EditorApplication.Exit(code);
+        }
+
+        private static void RestoreMotion()
+        {
+            _motion?.Dispose();
+            _motion = null;
         }
     }
 }

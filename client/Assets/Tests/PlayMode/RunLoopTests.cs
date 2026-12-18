@@ -126,6 +126,18 @@ namespace Tests.PlayMode
         /// </remarks>
         private const string TheFold = "3 waves survived, 0 of 800 health left, 0 dealt over 4 rounds";
 
+        private string ScratchWithNoPool()
+        {
+            string pool = System.IO.Path.Combine(Scratch(), StreamingContent.PoolFolderName);
+
+            if (System.IO.Directory.Exists(pool))
+            {
+                System.IO.Directory.Delete(pool, recursive: true);
+            }
+
+            return Scratch();
+        }
+
         /// <summary>
         /// The whole of that line: the terminal's prefix, the folds, and the
         /// ending named by its enum member.
@@ -165,7 +177,7 @@ namespace Tests.PlayMode
         public void TheSessionIsProvedAndWrittenAndReplaysToTheSameOutcome()
         {
             MatchRoot root = Playfield();
-            RunLoop loop = root.BeginRun(TheMatchOnScreen.Seed, Scratch(), TheMatchOnScreen.Art());
+            RunLoop loop = root.BeginRun(TheMatchOnScreen.Seed, ScratchWithNoPool(), TheMatchOnScreen.Art());
 
             Play(root, loop);
 
@@ -230,7 +242,7 @@ namespace Tests.PlayMode
             RunLoop loop = root.BeginRun(TheMatchOnScreen.Seed, Scratch(), TheMatchOnScreen.Art());
 
             Assert.That(root.Building, Is.Not.Null, "Build mode draws the composed board.");
-            Assert.That(root.Palette, Is.Not.Null);
+            Assert.That(root.Wheel, Is.Not.Null);
             Assert.That(root.Wave, Is.Not.Null);
             Assert.That(root.Pointer, Is.Not.Null);
             Assert.That(root.MatchView, Is.Null);
@@ -241,12 +253,18 @@ namespace Tests.PlayMode
 
             Assert.That(loop.Mode, Is.EqualTo(RunMode.Watching));
             Assert.That(root.Building, Is.Null, "Watch mode draws the match and nothing else.");
-            Assert.That(root.Palette, Is.Null);
+            Assert.That(root.Wheel, Is.Null);
             Assert.That(root.Wave, Is.Null);
             Assert.That(root.Pointer, Is.Null);
             Assert.That(root.Composing, Is.Null);
             Assert.That(root.MatchView, Is.Not.Null);
             Assert.That(root.Controls, Is.Not.Null, "The playback controls come up with the match.");
+
+            loop.Press();
+
+            Assert.That(loop.Mode, Is.EqualTo(RunMode.Scoring), "Leaving a watched round opens the sheet first.");
+            Assert.That(loop.Sheet.IsShown, Is.True);
+            Assert.That(root.MatchView, Is.Null);
 
             loop.Press();
 
@@ -327,6 +345,10 @@ namespace Tests.PlayMode
                 header.Gold.text,
                 Is.EqualTo(RosterNames.Gold(loop.Run.Purse.Gold)),
                 "Watching shows the run's own purse and not a composed one.");
+            Assert.That(header.Action.text, Is.EqualTo(RunLoop.ScoresLabel));
+
+            loop.Press();
+
             Assert.That(header.Action.text, Is.EqualTo(RunLoop.GoOnLabel));
 
             loop.Press();
@@ -345,6 +367,7 @@ namespace Tests.PlayMode
                 + "through the wave on screen, not the one the run is about to build.");
 
             loop.Press();
+            loop.Press();
             header.Follow();
 
             Assert.That(header.Wave.text, Is.EqualTo("Wave 3 of 10"));
@@ -358,7 +381,7 @@ namespace Tests.PlayMode
         public void TheEndFrameSaysWhatTheRunCameTo()
         {
             MatchRoot root = Playfield();
-            RunLoop loop = root.BeginRun(TheMatchOnScreen.Seed, Scratch(), TheMatchOnScreen.Art());
+            RunLoop loop = root.BeginRun(TheMatchOnScreen.Seed, ScratchWithNoPool(), TheMatchOnScreen.Art());
 
             Play(root, loop);
             loop.Header.Follow();
@@ -369,7 +392,7 @@ namespace Tests.PlayMode
                 Does.Contain(TheFold),
                 "The folds the shell prints for this run, written out rather than re-derived from the "
                 + "expression that produced it.");
-            Assert.That(loop.Header.Ending.text, Does.Contain(loop.ScriptPath));
+            Assert.That(loop.Header.EndingDetail.text, Does.Contain(loop.ScriptPath));
             Assert.That(loop.Header.Wave.text, Is.EqualTo("Wave " + TranscriptRounds + " of 10"));
 
             // None of the record's vocabulary on screen. RunSummary.Outcome is
@@ -425,6 +448,7 @@ namespace Tests.PlayMode
             Assert.That(root.MatchView.IsFinished, Is.False);
 
             loop.Press();
+            loop.Press();
 
             Assert.That(loop.Mode, Is.EqualTo(RunMode.Building), "A round that was watched is left, not waited on.");
         }
@@ -465,13 +489,12 @@ namespace Tests.PlayMode
             Assert.That(root.Loop.Header.Covers(onTheHeader), Is.True, "A point on the header bar.");
             Assert.That(root.Loop.Header.Covers(overTheBoard), Is.False, "A point well below it.");
 
-            root.Pointer.Shortcut(IndexInPalette(root, "soldier"));
-
             Assert.That(root.Pointer.Click(onTheHeader), Is.False);
             Assert.That(
                 root.Composing.Phase.Actions.Count,
                 Is.EqualTo(0),
                 "A click on the header must not also land on the board behind it.");
+            Assert.That(root.Wheel.IsOpen, Is.False, "Nor open the wheel on the hex behind it.");
 
             root.Pointer.Point(onTheHeader);
 
@@ -545,6 +568,7 @@ namespace Tests.PlayMode
             Assert.That(root.MatchView.Match.Seed, Is.EqualTo(defending));
 
             loop.Press();
+            loop.Press();
 
             Assert.That(loop.Mode, Is.EqualTo(RunMode.Building));
             Assert.That(loop.WatchingAttack, Is.False, "The next round opens on its defence too.");
@@ -611,6 +635,11 @@ namespace Tests.PlayMode
             int health = loop.Run.Health;
 
             Assert.That(health, Is.LessThan(800), "Something got past this round's defence.");
+            Assert.That(header.Health.text, Is.EqualTo("Health 800 of 800"), "The pool falls as the leaks are watched, not before.");
+
+            root.Playback.SeekToEnd();
+            header.Follow();
+
             Assert.That(header.Health.text, Is.EqualTo("Health " + health + " of 800"));
             Assert.That(
                 root.MatchView.Match.Layout,
@@ -668,8 +697,12 @@ namespace Tests.PlayMode
 
             loop.Press();
 
-            Assert.That(loop.Mode, Is.EqualTo(RunMode.Building));
             Assert.That(control.IsUp, Is.False, "And it goes down again with the match.");
+
+            loop.Press();
+
+            Assert.That(loop.Mode, Is.EqualTo(RunMode.Building));
+            Assert.That(control.IsUp, Is.False);
         }
 
         /// <summary>
@@ -705,8 +738,10 @@ namespace Tests.PlayMode
             Compose(root, "archer 6 2 2");
             loop.Press();
             loop.Press();
+            loop.Press();
 
             Compose(root, "archer 7 4 0");
+            loop.Press();
             loop.Press();
             loop.Press();
 
@@ -810,6 +845,11 @@ namespace Tests.PlayMode
                 Assert.That(root.MatchView.IsRunning, Is.True, "And the match it resolved to is drawn.");
 
                 loop.Press();
+
+                if (loop.Mode == RunMode.Scoring)
+                {
+                    loop.Press();
+                }
             }
         }
 
@@ -882,13 +922,13 @@ namespace Tests.PlayMode
         /// rung climbed into on one, or nothing at all.
         /// </summary>
         /// <remarks>
-        /// Both paths go through the pointer. Placing is a palette entry chosen
-        /// by its shortcut and a click on a hex; upgrading is a click on a hex
-        /// something already stands on, which opens the offer, and then the rung
-        /// taken out of it. Every assertion here is really an assertion about
-        /// prevention: a rung the offer did not carry, or a cell the round would
-        /// not take, fails the line rather than quietly composing something
-        /// else.
+        /// Both paths go through the pointer. Placing is a click on a hex, which
+        /// opens the wheel, and the root chosen out of it; upgrading is a click
+        /// on a hex something already stands on, which opens the wheel on its
+        /// ladder, and then the rung chosen out of that. Every assertion here is
+        /// really an assertion about prevention: a rung the wheel did not carry,
+        /// or a cell the round would not take, fails the line rather than
+        /// quietly composing something else.
         /// </remarks>
         private static void Build(MatchRoot root, string what, int column, int row)
         {
@@ -908,34 +948,40 @@ namespace Tests.PlayMode
                 return;
             }
 
-            root.Pointer.Shortcut(IndexInPalette(root, what));
+            root.Pointer.Click(ScreenPointOf(root, column, row));
 
             Assert.That(
-                root.Pointer.Click(ScreenPointOf(root, column, row)),
+                root.Wheel.IsOpen,
                 Is.True,
-                "The click did not stand a " + what + " at " + column + ", " + row);
+                "The click at " + column + ", " + row + " opened no wheel on wave " + root.Composing.Wave);
+            Assert.That(
+                root.Pointer.Choose(IndexInPalette(root, what)),
+                Is.True,
+                "The wheel did not stand a " + what + " at " + column + ", " + row);
 
             Assert.That(root.Composing.Board.Count, Is.EqualTo(before + 1));
         }
 
         /// <summary>
         /// Climbs the tower on a cell into a named rung, the way a hand does:
-        /// click the hex to open its offer, then take the rung out of it.
+        /// click the hex to open its wheel, then choose the rung out of it.
         /// </summary>
         private static void Climb(MatchRoot root, string label, int column, int row)
         {
             root.Pointer.Click(ScreenPointOf(root, column, row));
 
             Assert.That(
-                root.Palette.IsOffering,
+                root.Wheel.IsOpen,
                 Is.True,
                 "Nothing at " + column + ", " + row + " offered a rung on wave " + root.Composing.Wave);
 
-            foreach (UnitType rung in root.Composing.UpgradesOn(column, row))
+            for (int index = 0; index < root.Wheel.Wedges.Count; index++)
             {
-                if (rung.Label == label)
+                HexWheelWedge rung = root.Wheel.Wedges[index];
+
+                if (!rung.Undesigned && rung.Type.Label == label)
                 {
-                    root.Palette.Take(rung);
+                    Assert.That(root.Pointer.Choose(index), Is.True, "The wheel refused " + label + ".");
 
                     Assert.That(
                         root.Composing.StandingOn(column, row).Label,
@@ -946,13 +992,13 @@ namespace Tests.PlayMode
                 }
             }
 
-            Assert.Fail("The offer at " + column + ", " + row + " does not carry " + label);
+            Assert.Fail("The wheel at " + column + ", " + row + " does not carry " + label);
         }
 
         /// <summary>
-        /// Where a tower sits in the palette, by label. Fails where it is not
-        /// listed, which is the palette refusing to offer something the rules
-        /// would refuse.
+        /// Where a tower sits on the wheel an empty cell opens, by label. Fails
+        /// where it is not listed, which is the wheel refusing to offer
+        /// something the rules would refuse.
         /// </summary>
         private static int IndexInPalette(MatchRoot root, string label)
         {

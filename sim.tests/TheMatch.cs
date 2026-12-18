@@ -22,10 +22,10 @@ public static class TheMatch
     public const ulong Seed = 20260801UL;
 
     /// <summary>How many creeps get through, in the committed run.</summary>
-    public const int LeakedInTheCommittedRun = 8;
+    public const int LeakedInTheCommittedRun = 5;
 
     /// <summary>The tick the committed run ends on.</summary>
-    public const int FinalTickOfTheCommittedRun = 5439;
+    public const int FinalTickOfTheCommittedRun = 5531;
 
     /// <summary>
     /// The handle the committed map is filed under, and the one
@@ -284,6 +284,9 @@ public static class TheMatch
 
         public void AuraPulsed(int emitterId, int radiusMilliHex, BubblePayload payload) =>
             Record("aura", emitterId, radiusMilliHex, payload);
+
+        public void OrderFired(int orderId, int column, int row, int tick, int radiusMilliHex) =>
+            Record("order", orderId, radiusMilliHex);
 
         public int CountOf(string kind) => Kinds.Count(name => name == kind);
 

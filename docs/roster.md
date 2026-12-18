@@ -20,7 +20,7 @@ number appears here it is a **proposal** until it appears there.
 - Give every row one of four statuses: `proposed` (written here and nowhere else), `signed` (the numbers are
   agreed), `live` (there is a row in `content/units.txt`), `retired` (there was one, and there is not now).
 - Take the next id from `units.txt`'s one global space and never reuse one: ids ascend forever, are not an
-  index and are not reserved in advance — the next unit built takes id 50, whatever it is. A tier is its own
+  index and are not reserved in advance — the next unit built takes id 53, whatever it is. A tier is its own
   id and its own row; the Sergeant is not the Soldier with a flag set.
 - Write line by line, not as a wide table, because a wide table is unreadable in a diff.
 
@@ -38,7 +38,7 @@ Signing a creep therefore means signing **health, speed and armour**; the price 
 signing **damage, cooldown and how many bodies it hits**. A dead tie rounds up.
 
 **A capstone carries no gold price.** A run is granted one capstone at rounds 3, 6 and 9, it banks, and it is
-the whole price of a capstone edge — `show-ladder` prints `1 capstone token` where it prints gold on every
+the whole price of a capstone edge and of a merge — `show-ladder` prints `1 capstone token` where it prints gold on every
 other edge, and seven of the nine capstone rungs read flat against the rung below because the rule prices the
 capstone at what it replaces and nothing charges that. What the rule does not price — range, radius, shield,
 duration, windup and backswing, the transforming pair, the spawner — and why no premium, coefficient or hand
@@ -65,9 +65,9 @@ tiebreak exists for. The Skeleton Mage at 33 and the Warrior at 18 are deliberat
 pass that lands between ticks exists as well. A merely-different speed silently deletes one of those two cases.
 
 **The wider roster populates both cases and neither is an accident.** The Shade's 84 is
-exactly three Minions and the Bone Golem's 14 exactly half of one, so both are passed on whole ticks; 12, 16,
-22, 44 and 50 are none of them multiples. The roster now spans **a factor of seven in speed**, from the
-Abomination at 12 to the Shade at 84.
+exactly three Minions and the Bone Golem's 14 exactly half of one, so both are passed on whole ticks; 10, 12,
+16, 22, 44 and 50 are none of them multiples. The roster now spans **more than a factor of eight in speed**,
+from the Cursed Villager at 10 to the Shade at 84.
 
 ## The index
 
@@ -117,6 +117,9 @@ Abomination at 12 to the Shade at 84.
 | 47 | Cursed Villager | creep | — | live | `cursed-villager` |
 | 48 | Werewolf | creep | — | live | `werewolf` |
 | 49 | Grave Robber | creep | — | live | `grave-robber` |
+| 50 | Snare | tower | fusion | live | `snare` |
+| 51 | Volley | tower | fusion | live | `volley` |
+| 52 | Signal Flare | tower | fusion | live | `signal-flare` |
 | 5, 6, 8, 9, 10 | *retired* | — | — | — | see [below](#what-is-retired-and-why) |
 
 > **Tiers 1 and 2 are named for a body; a capstone is named for the upgrade.** Soldier → Sergeant → Shield
@@ -136,35 +139,48 @@ hash.
 
 **The ladder that joins them is [`content/upgrades.txt`](../content/upgrades.txt)**, one `upgrade <from> <to>`
 row per edge, printed by `./tools/show-ladder.ps1`. It holds **eighteen edges**: two per tower line, so nine
-roots may be placed and every other rung is reached by standing the one below it and upgrading.
+roots may be placed and every other rung is reached by standing the one below it and upgrading. It also holds
+**three** `merge <first> <second> <result>` rows, each joining two touching middle rungs into one
+[fusion](#the-fusions--two-middle-rungs-joined) for a capstone, and a row some merge produces is never placed
+outright and never upgraded into ([ADR-0085](adr/0085-two-touching-towers-merge-for-a-capstone.md)).
+
+**A tower may be sold in a build phase for everything it cost**: its place price, every gold upgrade on it
+and a capstone for each capstone edge it climbed. **Where it may stand and what it reaches are the map's.**
+No tower stands on water, forest or rock. A range hex adds 1000 thousandths of a hex to the range of the
+tower on it, and a damage hex adds 25% to its roll. A tower never shoots past a hex between it and its target
+that stands higher than the tower itself. The cost rule prices none of it
+([ADR-0077](adr/0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md)).
 
 ---
 
 # Towers
 
-**Nine lines, three tiers each, and one attack type per line.** It is what makes the three-way cycle readable
+**Nine lines, three tiers each, and one attack type per line**, and three fusions outside every line. It is what makes the three-way cycle readable
 off the board: you know what a tower does to a body by knowing which line it came from, and it costs nothing,
 because attack type is a column that already exists.
 
-Impact ×3 — Knight, Barbarian, Engineer. Pierce ×2 — Archer, Rogue. Magic ×4 — Mage, Druid, Cleric, Paladin.
-**Magic is over-represented on purpose**: the creep side is undead and mostly armoured, and magic is what
-beats armoured. The creep table balances it back with swift and arcane bodies.
+Impact ×3 — Knight, Barbarian, Engineer. Pierce ×3 — Archer, Rogue, Druid. Magic ×3 — Mage, Paladin, Cleric.
+**Each attack type has three lines, so none is over-represented**; the Druid's thorns are pierce
+([ADR-0075](adr/0075-every-tower-line-has-a-job-before-its-capstone.md)).
 
 **The second stage is one stat. The third stage is a capstone that changes how the tower works**, and each
-capstone is drawn from what its model is holding or wearing.
+capstone is drawn from what its model is holding or wearing. **On the Knight, Paladin, Cleric and Druid lines
+the first two rungs carry a small version of the capstone** — a slow, an aura or an armour strip — and the
+second rung's is a step stronger than the first's
+([ADR-0075](adr/0075-every-tower-line-has-a-job-before-its-capstone.md)).
 
 **A rung is told apart by what the body wears, holds or stands beside — never by how big the body is.** The
 three materials, the two lines that bend the rule, and what every row is drawn as are
 [the roster's art](roster-art.md).
 
 **Every tier on this page is a row in `content/units.txt`**, at ids 15 to 37 in the order the lines are
-written above; see [the column list](#the-columns-the-blocks-point-at). What each one
+written above, and the three fusions at 50 to 52; see [the column list](#the-columns-the-blocks-point-at). What each one
 still needs is its art.
 
 > **Windup and backswing are signed on every tower row, and on four of them the signed number is zero.**
 > Both add to the cooldown — a tower spends the windup before its shot lands and the backswing after it, and
-> the view stretches the swing clip across the windup and the rest clip across the backswing, so at zero a
-> tower fires inside the tick it acquires and its swing is never drawn. The Paladin, Cleric, Druid and Engineer
+> at zero a tower fires inside the tick it acquires; the view draws its swing in the cooldown before, so the
+> throw still lands on the tick it fires. The Paladin, Cleric, Druid and Engineer
 > lines sit at the proportion the Knight, Barbarian, Mage and Archer lines do — windup about 0.45 of the
 > cooldown, backswing about two thirds of the windup. **The Rogue line and Overwatch carry zero as a choice**:
 > a knife fires the tick it sees you and a 7-tick cooldown has no room for a windup that reads, and the
@@ -173,15 +189,22 @@ still needs is its art.
 > own cooldown never moves it. **The sixteen are holding answers**: the rework is
 > [the animation score](vision.md#6-what-it-looks-like) — once a line's score is signed, its windup and
 > backswing are derived from the release frame rather than authored, and these numbers move with it, line by
-> line.
+> line. **Every line has a score now, and no score is signed**
+> ([ADR-0068](adr/0068-an-animation-is-a-score-sampled-by-tick-and-the-release-frame-is-the-shot.md)): the
+> release frame is drawn on the tick the simulation fires, at a speed held within 0.8 to 1.25 of the clip's
+> own, and these sixteen numbers are unchanged. Each rung's clip, speed, release frame and shot are in its
+> **Looks** below.
 
 ## The Knight line — impact, melee
 
 ### 11 · Soldier · tier 1 · status live
 
 - **Does** — one hex of range, striking every creep touching him, fast. The adjacency floor means height never
-  takes his neighbours away from him.
-- **Looks** — knight, full helm down, short sword.
+  takes his neighbours away from him. **Each strike slows what it hits by a tenth for 30 ticks**: radius 0,
+  origin `target`, affects `enemy`, payload `speed`, magnitude −10.
+- **Looks** — knight, full helm down, short sword. He swings **`Melee_1H_Attack_Chop`** at 1.25, the blow
+  landing on frame 18 on the tick the simulation strikes, and every strike draws a steel crescent across the
+  body it hit; all three rungs share the swing and the crescent.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing. `bubbleRadius` and `bubbleOrigin` landed with layout 3, so the sweep is a bubble on
   himself with no period: radius 1000, origin `self`, affects `enemy`, payload `damage`. **It is not authored
@@ -192,7 +215,7 @@ still needs is its art.
 
 ### 15 · Sergeant · tier 2 · status live
 
-- **Does** — swings faster. One stat.
+- **Does** — swings faster, and each strike slows what it hits by 15% for 30 ticks.
 - **Looks** — `Knight`, `knight_texture_alt_A`, and a `shield_square` in the off hand.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing. A cooldown is a column.
@@ -216,7 +239,9 @@ still needs is its art.
 ### 17 · Barbarian · tier 1 · status live
 
 - **Does** — one hex, slow, heavy, one target.
-- **Looks** — `Barbarian`, `axe_2handed`, `Melee_2H_Attack_Chop`.
+- **Looks** — `Barbarian`, `axe_2handed`, `Melee_2H_Attack_Chop` at 1.25, the axe landing on frame 25. Every
+  blow draws a gold cleave across the body, a ring along the ground and a scatter of debris; the Berserker
+  swings the same.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing.
 - **Open** — none.
@@ -233,8 +258,8 @@ still needs is its art.
 
 - **Does** — every swing hits everything touching him. The same roll, every body.
 - **Looks** — the **`Barbarian_Large`** model, `Melee_2H_Slam`. This is the line's second model, and it is on
-  the **Large rig**, so it needs that rig's clip bank. Every swing cracks the ground out from under him to the
-  edge of what it reached.
+  the **Large rig**, so it needs that rig's clip bank. The slam lands on frame 29 at 1.25 and draws the line's
+  cleave. Every swing cracks the ground out from under him to the edge of what it reached.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing.
 - **Open** — none.
@@ -246,15 +271,20 @@ still needs is its art.
 
 ### 20 · Paladin · tier 1 · status live
 
-- **Does** — one hex, holy damage, one target.
-- **Looks** — `Paladin`, bare head, `paladin_hammer`, swinging **`Melee_1H_Attack_Chop`**.
+- **Does** — one hex, holy damage, one target, and **an aura**: every tower within one hex, the Paladin
+  himself included, fires a tenth faster — radius 1000, origin `self`, affects `friend`, period 30, payload
+  `cooldown`, magnitude −10, duration 30. A support line beside the Barbarian rather than a second damage
+  dealer.
+- **Looks** — `Paladin`, bare head, `paladin_hammer`, swinging **`Melee_1H_Attack_Chop`** at 1.25, the hammer
+  landing on frame 18. Every blow is a smite: light descending on the body and a ring on the ground under it,
+  the same at all three rungs.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing.
 - **Open** — none.
 
 ### 21 · Templar · tier 2 · status live
 
-- **Does** — hits harder. One stat.
+- **Does** — hits harder, and the aura is stronger: every tower within one hex fires 15% faster.
 - **Looks** — the **`Paladin_with_Helmet`** model, `paladin_hammer` and `paladin_shield`,
   swinging **`Melee_1H_Attack_Chop`** as the rung below does.
 - **Numbers** — `units.txt`.
@@ -270,7 +300,8 @@ still needs is its art.
   and stands level with the Paladin himself. Every pulse puts a ring over the head of each tower it reached,
   which is the glow the section above reserves and the one row it is reserved for. It casts with
   **`Ranged_Magic_Raise`** — arms raised rather than a hand thrown forward, which is the
-  one of the five magic clips that reads as a blessing rather than a bolt.
+  one of the five magic clips that reads as a blessing rather than a bolt — at 1.25, the smite falling on
+  frame 20.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing. The beside slot is built.
 - **Open** — none.
@@ -283,16 +314,18 @@ still needs is its art.
 
 ### 23 · Cleric · tier 1 · status live
 
-- **Does** — three hexes, holy bolt, one target.
-- **Looks** — `Cleric`, `Cleric_Tome`, `Ranged_Magic_Shoot`. Every shot puts a short bolt in the air out of
-  the tome, crossing to the body it found.
+- **Does** — three hexes, holy bolt, one target. **Each bolt takes a tenth off its target's armour for 60
+  ticks**: radius 0, origin `target`, affects `enemy`, payload `armour`, magnitude −10.
+- **Looks** — `Cleric`, `Cleric_Tome`, `Ranged_Magic_Shoot` at 0.8, released on frame 4. Every shot puts a
+  short glowing magic bolt in the air out of the tome, crossing to the body it found; all three rungs cast the
+  same.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing.
 - **Open** — none.
 
 ### 24 · Bishop · tier 2 · status live
 
-- **Does** — reaches further. One stat.
+- **Does** — reaches further, and each bolt takes 15% off its target's armour for 60 ticks.
 - **Looks** — `Cleric`, `cleric_texture_B`, `Cleric_Mace` in the melee hand and the off hand empty. The bolt
   is the Cleric's and it leaves the **open off hand**: a mace is a melee weapon and does not fire, and the
   tome was refused in every position — in the off hand, beside him, anchored — because it fouls the
@@ -327,24 +360,29 @@ still needs is its art.
 ### 3 · Archer · tier 1 · status live
 
 - **Does** — three hexes of range, modest damage, fast.
-- **Looks** — the ranger model.
+- **Looks** — the ranger model. He draws with `Ranged_Bow_Draw` and looses through `Ranged_Bow_Release`, at
+  1.25, the arrow leaving on frame 24 of the draw; the shot is the pack's own `arrow_bow` with a streak behind
+  it. The Ranger shoots the same.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing.
 - **Open** — none.
 
-**The line's identity is fast-and-modest**, and the home for slow-and-heavy is Overwatch at tier 3. Four of
+**The Archer's identity is fast-and-modest**, the Ranger is a step toward slow-and-heavy, and the home for
+slow-and-heavy is Overwatch at tier 3. Four of
 the six committed defense slots are Archers, so retuning this row moves most of what the golden trace measures.
 
 ### 14 · Ranger · tier 2 · status live
 
-- **Does** — +1 hex of range.
+- **Does** — a step toward Overwatch: more range, half the rate of fire and twice the damage a shot — range
+  5600, cooldown 36, damage 180–300. Damage over cooldown is 200 a second, so the cost rule returns 40; the
+  line's windup and backswing, which the rule does not see, are why the slower shot delivers more a second
+  than it reads ([ADR-0075](adr/0075-every-tower-line-has-a-job-before-its-capstone.md)).
 - **Looks** — `Ranger`, `ranger_texture_alt_A`, and a `quiver`. **The 1.5 scale is reverted** — size is no
   longer a tier signal anywhere on this page, and the colour and the quiver are what separate the rungs on
   sight. The revert and the replacement land in the same commit, so no build ever ships two identical rungs.
 - **Numbers** — `units.txt`.
-- **Needs** — nothing. It is the only tier on this page that is purely a number.
-- **Open** — none. A tier that is one stat is the middle rung, and a second clause can be added to it later
-  without moving its id.
+- **Needs** — nothing. It is purely numbers.
+- **Open** — none. A second clause can be added to it later without moving its id.
 
 ### 31 · Overwatch · tier 3 · status live
 
@@ -352,7 +390,8 @@ the six committed defense slots are Archers, so retuning this row moves most of 
   line's slow-and-heavy tuning lives.**
 - **Looks** — the **`Marksman`** model, prone-ish `Ranged_2H_Aiming`, holding **`crossbow_2handed`** from the
   Adventurers pack. Every shot draws one heavy bar from the crossbow to the body, the whole length of the leg
-  it crossed — which is the line's own read, since eight hexes against the Archer's three is what this row is.
+  it crossed — which is the line's own read, since eight hexes against the Archer's three is what this row is
+  — and an `arrow_crossbow` bolt along it, loosed on frame 10 of the aim at its own speed.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing.
 - **Open** — none.
@@ -373,7 +412,9 @@ the six committed defense slots are Archers, so retuning this row moves most of 
   to the body; the splash it lands with draws the Mortar's burst, which is the open question below and not
   this rung's choice. The hat's point is the one origin the hat cannot cover — from the open spellbook, the
   Mage nearest the camera at the built player's framing shows no flash at all — and the cost, a tracer
-  leaving from a hat, is one a sheet shows and a played frame does not. The Sorcerer keeps its staff tip.
+  leaving from a hat, is one a sheet shows and a played frame does not. The Sorcerer keeps its staff tip. All
+  three rungs cast **`Ranged_Magic_Spellcasting`** at 0.8, released on frame 17; the shell is a violet orb
+  that glows, with a streak and puffs behind it, and it arrives as a flare, a shockwave and debris.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing. The splash is on the row: origin `target`, radius 1000, payload `damage`.
 - **Open** — the price, and only the price. **The cost stays 92 and is not re-derived.** The rule's bodies
@@ -408,24 +449,27 @@ the six committed defense slots are Archers, so retuning this row moves most of 
 > would need a second bubble column, which is a format version. **That trade is the choice the token buys**,
 > and it is the reason this capstone is not a strict upgrade on the rung below it.
 
-> **This is the only armour strip on the tower side**, against a creep table that is seven-armoured out of
-> seventeen. Consecration is the other one, by a different geometry — an aura around the Cleric rather than a
-> bolt on a body — and having both is a pairing rather than a duplicate.
+> **This is the only armour strip on the tower side that lands on a hex**, against a creep table that is
+> seven-armoured out of seventeen. The Cleric line strips by other geometries — the one body each Cleric and
+> Bishop bolt hits, and an aura around the Consecration — and having both lines is a pairing rather than a
+> duplicate.
 
-## The Druid line — magic, ranged
+## The Druid line — pierce, ranged
 
 ### 28 · Druid · tier 1 · status live
 
-- **Does** — three and a half hexes, nature bolt, one target.
-- **Looks** — `Druid`, `druid_staff`, `Ranged_Magic_Shoot`. Every shot puts a short bolt in the air out of the
-  staff tip, the same shape the Cleric line fires.
+- **Does** — three and a half hexes, a thorn, one target; pierce, as the whole line is. **Each thorn slows
+  what it hits by a tenth for 60 ticks**: radius 0, origin `target`, affects `enemy`, payload `speed`,
+  magnitude −10.
+- **Looks** — `Druid`, `druid_staff`, `Ranged_Magic_Shoot` at 0.8, released on frame 7. Every shot puts a
+  thorn in the air out of the staff tip, crossing to the body it found; all three rungs cast the same.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing.
 - **Open** — none.
 
 ### 29 · Elder · tier 2 · status live
 
-- **Does** — reaches further. One stat.
+- **Does** — reaches further, and each thorn slows what it hits by 15% for 60 ticks.
 - **Looks** — `Druid`, `druid_texture_alt_A`. The staff and the bolt are the Druid's, and nothing joins
   them: this rung is colour alone — *"Druid has staff only, it can have potions if it has an aura"*, and it
   has none.
@@ -462,7 +506,8 @@ the six committed defense slots are Archers, so retuning this row moves most of 
 ### 32 · Rogue · tier 1 · status live
 
 - **Does** — two hexes, three throws a second, light.
-- **Looks** — `Rogue`, `dagger`, the `Throw` clip.
+- **Looks** — `Rogue`, `dagger`, the `Throw` clip at its own speed, the knife leaving on frame 19 as a
+  tumbling `dagger` crossing to the body. The Cutthroat throws the same.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing.
 - **Open** — none.
@@ -480,8 +525,8 @@ the six committed defense slots are Archers, so retuning this row moves most of 
 
 - **Does** — three knives a throw, at the three bodies nearest the exit.
 - **Looks** — `Rogue_Hooded`, `rogue_texture_alt_A`, dual `dagger`, `Melee_Dualwield_Attack_Slice` as the
-  throw. Each shot draws a knife leaving the hand and crossing to the body it found, so a throw that finds
-  three bodies puts three knives in the air at once.
+  throw, at its own speed, released on frame 17. Each shot draws a tumbling knife leaving the hand and
+  crossing to the body it found, so a throw that finds three bodies puts three knives in the air at once.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing. Target selection answers an ordered *n* under the same total order it answers one
   under.
@@ -504,8 +549,9 @@ the six committed defense slots are Archers, so retuning this row moves most of 
 - **Looks** — `Engineer`, `engineer_Wrench` in hand, a `turret_base` on the tile beside him doing the firing —
   **drawn at 1**, which is 1.13 m tall and 1.00 across, and the shell leaves the top of it at 0.77 m rather
   than leaving the man. He rests in `Idle_A` and works the turret with **`Use_Item`** — the same
-  `Rig_Medium_General` bank, so a clip looks the same on him as on the Paladin — and all three rungs share
-  both.
+  `Rig_Medium_General` bank, so a clip looks the same on him as on the Paladin — at 0.8, the shell leaving on
+  frame 20 — and all three rungs share both. The shell is the pack's `projectile_cannonball`, drawn at 1.6,
+  with a fuse streak and smoke behind it.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing. The beside slot is built.
 - **Open** — none.
@@ -526,7 +572,7 @@ the six committed defense slots are Archers, so retuning this row moves most of 
 - **Looks** — `Engineer`, `engineer_texture_alt_B`, the turret **drawn at 1.5** and the lobbing arc drawn.
   The Engineer has **no second model anywhere in the collection**, so this line is colour and a turret that
   grows at every rung — the one rung signal that reads at 1600x900. The shell bursts in shards on the body it arrived at, out to the
-  radius it landed in.
+  radius it landed in: a flare, a shockwave ring that dissolves as it spreads, debris and smoke.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing. The beside slot is built.
 - **Open** — **the burst is one of two shapes no row selects**, so the Mage's and the Sorcerer's splash wear
@@ -537,20 +583,67 @@ the six committed defense slots are Archers, so retuning this row moves most of 
 > tier 1; this one is impact at radius 1500 and costs a token. The impact one is the answer to arcane bodies
 > the Mage cannot chew.
 
+## The fusions — two middle rungs joined
+
+**Three rows reached by a merge and by nothing else**: two of your middle rungs on touching hexes, one from each
+of two lines, become one tower on the first hex for a capstone and no gold, and the second hex is freed. One
+fusion per pairing of the three attack types; each stands and shoots as its longer-reaching parent; each
+attack type is carried by one of them, so the Volley carries the Bishop's magic; each deals what its two parents dealt together and adds a job neither of them has
+([ADR-0086](adr/0086-three-fusion-towers.md)). **Every name, number and look here is an unattended pick of 18
+December 2026 and awaits Sam.**
+
+### 50 · Snare · fusion · status live
+
+- **Does** — the Sergeant beside the Elder. Thorns at the Elder's reach, and each one slows every enemy within a
+  hex and a half of the body it hits by a quarter for 60 ticks: radius 1500, origin `target`, affects `enemy`,
+  payload `speed`, magnitude −25, duration 60. Pierce, the Elder's.
+- **Looks** — `Druid`, `druid_texture_alt_B`, the druid staff, and the Sergeant's `shield_square` in the off hand.
+- **Numbers** — `units.txt`. 350–500 every 36 ticks is 354 damage a second, the two parents' 355 together; the
+  rule prices it at 71, the parents' 41 and 30.
+- **Needs** — nothing.
+- **Open** — the name, the numbers and the look are unattended picks awaiting Sam, and the landing of the slow is
+  drawn as the Mortar's burst.
+
+### 51 · Volley · fusion · status live
+
+- **Does** — the Ranger beside the Bishop. Three arrows at the Ranger's reach, each stripping 20 armour off the
+  body it hits for 90 ticks: targets 3, radius 0, origin `target`, affects `enemy`, payload `armour`, magnitude
+  −20, duration 90. Magic, the Bishop's.
+- **Looks** — `Ranger`, `ranger_texture_alt_A`, the bow, the Bishop's `Cleric_Mace` where the Ranger carries his
+  quiver, and the `Cleric_Font` on the next tile.
+- **Numbers** — `units.txt`. 120–170 three at a time every 36 ticks is 362 damage a second, the two parents' 360
+  together; the rule prices it at 72, the parents' 40 and 32.
+- **Needs** — nothing.
+- **Open** — the name, the numbers and the look are unattended picks awaiting Sam; its portrait differs from the
+  Ranger's only by the mace, because the font stands beside it and a portrait draws the body alone.
+
+### 52 · Signal Flare · fusion · status live
+
+- **Does** — the Templar beside the Artificer. Shells at the Artificer's reach, and each makes every tower within
+  two hexes of where it lands attack a quarter faster for 60 ticks: radius 2000, origin `target`, affects
+  `friend`, payload `cooldown`, magnitude −25, duration 60. Impact, the Artificer's.
+- **Looks** — `Engineer`, `engineer_texture_alt_B`, the Templar's `paladin_hammer` where the Artificer holds his
+  wrench, and the turret beside at the Artificer's 1.25.
+- **Numbers** — `units.txt`. 560–790 every 60 ticks is 337 damage a second, the two parents' 338 together; the
+  rule prices it at 68, the parents' 37 and 30.
+- **Needs** — nothing.
+- **Open** — the name, the numbers and the look are unattended picks awaiting Sam, and the landing of the haste
+  is drawn as the Mortar's burst.
+
 ---
 
 # Creeps
 
 **Creeps never attack.** `dmgMin`, `dmgMax` and `attack` are zero and `none` on every walking row, and no aura
-below is an exception to that — they buff, shield, hasten and hobble, and none of them deals damage.
+below is an exception to that — they buff, hasten and hobble, and none of them deals damage.
 
 **Creeps deepen by being upgraded rather than by being replaced** — stat and speed upgrades on the rows that
 exist, not new unit types — and **creeps get no prerequisite chain**: gating on the sending side is a version
 of the gating that held back testing.
 
 > **Seventeen creeps are live.** Armour is spread deliberately: **seven armoured, five swift, five arcane**,
-> which balances back a tower side that is four-ninths magic, so no column of the matrix has a single
-> occupant.
+> against a tower side of three impact, three pierce and three magic lines, so no column of the matrix has a
+> single occupant.
 
 **Every creep with a health pool carries one armour type from the fixed three-way cycle**, so "no armour" is
 not available: `armourValue 0` means the type still applies, at zero points.
@@ -573,7 +666,7 @@ not available: `armourValue 0` means the type still applies, at zero points.
 | 44 | Witch | 2000 | 33 | arcane | 20 | — | 36 | 2400 | **15** |
 | 45 | Fiend | 3200 | 33 | arcane | 45 | — | 36 | 4640 | **29** |
 | 46 | Shade | 1200 | 84 | swift | 0 | — | 36 | 1200 | **8** |
-| 47 | Cursed Villager | 1800 | 28 | swift | 0 | — | 36 | 1800 | **11** |
+| 47 | Cursed Villager | 1800 | 10 | swift | 0 | — | 36 | 1800 | **11** |
 | 48 | Werewolf | 2600 | 50 | swift | 10 | — | 36 | 2860 | **18** |
 | 49 | Grave Robber | 3000 | 22 | armoured | 30 | 2000 | 36 | 3900 | **24** |
 
@@ -645,28 +738,27 @@ would re-baseline every measurement in the sweep.
 > ends**, whichever comes first, with a duration of zero meaning until spent; it does **not** move with its
 > source, so killing the source stops the pulses and what is already granted is spent or times out rather
 > than vanishing; and the magnitude is **a share of the health it stands in front of**, because a pool has no
-> rate of its own for a percentage to be a percentage of. They apply to
-> [the Necromancer](#38--necromancer--status-live). See
+> rate of its own for a percentage to be a percentage of. **No row carries a shield aura**, so they are what
+> the engine does when one is authored. See
 > [ADR-0056](adr/0056-an-effect-is-a-stat-a-magnitude-and-a-duration.md).
 
 ### 38 · Necromancer · status live
 
-- **Does** — **Ward**: grants creeps within two hexes a shield worth a quarter of their health, every three
-  seconds. **Raise**: spawns a Minion beside itself every **150 ticks**, for as long as it lives.
+- **Does** — **Raise**: spawns a Minion beside itself every **150 ticks**, for as long as it lives. That is
+  all it does; it carries no aura
+  ([ADR-0075](adr/0075-every-tower-line-has-a-job-before-its-capstone.md)).
 - **Looks** — the pack's own `Necromancer` model, `Skeleton_Scythe`, **carried at no
   turn** — along the shaft, the way the pack authored it, and not stood upright the way
   the Mage's and the Druid's staffs are.
 - **Numbers** — `units.txt`.
-- **Needs** — nothing. Both are on the row and playing.
-- **Draws** — a flat translucent circle on the ground out to the two hexes the ward covers, in the pool's own
-  blue, for ten ticks. It is the moment the pool went out and not the pool: what a body then carries is the bar
-  above it. The shape is **signed**; the alpha is not.
+- **Needs** — nothing. The raise is on the row and playing.
+- **Draws** — nothing of its own: it has no aura to draw.
 - **Open** — none. **The cost stays at its derived 21 until the levers are priced, by decision** — not by
   omission. A hand price (21 plus the eleven Minions it raises against the committed defense, about 131) is
   declined: it would be the first authored cost on a table that is derived everywhere else, guessed against
   one corridor, and overwritten the day the sweep-derived rule lands. A cap on the raise is out of scope — it
   reopens a row this page signed. **The 1200 here and the 1399 in the sweep are the acceptance test for that
-  rule**: the day a creep price can see a pool, a reach and a raise, both readings come inside their bands or
+  rule**: the day a creep price can see a raise, both readings come inside their bands or
   the rule is wrong.
 
 > **The first raise is a whole period after it arrives**, and every one after that a period apart — where an
@@ -761,27 +853,32 @@ would re-baseline every measurement in the sweep.
 
 ### 45 · Fiend · status live
 
-- **Does** — an arcane heavy; the Warrior's counterpart on another armour type.
+- **Does** — an arcane heavy; the Warrior's counterpart on another armour type. **Immune to slows**: no bubble
+  carrying a negative speed lands on it, on a shot or on a clock; a haste still does.
 - **Looks** — `Tiefling`, `Tiefling_SwordsBackpack`. A horned demon rather than an undead body — the theme is
   *undead, and the dark or hooded*, and this is the dark half, the same licence the Witch and the Vampire use.
 - **Numbers** — `units.txt`.
-- **Needs** — nothing.
+- **Needs** — nothing. `content/units.txt` layout 7 carries the `immune` column, and this is the one row on the
+  roster that fills it in.
 - **Open** — none.
 
 ### 46 · Shade · status live
 
-- **Does** — three times the Minion's speed. The fine end of the granularity axis.
+- **Does** — three times the Minion's speed. The fine end of the granularity axis. **Seen late**: a tower
+  takes it as a target only inside 65% of its range. A bubble still reaches it wherever it stands, and a shot
+  already committed to it lands.
 - **Looks** — `Ninja`, `Ninja_Katana`, **in the darkest of the pack's four atlases**. Read as a silhouette at
   gameplay distance it stops being a ninja; that is the whole reason the model is admissible, and the atlas
   pick is not optional decoration.
 - **Numbers** — `units.txt`.
-- **Needs** — nothing. The atlas pick rides on the same per-row texture work the tier signal needs.
+- **Needs** — nothing. `content/units.txt` layout 7 carries the `sighting` column, and this is the one row on
+  the roster below 100. The atlas pick rides on the same per-row texture work the tier signal needs.
 - **Open** — none. **84 is exactly three Minions**, so it passes on whole ticks like the Scout does.
 
 ### 47 · Cursed Villager · status live
 
-- **Does** — a cheap body that is the Werewolf's first form. **On the first damage it takes, it becomes the
-  Werewolf.**
+- **Does** — a cheap body that is the Werewolf's first form, and **the slowest body on the road, at 10**, so
+  the turn into a Werewolf at 50 is the surprise. **On the first damage it takes, it becomes the Werewolf.**
 - **Looks** — `Werewolf_Man`, `axe`.
 - **Numbers** — `units.txt`.
 - **Needs** — nothing. `content/units.txt` layout 4 carries the `becomes` column, and this is the one row on
@@ -863,8 +960,9 @@ because each was written down here for weeks and would otherwise be re-proposed.
 | Cryomancer | tower, tier 2b, frost branch | Retired with the branch. The area slow is the **Druid's Overgrowth** |
 | Frostfire Archmage | tower, tier 3, both branches | Retired with the branch |
 
-> **The branch is what was retired.** Three stages, no branch — *one line, three stages* is an invariant with
-> no exception. It also stops two roads ending at one tower, which made the pick a tempo decision rather than
+> **The branch is what was retired.** Three stages, no branch — every line is *one line, three stages*. A
+> merge ([ADR-0085](adr/0085-two-touching-towers-merge-for-a-capstone.md)) joins two middle rungs of two lines
+> into a [fusion](#the-fusions--two-middle-rungs-joined) outside every line rather than branching one. It also stops two roads ending at one tower, which made the pick a tempo decision rather than
 > a build decision.
 
 **Nothing structural breaks.** Stored bundles carry their own copy of the unit table —
@@ -908,8 +1006,9 @@ nothing measures are [the roster's art](roster-art.md#which-pack-is-which-side).
 `content/units.txt` carries every column below; the blocks above are written in their terms. A sweep, a blast
 and an aura are one bubble ([ADR-0055](adr/0055-a-sweep-a-blast-and-an-aura-are-one-bubble.md)); the
 transformation is [ADR-0059](adr/0059-a-creep-becomes-another-row-mid-lane.md), the raise
-[ADR-0060](adr/0060-a-creep-raises-a-creep-and-the-board-is-what-caps-it.md) and the bounty
-[ADR-0061](adr/0061-a-kill-pays-the-defender.md).
+[ADR-0060](adr/0060-a-creep-raises-a-creep-and-the-board-is-what-caps-it.md), the bounty
+[ADR-0061](adr/0061-a-kill-pays-the-defender.md), and `immune` and `sighting`, which make it layout 7 at
+thirty-four fields a row, [ADR-0075](adr/0075-every-tower-line-has-a-job-before-its-capstone.md).
 
 | Column | Meaning |
 |---|---|
@@ -926,11 +1025,13 @@ transformation is [ADR-0059](adr/0059-a-creep-becomes-another-row-mid-lane.md), 
 | `raises` | The id of the row a body of this one puts on the corridor beside itself, or `none`. It arrives at the raiser's own distance, in the next lane, on a full pool, and behind everything already standing — so it loses every target-selection tie. The named row must walk, must have a pool, may not raise in its turn, and no row a body `becomes` may raise |
 | `raisePeriod` | Ticks between one raise and the next, counted from the tick the body arrived, so the first comes a whole period in. 0 on a row that raises nothing, and a row that raises may not carry 0. **There is no cap on the total** — the board is what bounds a spawner |
 | `bounty` | Gold paid, mid-match and into the one purse, to the defender that kills a body of this row. 0 = none. It may not exceed the row's `cost`, and a body that leaks pays nothing |
+| `immune` | `none` or `slow`. A body immune to slow is passed by any bubble carrying a negative speed, on a shot or on a clock; a haste still lands. Only a walking row with a health pool may carry it |
+| `sighting` | The percentage of a tower's range, 1 to 100, inside which a tower may take this body as its target. It narrows acquisition and nothing else: a bubble reaches the body wherever it stands, and a shot already committed lands. Only a walking row with a health pool may carry anything but 100 |
 
 **What that authors.** A slow is a bubble of radius 0, origin `target`, payload `speed`, negative magnitude,
 positive duration. Blessing is the same mechanic with a period and origin `self`. A mortar is origin `target`
-with a real radius and payload `damage`. The Necromancer's ward is origin `self`, affects `friend`, payload
-`shield`, measured in hex distance rather than along the column, so it reaches the neighbouring leg of a fold.
+with a real radius and payload `damage`. The Witch's Hex Ward is origin `self`, affects `friend`, payload
+`armour`, measured in hex distance rather than along the column, so it reaches the neighbouring leg of a fold.
 A tower that pulses over the whole board is one row.
 
 **Effects are one model**: a stat, a magnitude and a duration, strongest-wins with the timer refreshed, and a

@@ -1,0 +1,26 @@
+# One rung of each of five tower lines, standing on the recorded board so each
+# can be photographed on the tick it releases. ADR-0068.
+#
+# WHAT THIS IS FOR. The recorded match stands two tower types, so a frame of it
+# can only ever show those two firing. This board stands a Soldier, an Archer,
+# a Barbarian, a Mage and a Mortar, and -FocusTower centres the camera on each
+# in turn by its place in this file: tower1 is the first line, tower5 the last.
+#
+#     ./tools/capture-match-frames.ps1 -Defense docs/frames/tower-release/lines.txt `
+#         -FocusTower "1,2,3,4,5" -Release 2 -Offsets "m6,0,2,4,7" `
+#         -Distance 8 -Width 1600 -OutDir docs/frames/tower-release
+#
+# Frames are named after this file, lines-tick-, for the reason
+# beside-props.txt gives. The map, the wave and the seed still come out of
+# content/match.replay; only what is standing has moved.
+#
+# NOTHING HERE IS A BALANCE PROPOSAL. Same format as content/defense.txt: type,
+# column, row.
+#
+#       type  col  row
+
+tower 11 4 3
+tower 3 14 3
+tower 17 11 4
+tower 4 14 8
+tower 37 7 9

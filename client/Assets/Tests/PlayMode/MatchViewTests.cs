@@ -644,54 +644,82 @@ namespace Tests.PlayMode
                         SimUnits.ToFloat(target.Value.LateralOffset));
 
                     Vector3 tangent = view.Route.TangentAt(distanceAlong);
-
-                    // Recomputed from the target's position in this snapshot,
-                    // and from nothing else at all.
-                    Vector3 origin = ProjectileView.OriginFor(targetAt, tangent);
+                    Vector3 aim = targetAt + (Vector3.up * MatchTuning.HitSparkHeight);
 
                     float travelled = shell.FlightDurationTicks <= 0
                         ? 1f
                         : Mathf.Clamp01(shell.TicksInFlight / (float)shell.FlightDurationTicks);
 
-                    Vector3 expected = Vector3.Lerp(origin, targetAt, travelled);
-                    expected.y += MatchTuning.ProjectileArcBulge * 4f * travelled * (1f - travelled);
+                    float nearest = float.MaxValue;
+                    Vector3 origin = Vector3.zero;
+                    bool scored = false;
 
-                    Assert.That(Vector3.Distance(drawn.LastPosition, expected), Is.LessThan(1e-3f),
-                        $"shell {shell.Id} is not being drawn from where its target is now");
+                    foreach (TowerView tower in view.Towers.Values)
+                    {
+                        if (tower.Type.Id != shell.TypeId || tower.Score == null)
+                        {
+                            continue;
+                        }
+
+                        scored = true;
+                        Vector3 release = tower.ReleasePoint(targetAt);
+                        Vector3 along = ProjectileView.Along(release, aim, travelled, tower.Score.Arc);
+                        float off = Vector3.Distance(drawn.LastPosition, along);
+
+                        if (off < nearest)
+                        {
+                            nearest = off;
+                            origin = release;
+                        }
+                    }
+
+                    if (!scored)
+                    {
+                        origin = ProjectileView.OriginFor(targetAt, tangent);
+                        aim = targetAt;
+                        Vector3 expected = Vector3.Lerp(origin, targetAt, travelled);
+                        expected.y += MatchTuning.ProjectileArcBulge * 4f * travelled * (1f - travelled);
+                        nearest = Vector3.Distance(drawn.LastPosition, expected);
+                    }
+
+                    Assert.That(nearest, Is.LessThan(1e-3f),
+                        $"shell {shell.Id} is not on the path from a tower of its type to where its target is now");
 
                     checkedTicks++;
 
-                    // And it closes, every tick, on a target that is walking.
-                    float gap = Vector3.Distance(drawn.LastPosition, targetAt);
+                    float gap = Vector3.Distance(drawn.LastPosition, aim);
+                    float flatSpan = Vector3.Distance(new Vector3(origin.x, 0f, origin.z), new Vector3(aim.x, 0f, aim.z));
+                    float flatGap = Vector3.Distance(
+                        new Vector3(drawn.LastPosition.x, 0f, drawn.LastPosition.z), new Vector3(aim.x, 0f, aim.z));
+                    float remaining = scored ? flatGap / Mathf.Max(1e-4f, flatSpan) : gap;
 
-                    // Except across a tilt change, and that exception is the
-                    // board having ramps on it. The aim line is rebuilt every
-                    // tick as target + apex - tangent * lead, so when a creep
-                    // steps onto a ramp the tangent pitches up, the origin
-                    // swings, and the gap can widen for exactly that one tick
-                    // without the shell having stopped closing on anything. The
-                    // corridor tilts at three places and nowhere else, so this
-                    // skips three ticks per flight at most.
-                    bool tiltHeld = !aimedAlong.TryGetValue(shell.Id, out Vector3 before)
+                    bool aimHeld = scored
+                        || !aimedAlong.TryGetValue(shell.Id, out Vector3 before)
                         || Vector3.Distance(before, tangent) < 1e-4f;
 
-                    if (tiltHeld && closing.TryGetValue(shell.Id, out float was))
+                    if (aimHeld && closing.TryGetValue(shell.Id, out float was))
                     {
-                        Assert.That(gap, Is.LessThan(was),
+                        Assert.That(remaining, Is.LessThan(was),
                             $"shell {shell.Id} did not close on its target this tick");
                     }
 
-                    closing[shell.Id] = gap;
+                    closing[shell.Id] = remaining;
                     aimedAlong[shell.Id] = tangent;
 
                     if (shell.TicksInFlight == shell.FlightDurationTicks - 1)
                     {
                         watchedOneAllTheWayIn = true;
 
-                        // Most of the way there: the remaining eleventh of a
-                        // flight that starts five and a half metres up.
-                        Assert.That(gap, Is.LessThan(SimUnits.MetresPerHex),
-                            "a shell one tick from landing is more than a hex from its target");
+                        if (scored)
+                        {
+                            Assert.That(remaining, Is.LessThan(0.25f),
+                                "a shell one tick from landing is not most of the way to its target");
+                        }
+                        else
+                        {
+                            Assert.That(gap, Is.LessThan(SimUnits.MetresPerHex),
+                                "a shell one tick from landing is more than a hex from its target");
+                        }
                     }
                 }
 
@@ -731,14 +759,16 @@ namespace Tests.PlayMode
                     Assert.That(tower.LastState, Is.EqualTo(snapshot.State),
                         "the tower is posed in a state the snapshot does not report");
 
-                    int expected = snapshot.State == TowerState.Windup
-                        ? TowerView.WindupSlot
-                        : snapshot.State == TowerState.Backswing
-                            ? TowerView.BackswingSlot
-                            : TowerView.IdleSlot;
+                    if (snapshot.State != TowerState.Idle)
+                    {
+                        float expected = snapshot.State == TowerState.Windup
+                            ? snapshot.TicksInState - tower.Type.WindupTicks
+                            : snapshot.TicksInState;
 
-                    Assert.That(tower.LastSlot, Is.EqualTo(expected),
-                        $"tower {snapshot.Id} is in {snapshot.State} and playing slot {tower.LastSlot}");
+                        Assert.That(tower.LastTicksSinceRelease, Is.EqualTo(expected),
+                            $"tower {snapshot.Id} is in {snapshot.State} and posed {tower.LastTicksSinceRelease} "
+                            + "ticks from its release");
+                    }
 
                     // The last tick of the windup is the tick the shot is
                     // released, so the draw has to be finished by then.
@@ -1023,17 +1053,17 @@ namespace Tests.PlayMode
         {
             MatchView view = Begin();
 
-            RunUntil(view, () => view.Decorations.TracersDrawn > 0);
+            RunUntil(view, () => view.Decorations.ArrowsDrawn > 0);
 
-            Assert.That(view.Decorations.TracersDrawn, Is.GreaterThan(0),
-                "the hitscan towers fired and drew no tracer");
+            Assert.That(view.Decorations.ArrowsDrawn, Is.GreaterThan(0),
+                "the archers fired and drew no arrow");
+            Assert.That(view.Decorations.FlashesDrawn, Is.GreaterThan(0),
+                "the archers fired and nothing left the bow");
             Assert.That(view.Decorations.ActiveCount, Is.GreaterThan(0));
 
             // Effects age on the tick, so ticking is what retires them. Nothing
             // here touches a wall clock.
-            int longest = Mathf.Max(
-                MatchTuning.TracerTicks,
-                Mathf.Max(MatchTuning.MuzzleFlashTicks, MatchTuning.HitSparkTicks));
+            int longest = Match.TicksPerSecond * 10;
 
             for (int tick = 0; tick <= longest; tick++)
             {
@@ -1095,31 +1125,31 @@ namespace Tests.PlayMode
             // Sized to the radius, in the one place a simulation number becomes
             // a view number. A ring that ignored the radius would look right on
             // every bubble that happened to be three hexes wide.
-            Assert.That(ring.localScale.x,
-                Is.EqualTo(2f * SimUnits.MetresFromMilliHex(RadiusMilliHex)).Within(1e-4f));
-            Assert.That(ring.localScale.z, Is.EqualTo(ring.localScale.x));
+            Vector3 full = view.Decorations.FullScaleOf(ring);
+            float reached = FittedOnTheBoard(stands, 2f * SimUnits.MetresFromMilliHex(RadiusMilliHex));
 
-            // And it keeps that size for the whole of its life, which is the
-            // one place it parts company with a spark. A spark's size is how
-            // loud it is and closing it down is it going away; a ring's size is
-            // the entire message, so a ring that shrank would report a reach
-            // the bubble did not have on every tick but its first.
-            //
-            // OBSERVED: age every effect alike. This goes red on the first
-            // tick, at seven eighths of the width it was drawn at, and nothing
-            // else in the suite notices — the ring is still drawn, still
-            // pooled, still cleared by a seek, and it is telling the truth for
-            // one frame in eight.
+            Assert.That(full.x, Is.EqualTo(reached).Within(1e-4f));
+            Assert.That(full.z, Is.EqualTo(full.x));
+
             float drawnAt = ring.localScale.x;
+
+            Assert.That(drawnAt, Is.LessThanOrEqualTo(full.x + 1e-4f),
+                "the ring was drawn wider than the bubble reached");
 
             for (int tick = 1; tick < MatchTuning.BubbleRingTicks; tick++)
             {
                 view.Decorations.AgeOneTick();
 
-                Assert.That(ring.localScale.x, Is.EqualTo(drawnAt).Within(1e-4f),
-                    $"the ring is {ring.localScale.x} metres across {tick} ticks after a bubble "
-                    + $"{drawnAt} metres across went off");
+                Assert.That(ring.localScale.x, Is.GreaterThanOrEqualTo(drawnAt - 1e-4f),
+                    $"the ring shrank to {ring.localScale.x} metres across {tick} ticks after a bubble went off");
+                Assert.That(ring.localScale.x, Is.LessThanOrEqualTo(full.x + 1e-4f),
+                    $"the ring is {ring.localScale.x} metres across, wider than the {full.x} the bubble reached");
+
+                drawnAt = ring.localScale.x;
             }
+
+            Assert.That(drawnAt, Is.EqualTo(full.x).Within(1e-3f),
+                "the ring never grew to the size the bubble reached");
 
             // And a blast that arrived on a body is a burst on the body rather
             // than this disc. The event names the creep the shot reached and
@@ -1202,9 +1232,10 @@ namespace Tests.PlayMode
                     + "height above its own root whatever it is holding");
 
                 Transform flash = Pieces(view, "MuzzleFlash").Single();
+                Vector3 release = tower.ReleasePoint(walks);
 
-                Assert.That(Vector3.Distance(flash.position, tower.Muzzle), Is.LessThan(1e-3f),
-                    $"unit {tower.Type.Id} ({tower.Type.Label}) fires from {tower.Muzzle} and its flash "
+                Assert.That(Vector3.Distance(flash.position, release), Is.LessThan(1e-3f),
+                    $"unit {tower.Type.Id} ({tower.Type.Label}) fires from {release} and its flash "
                     + $"is at {flash.position}");
 
                 view.Decorations.CreepDamaged(creepId, 10);
@@ -1280,8 +1311,10 @@ namespace Tests.PlayMode
                 Is.LessThan(1e-3f),
                 "the slow ring is not under the tower that pulsed it");
 
-            Assert.That(slow.localScale.x,
-                Is.EqualTo(2f * SimUnits.MetresFromMilliHex(shieldWallRadius)).Within(1e-4f));
+            Assert.That(view.Decorations.FullScaleOf(slow).x,
+                Is.EqualTo(FittedOnTheBoard(
+                    shieldWall.transform.position,
+                    2f * SimUnits.MetresFromMilliHex(shieldWallRadius))).Within(1e-4f));
 
             // The Slam: cracks out from under the man who swung.
             TowerView slam = Standing(view, 19);
@@ -1301,8 +1334,10 @@ namespace Tests.PlayMode
                 Is.LessThan(1e-3f),
                 "the shock is not under the tower that swung");
 
-            Assert.That(shock.localScale.x,
-                Is.EqualTo(2f * SimUnits.MetresFromMilliHex(slamRadius)).Within(1e-4f));
+            Assert.That(view.Decorations.FullScaleOf(shock).x,
+                Is.EqualTo(FittedOnTheBoard(
+                    slam.transform.position,
+                    2f * SimUnits.MetresFromMilliHex(slamRadius))).Within(1e-4f));
 
             // The Blessing: one circle on the ground at the edge of what it
             // reached. It used to be a ring over each tower it found, and the
@@ -1328,8 +1363,15 @@ namespace Tests.PlayMode
                 "the circle is not under the tower that pulsed it");
 
             float blessingReach = SimUnits.MetresFromMilliHex(blessingRadius);
+            float glowAcross = view.Decorations.FullScaleOf(glow).x;
 
-            Assert.That(glow.localScale.x, Is.EqualTo(2f * blessingReach).Within(1e-4f));
+            Assert.That(glowAcross,
+                Is.EqualTo(FittedOnTheBoard(blessing.transform.position, 2f * blessingReach)).Within(1e-4f));
+
+            Assert.That(
+                Flat(templar.transform.position - blessing.transform.position),
+                Is.LessThan(glowAcross / 2f),
+                "the Templar is inside the aura and the drawn circle does not cover it");
 
             Assert.That(
                 Flat(templar.transform.position - blessing.transform.position),
@@ -1359,42 +1401,22 @@ namespace Tests.PlayMode
                 Is.LessThan(1e-3f),
                 "the burst is not on the body the shell arrived at");
 
-            Assert.That(burst.localScale.x,
-                Is.EqualTo(2f * SimUnits.MetresFromMilliHex(mortarRadius)).Within(1e-4f));
+            Transform wave = Pieces(view, "Shockwave").Single();
+
+            Assert.That(view.Decorations.FullScaleOf(wave).x,
+                Is.EqualTo(FittedOnTheBoard(walks, 2f * SimUnits.MetresFromMilliHex(mortarRadius))).Within(1e-4f),
+                "the blast's ring is not the size the blast reached");
 
             Assert.That(view.Decorations.RingsDrawn, Is.EqualTo(0),
                 "a capstone fell back to the plain disc, so its binding was not read");
 
-            // And every one of them holds the size it reported. A shape that
-            // stands for a radius saying a smaller radius each tick is the bug
-            // the ring already had.
-            Transform[] shapes = { slow, shock, glow, burst };
-            Vector3[] drawnAt = shapes.Select(shape => shape.localScale).ToArray();
-
-            for (var tick = 1; tick < MatchTuning.GroundShockTicks; tick++)
-            {
-                view.Decorations.AgeOneTick();
-
-                for (var index = 0; index < shapes.Length; index++)
-                {
-                    Assert.That(shapes[index].localScale, Is.EqualTo(drawnAt[index]),
-                        $"{shapes[index].name} is {shapes[index].localScale.x} metres across {tick} "
-                        + $"ticks after a bubble {drawnAt[index].x} metres across went off");
-                }
-            }
+            AssertEachGrowsToWhatItReached(view, slow, shock, glow, wave);
         }
 
         /// <summary>
-        /// A seek re-runs the ticks it passes over in silence, so nothing it
-        /// passes over is drawn a second time.
+        /// A seek re-hears only its last <see cref="MatchDecorations.Memory"/>
+        /// ticks, so nothing older than that is drawn a second time.
         /// </summary>
-        /// <remarks>
-        /// The counter that has to answer for it is
-        /// <see cref="MatchDecorations.EventsHeard"/>, which a clear does not
-        /// reset: a seek that heard the re-run ticks' events and then tidied up
-        /// after itself would be indistinguishable from one that never heard
-        /// them, from every counter that does.
-        /// </remarks>
         [Test]
         public void ASeekDrawsNoSignatureASecondTime()
         {
@@ -1406,23 +1428,27 @@ namespace Tests.PlayMode
                 "no aura pulsed in the whole match, so this proves nothing");
 
             int tick = view.Current.Tick;
-            int heard = view.Decorations.EventsHeard;
 
             view.ReSimulateTo(tick + 90);
+
+            int heard = view.Decorations.EventsHeard;
+
             view.ReSimulateTo(tick);
 
-            Assert.That(view.Decorations.EventsHeard, Is.EqualTo(heard),
-                "a seek heard the events of the ticks it re-ran, so every effect between here and the "
-                + "start was drawn again");
+            MatchView forward = BeginWithTheFourLines();
+            int window = HearOnlyTheLastMemory(forward, tick);
 
-            Assert.That(view.Decorations.SlowRingsDrawn, Is.EqualTo(0));
-            Assert.That(view.Decorations.GlowsDrawn, Is.EqualTo(0));
-            Assert.That(view.Decorations.ShocksDrawn, Is.EqualTo(0));
-            Assert.That(view.Decorations.BurstsDrawn, Is.EqualTo(0));
+            Assert.That(view.Decorations.EventsHeard - heard, Is.EqualTo(window),
+                "a seek heard more than the events of its last Memory ticks, so effects from further back "
+                + "than that were drawn again");
 
-            Assert.That(view.Decorations.ActiveCount, Is.EqualTo(0),
-                "an effect from before the seek is still on screen, and the tick it belongs to is now "
-                + "in the future");
+            Assert.That(view.Decorations.SlowRingsDrawn, Is.EqualTo(forward.Decorations.SlowRingsDrawn));
+            Assert.That(view.Decorations.GlowsDrawn, Is.EqualTo(forward.Decorations.GlowsDrawn));
+            Assert.That(view.Decorations.ShocksDrawn, Is.EqualTo(forward.Decorations.ShocksDrawn));
+            Assert.That(view.Decorations.BurstsDrawn, Is.EqualTo(forward.Decorations.BurstsDrawn));
+
+            Assert.That(view.Decorations.ActiveCount, Is.EqualTo(forward.Decorations.ActiveCount),
+                "what is on screen after the seek is not what a match played forward to the same tick shows");
         }
 
         /// <summary>
@@ -1462,9 +1488,10 @@ namespace Tests.PlayMode
                     + "height above its own root whatever it is holding");
 
                 Transform flash = Pieces(view, "MuzzleFlash").Single();
+                Vector3 release = tower.ReleasePoint(walks);
 
-                Assert.That(Vector3.Distance(flash.position, tower.Muzzle), Is.LessThan(1e-3f),
-                    $"unit {tower.Type.Id} ({tower.Type.Label}) fires from {tower.Muzzle} and its flash "
+                Assert.That(Vector3.Distance(flash.position, release), Is.LessThan(1e-3f),
+                    $"unit {tower.Type.Id} ({tower.Type.Label}) fires from {release} and its flash "
                     + $"is at {flash.position}");
 
                 view.Decorations.CreepDamaged(creepId, 10);
@@ -1486,8 +1513,8 @@ namespace Tests.PlayMode
         /// <summary>
         /// The Overwatch's shot is one bar the whole length of the leg it
         /// crossed and holds that length; the Fan of Knives' throw is three
-        /// knives leaving its hand and arriving on three bodies. Every other
-        /// row on those two lines draws the tracer they share.
+        /// knives leaving its hand and arriving on three bodies. The Archer
+        /// draws its arrow and neither capstone's shape.
         /// </summary>
         /// <remarks>
         /// <para>
@@ -1525,19 +1552,22 @@ namespace Tests.PlayMode
             Assert.That(bodies.Length, Is.EqualTo(3),
                 "fewer than three bodies are walking, so the throw has nothing to fan out over");
 
-            Vector3[] at = bodies
-                .Select(id => view.Creeps.Live[id].transform.position
-                    + (Vector3.up * MatchTuning.HitSparkHeight))
+            Vector3[] ground = bodies
+                .Select(id => view.Creeps.Live[id].transform.position)
                 .ToArray();
 
-            // The Archer, which is the bottom of one of these two lines and
-            // carries no signature: the tracer every hitscan row has always
-            // drawn, and neither capstone's shape.
+            Vector3[] at = ground
+                .Select(walks => walks + (Vector3.up * MatchTuning.HitSparkHeight))
+                .ToArray();
+
             view.Decorations.Clear();
             view.Decorations.TowerFired(Standing(view, 3).Id, bodies[0]);
 
-            Assert.That(view.Decorations.TracersDrawn, Is.EqualTo(1),
-                "the Archer fired and drew no tracer");
+            Assert.That(view.Decorations.ArrowsDrawn, Is.EqualTo(1),
+                "the Archer fired and drew no arrow");
+
+            Assert.That(view.Decorations.TracersDrawn, Is.EqualTo(0),
+                "the Archer fell back to the plain tracer, so its binding was not read");
 
             Assert.That(view.Decorations.LongShotsDrawn + view.Decorations.KnivesDrawn, Is.EqualTo(0),
                 "a rung below the capstone is drawing the capstone's shape, so the binding is on the "
@@ -1557,20 +1587,19 @@ namespace Tests.PlayMode
                 "the Overwatch fell back to the shared tracer, so its binding was not read");
 
             Transform shot = Pieces(view, "LongShot").Single();
-            float leg = Vector3.Distance(overwatch.Muzzle, at[0]);
+            Vector3 crossbow = overwatch.ReleasePoint(ground[0]);
+            float leg = Vector3.Distance(crossbow, at[0]);
 
             Assert.That(
-                Vector3.Distance(shot.position, (overwatch.Muzzle + at[0]) * 0.5f),
+                Vector3.Distance(shot.position, (crossbow + at[0]) * 0.5f),
                 Is.LessThan(1e-3f),
                 "the shot is not drawn between the crossbow and the body it was aimed at");
 
             Assert.That(shot.localScale.z, Is.EqualTo(leg).Within(1e-3f),
                 $"the shot crossed {leg} metres and is {shot.localScale.z} long");
 
-            Assert.That(shot.localScale.x, Is.EqualTo(MatchTuning.LongShotThickness).Within(1e-4f));
-
             Assert.That(
-                shot.localScale.x, Is.GreaterThan(MatchTuning.TracerThickness),
+                view.Decorations.FullScaleOf(shot).x, Is.GreaterThan(MatchTuning.TracerThickness),
                 "the Overwatch's shot is no heavier than the tracer every other row draws, so nothing "
                 + "on the board tells them apart");
 
@@ -1594,15 +1623,17 @@ namespace Tests.PlayMode
 
             Assert.That(knives.Length, Is.EqualTo(3));
 
+            Vector3[] hand = ground.Select(fanOfKnives.ReleasePoint).ToArray();
+
             foreach (Transform knife in knives)
             {
-                Assert.That(Vector3.Distance(knife.position, fanOfKnives.Muzzle), Is.LessThan(1e-3f),
+                Assert.That(hand.Min(release => Vector3.Distance(knife.position, release)), Is.LessThan(1e-3f),
                     "a knife did not leave the hand it was thrown from");
             }
 
             // And it crosses to the body over its life rather than being a
             // line drawn between the two.
-            for (var tick = 1; tick < MatchTuning.KnifeFlightTicks; tick++)
+            for (var tick = 1; tick <= MatchTuning.KnifeFlightTicks + 1; tick++)
             {
                 view.Decorations.AgeOneTick();
             }
@@ -1628,23 +1659,17 @@ namespace Tests.PlayMode
             {
                 view.Decorations.AgeOneTick();
 
-                Assert.That(shot.localScale, Is.EqualTo(drawnAt),
+                Assert.That(shot.localScale.z, Is.EqualTo(drawnAt.z),
                     $"the shot is {shot.localScale.z} metres long {tick} ticks after crossing "
                     + $"{drawnAt.z} metres");
             }
         }
 
         /// <summary>
-        /// A seek re-runs the ticks it passes over in silence, so no shot it
-        /// passes over is drawn a second time.
-        /// </summary>
-        /// <remarks>
-        /// <see cref="ASeekDrawsNoSignatureASecondTime"/>'s claim, on the two
+        /// <see cref="ASeekDrawsNoSignatureASecondTime"/>'s claim, on the
         /// shapes an event stream reaches through a shot rather than through a
-        /// bubble. The counter that answers for it is the same one:
-        /// <see cref="MatchDecorations.EventsHeard"/>, which a clear does not
-        /// reset.
-        /// </remarks>
+        /// bubble.
+        /// </summary>
         [Test]
         public void ASeekDrawsNoPierceShotASecondTime()
         {
@@ -1659,21 +1684,26 @@ namespace Tests.PlayMode
                 "no knife was ever thrown in the whole match, so this proves nothing");
 
             int tick = view.Current.Tick;
-            int heard = view.Decorations.EventsHeard;
 
             view.ReSimulateTo(tick + 90);
+
+            int heard = view.Decorations.EventsHeard;
+
             view.ReSimulateTo(tick);
 
-            Assert.That(view.Decorations.EventsHeard, Is.EqualTo(heard),
-                "a seek heard the events of the ticks it re-ran, so every shot between here and the "
-                + "start was drawn again");
+            MatchView forward = BeginWithThePierceLines();
+            int window = HearOnlyTheLastMemory(forward, tick);
 
-            Assert.That(view.Decorations.LongShotsDrawn, Is.EqualTo(0));
-            Assert.That(view.Decorations.KnivesDrawn, Is.EqualTo(0));
+            Assert.That(view.Decorations.EventsHeard - heard, Is.EqualTo(window),
+                "a seek heard more than the events of its last Memory ticks, so shots from further back "
+                + "than that were drawn again");
 
-            Assert.That(view.Decorations.ActiveCount, Is.EqualTo(0),
-                "an effect from before the seek is still on screen, and the tick it belongs to is now "
-                + "in the future");
+            Assert.That(view.Decorations.LongShotsDrawn, Is.EqualTo(forward.Decorations.LongShotsDrawn));
+            Assert.That(view.Decorations.KnivesDrawn, Is.EqualTo(forward.Decorations.KnivesDrawn));
+            Assert.That(view.Decorations.ArrowsDrawn, Is.EqualTo(forward.Decorations.ArrowsDrawn));
+
+            Assert.That(view.Decorations.ActiveCount, Is.EqualTo(forward.Decorations.ActiveCount),
+                "what is on screen after the seek is not what a match played forward to the same tick shows");
         }
 
         /// <summary>
@@ -1692,7 +1722,7 @@ namespace Tests.PlayMode
         /// quietly stopped covering.
         /// </para>
         /// <para>
-        /// <b>Six of the nine draw a bolt and three draw the shared tracer, and
+        /// <b>Six of the nine draw a bolt and three draw nothing crossing, and
         /// that split is the delivery column rather than a choice made here.</b>
         /// The Cleric and Druid lines are hitscan, so the only thing crossing
         /// to the body is whatever the decoration draws. The Mage line is
@@ -1724,9 +1754,10 @@ namespace Tests.PlayMode
                     + "height above its own root whatever it is holding");
 
                 Transform flash = Pieces(view, "MuzzleFlash").Single();
+                Vector3 release = tower.ReleasePoint(walks);
 
-                Assert.That(Vector3.Distance(flash.position, tower.Muzzle), Is.LessThan(1e-3f),
-                    $"unit {tower.Type.Id} ({tower.Type.Label}) fires from {tower.Muzzle} and its flash "
+                Assert.That(Vector3.Distance(flash.position, release), Is.LessThan(1e-3f),
+                    $"unit {tower.Type.Id} ({tower.Type.Label}) fires from {release} and its flash "
                     + $"is at {flash.position}");
 
                 bool hitscan = tower.Type.Delivery == Delivery.Hitscan;
@@ -1735,17 +1766,17 @@ namespace Tests.PlayMode
                     $"unit {tower.Type.Id} ({tower.Type.Label}) is {tower.Type.Delivery} and drew "
                     + $"{view.Decorations.BoltsDrawn} bolts");
 
-                Assert.That(view.Decorations.TracersDrawn, Is.EqualTo(hitscan ? 0 : 1),
-                    $"unit {tower.Type.Id} ({tower.Type.Label}) is {tower.Type.Delivery} and drew "
-                    + $"{view.Decorations.TracersDrawn} of the tracer every row shares");
+                Assert.That(view.Decorations.TracersDrawn, Is.EqualTo(0),
+                    $"unit {tower.Type.Id} ({tower.Type.Label}) is {tower.Type.Delivery} and fell back to "
+                    + "the plain tracer");
 
                 if (hitscan)
                 {
                     Transform bolt = Pieces(view, "MagicBolt").Single();
 
-                    Assert.That(Vector3.Distance(bolt.position, tower.Muzzle), Is.LessThan(1e-3f),
+                    Assert.That(Vector3.Distance(bolt.position, release), Is.LessThan(1e-3f),
                         $"unit {tower.Type.Id} ({tower.Type.Label})'s bolt starts at {bolt.position} "
-                        + $"and its tome or staff tip is at {tower.Muzzle}");
+                        + $"and its tome or staff tip is at {release}");
                 }
 
                 view.Decorations.CreepDamaged(creepId, 10);
@@ -1817,8 +1848,10 @@ namespace Tests.PlayMode
                 Is.LessThan(1e-3f),
                 "the light is not under the tower that pulsed it");
 
-            Assert.That(light.localScale.x,
-                Is.EqualTo(2f * SimUnits.MetresFromMilliHex(consecrationRadius)).Within(1e-4f));
+            Assert.That(view.Decorations.FullScaleOf(light).x,
+                Is.EqualTo(FittedOnTheBoard(
+                    consecration.transform.position,
+                    2f * SimUnits.MetresFromMilliHex(consecrationRadius))).Within(1e-4f));
 
             // The Overgrowth: nothing at all, and it is the one aura on the
             // roster that draws nothing. Its reach is sixty hexes, so the
@@ -1853,11 +1886,11 @@ namespace Tests.PlayMode
 
             Assert.That(
                 Vector3.Distance(
-                    strip.position, walks + (Vector3.up * MatchTuning.FloorClearance)),
+                    new Vector3(strip.position.x, 0f, strip.position.z), new Vector3(walks.x, 0f, walks.z)),
                 Is.LessThan(1e-3f),
                 "the strip is not on the hex the bolt arrived at");
 
-            Assert.That(strip.localScale.x,
+            Assert.That(view.Decorations.FullScaleOf(strip).x,
                 Is.EqualTo(2f * SimUnits.MetresFromMilliHex(unravelRadius)).Within(1e-4f));
 
             // And the Mage's splash, which is the open question: a damage blast
@@ -1871,33 +1904,13 @@ namespace Tests.PlayMode
             Assert.That(view.Decorations.RingsDrawn, Is.EqualTo(0),
                 "a capstone fell back to the plain disc, so its binding was not read");
 
-            // And every one of them holds the size it reported.
-            Transform[] shapes = { light, strip };
-            Vector3[] drawnAt = shapes.Select(shape => shape.localScale).ToArray();
-
-            for (var tick = 1; tick < MatchTuning.ArmourStripTicks; tick++)
-            {
-                view.Decorations.AgeOneTick();
-
-                for (var index = 0; index < shapes.Length; index++)
-                {
-                    Assert.That(shapes[index].localScale, Is.EqualTo(drawnAt[index]),
-                        $"{shapes[index].name} is {shapes[index].localScale.x} metres across {tick} "
-                        + $"ticks after a bubble {drawnAt[index].x} metres across went off");
-                }
-            }
+            AssertEachGrowsToWhatItReached(view, light, strip);
         }
 
         /// <summary>
-        /// A seek re-runs the ticks it passes over in silence, so no bolt, no
-        /// light and no root it passes over is drawn a second time.
-        /// </summary>
-        /// <remarks>
         /// The same claim the two seek tests above make, on the shapes this
-        /// file's magic rows draw. <see cref="MatchDecorations.EventsHeard"/>
-        /// is the counter that has to answer for it, because a clear does not
-        /// reset it.
-        /// </remarks>
+        /// file's magic rows draw.
+        /// </summary>
         [Test]
         public void ASeekDrawsNoMagicSignatureASecondTime()
         {
@@ -1912,22 +1925,26 @@ namespace Tests.PlayMode
                 "the Consecration never pulsed in the whole match, so this proves nothing");
 
             int tick = view.Current.Tick;
-            int heard = view.Decorations.EventsHeard;
 
             view.ReSimulateTo(tick + 90);
+
+            int heard = view.Decorations.EventsHeard;
+
             view.ReSimulateTo(tick);
 
-            Assert.That(view.Decorations.EventsHeard, Is.EqualTo(heard),
-                "a seek heard the events of the ticks it re-ran, so every effect between here and the "
-                + "start was drawn again");
+            MatchView forward = BeginWithTheMagicLines();
+            int window = HearOnlyTheLastMemory(forward, tick);
 
-            Assert.That(view.Decorations.BoltsDrawn, Is.EqualTo(0));
-            Assert.That(view.Decorations.LightsDrawn, Is.EqualTo(0));
-            Assert.That(view.Decorations.StripsDrawn, Is.EqualTo(0));
+            Assert.That(view.Decorations.EventsHeard - heard, Is.EqualTo(window),
+                "a seek heard more than the events of its last Memory ticks, so effects from further back "
+                + "than that were drawn again");
 
-            Assert.That(view.Decorations.ActiveCount, Is.EqualTo(0),
-                "an effect from before the seek is still on screen, and the tick it belongs to is now "
-                + "in the future");
+            Assert.That(view.Decorations.BoltsDrawn, Is.EqualTo(forward.Decorations.BoltsDrawn));
+            Assert.That(view.Decorations.LightsDrawn, Is.EqualTo(forward.Decorations.LightsDrawn));
+            Assert.That(view.Decorations.StripsDrawn, Is.EqualTo(forward.Decorations.StripsDrawn));
+
+            Assert.That(view.Decorations.ActiveCount, Is.EqualTo(forward.Decorations.ActiveCount),
+                "what is on screen after the seek is not what a match played forward to the same tick shows");
         }
 
         /// <summary>
@@ -1955,7 +1972,7 @@ namespace Tests.PlayMode
                 return false;
             });
 
-            Assert.That(view.Decorations.TracersDrawn, Is.GreaterThan(20),
+            Assert.That(view.Decorations.ArrowsDrawn, Is.GreaterThan(20),
                 "hardly anything was ever drawn, so this proves little");
 
             Assert.That(most, Is.LessThan(40),
@@ -2312,32 +2329,44 @@ namespace Tests.PlayMode
         }
 
         /// <summary>
-        /// Nothing in the recorded match is ever marked, so the marks cost a
-        /// match with no effects in it exactly nothing on screen.
+        /// An unhurt, unshielded creep wears nothing, and a hurt one wears its
+        /// bar.
         /// </summary>
-        /// <remarks>
-        /// The roster does author bubbles — four creep auras and eight tower
-        /// ones — but the recorded wave releases Minions and Skeleton Scouts
-        /// against Archers and Mages, and not one of those four rows carries
-        /// one that lasts.
-        /// </remarks>
         [Test]
         public void ACreepCarryingNothingWearsNothing()
         {
+            UnitTypeTable types = StreamingContent.ReadUnitTypes();
             MatchView view = Begin();
+            int unhurtSeen = 0;
+            int hurtSeen = 0;
 
             RunUntil(view, () =>
             {
-                foreach (CreepView drawn in view.Creeps.Live.Values)
+                foreach (CreepSnapshot creep in view.Current.Creeps)
                 {
-                    Assert.That(drawn.Marks.Bar.gameObject.activeSelf, Is.False,
-                        "a creep with no pool wears a bar");
+                    bool worn = view.Creeps.Live[creep.Id].Marks.Bar.gameObject.activeSelf;
+                    bool carrying = creep.Shield > 0 || creep.Hp < types.ById(creep.TypeId).MaxHp;
+
+                    if (carrying)
+                    {
+                        hurtSeen++;
+                        Assert.That(worn, Is.True,
+                            $"creep {creep.Id} is hurt or shielded and wears no bar");
+                    }
+                    else
+                    {
+                        unhurtSeen++;
+                        Assert.That(worn, Is.False,
+                            $"creep {creep.Id} is unhurt and unshielded and wears a bar");
+                    }
                 }
 
                 return false;
             });
 
             Assert.That(view.Current.Tick, Is.GreaterThan(1000), "hardly any of the match was watched");
+            Assert.That(unhurtSeen, Is.GreaterThan(0), "no creep was ever watched unhurt");
+            Assert.That(hurtSeen, Is.GreaterThan(0), "no creep was ever watched hurt");
         }
 
         /// <summary>
@@ -2398,40 +2427,15 @@ namespace Tests.PlayMode
                 Is.LessThan(1e-3f),
                 "the circle is not under the body that pulsed it");
 
-            Assert.That(haste.localScale.x, Is.EqualTo(2f * hasteReach).Within(1e-4f));
+            float hasteAcross = view.Decorations.FullScaleOf(haste).x;
+
+            Assert.That(hasteAcross, Is.EqualTo(FittedOnTheBoard(pulsedAt, 2f * hasteReach)).Within(1e-4f));
 
             foreach (Vector3 body in hastened)
             {
-                Assert.That(Flat(body - pulsedAt), Is.LessThan(hasteReach + 1e-3f),
+                Assert.That(Flat(body - pulsedAt), Is.LessThan((hasteAcross / 2f) + 1e-3f),
                     "a body the haste reached is outside the circle drawn for it");
             }
-
-            // The Necromancer: a cage over the ground its ward covered, as tall
-            // as it is wide.
-            int necromancer = Walkers(view, Necromancer).First();
-            int wardRadius = Pulses(types, Necromancer);
-
-            view.Decorations.AuraPulsed(necromancer, wardRadius, BubblePayload.Shield);
-
-            Assert.That(view.Decorations.WardDomesDrawn, Is.EqualTo(1),
-                "the Necromancer warded and the ground stayed bare");
-
-            Transform dome = Pieces(view, "WardDome").Single();
-
-            Assert.That(
-                Vector3.Distance(
-                    dome.position,
-                    view.Creeps.Live[necromancer].transform.position
-                        + (Vector3.up * MatchTuning.FloorClearance)),
-                Is.LessThan(1e-3f),
-                "the circle is not under the body that warded");
-
-            Assert.That(dome.localScale.x,
-                Is.EqualTo(2f * SimUnits.MetresFromMilliHex(wardRadius)).Within(1e-4f),
-                "the ward's circle is not as wide as the ward reached");
-
-            Assert.That(dome.localScale.y, Is.LessThan(dome.localScale.x),
-                "the ward is drawn standing up, and every aura lies flat on the floor now");
 
             // The Witch: plates on the ground out to the edge of the hex ward.
             int witch = Walkers(view, Witch).First();
@@ -2444,8 +2448,12 @@ namespace Tests.PlayMode
 
             Transform plates = Pieces(view, "HexPlates").Single();
 
-            Assert.That(plates.localScale.x,
-                Is.EqualTo(2f * SimUnits.MetresFromMilliHex(hexRadius)).Within(1e-4f));
+            Assert.That(view.Decorations.FullScaleOf(plates).x,
+                Is.EqualTo(FittedOnTheBoard(
+                    view.Creeps.Live[witch].transform.position,
+                    2f * SimUnits.MetresFromMilliHex(hexRadius))).Within(1e-4f));
+
+            AssertEachGrowsToWhatItReached(view, haste, plates);
 
             // The Frost Wight: a crown at the feet of every tower it reached.
             // The one aura on the roster that reaches the other side, so this
@@ -2468,47 +2476,32 @@ namespace Tests.PlayMode
             Vector3 frozenAt = view.Creeps.Live[frozen].transform.position;
             float frostReach = SimUnits.MetresFromMilliHex(frostRadius);
 
-            Assert.That(
-                Vector3.Distance(
-                    crown.position, frozenAt + (Vector3.up * MatchTuning.FloorClearance)),
-                Is.LessThan(1e-3f),
+            Assert.That(Flat(crown.position - frozenAt), Is.LessThan(1e-3f),
                 "the circle is not under the body that pulsed it");
 
-            Assert.That(crown.localScale.x, Is.EqualTo(2f * frostReach).Within(1e-4f));
+            float crownAcross = view.Decorations.FullScaleOf(crown).x;
+
+            Assert.That(crownAcross, Is.EqualTo(FittedOnTheBoard(frozenAt, 2f * frostReach)).Within(1e-4f));
 
             Assert.That(towers.Length, Is.GreaterThan(0),
                 "no tower was inside the frostbite, so this proves nothing");
 
             foreach (Vector3 tower in towers)
             {
-                Assert.That(Flat(tower - frozenAt), Is.LessThan(frostReach + 1e-3f),
+                Assert.That(Flat(tower - frozenAt), Is.LessThan((crownAcross / 2f) + 1e-3f),
                     "a tower the frostbite reached is outside the circle drawn for it");
             }
 
             Assert.That(view.Decorations.RingsDrawn, Is.EqualTo(0),
                 "a creep aura fell back to the plain disc, so its binding was not read");
 
-            // And every one of them holds the size it reported. All four stand
-            // for a distance, and none may close down over its life.
-            Transform[] shapes = { haste, dome, plates, crown };
-            Vector3[] drawnAt = shapes.Select(shape => shape.localScale).ToArray();
-
-            for (var tick = 1; tick < MatchTuning.WardDomeTicks; tick++)
-            {
-                view.Decorations.AgeOneTick();
-
-                for (var index = 0; index < shapes.Length; index++)
-                {
-                    Assert.That(shapes[index].localScale, Is.EqualTo(drawnAt[index]),
-                        $"{shapes[index].name} is {shapes[index].localScale.x} metres across {tick} "
-                        + $"ticks after a pulse {drawnAt[index].x} metres across went out");
-                }
-            }
+            AssertEachGrowsToWhatItReached(view, crown);
         }
 
         /// <summary>
-        /// A seek re-runs the ticks it passes over in silence, so no ring, no
-        /// cage, no plate and no crown it passes over is drawn a second time.
+        /// A seek re-hears only its last <see cref="MatchDecorations.Memory"/>
+        /// ticks, so no ring, cage, plate or crown older than that is drawn a
+        /// second time.
         /// </summary>
         /// <remarks>
         /// The same claim the seek tests above make, on the shapes the walking
@@ -2523,15 +2516,11 @@ namespace Tests.PlayMode
 
             RunUntil(view, () =>
                 view.Decorations.HasteRingsDrawn > 0
-                && view.Decorations.WardDomesDrawn > 0
                 && view.Decorations.HexPlatesDrawn > 0
                 && view.Decorations.FrostSpikesDrawn > 0);
 
             Assert.That(view.Decorations.HasteRingsDrawn, Is.GreaterThan(0),
                 "the Skeleton Mage never hastened anything in the whole match, so this proves nothing");
-
-            Assert.That(view.Decorations.WardDomesDrawn, Is.GreaterThan(0),
-                "the Necromancer never warded in the whole match, so this proves nothing");
 
             Assert.That(view.Decorations.HexPlatesDrawn, Is.GreaterThan(0),
                 "the Witch never pulsed in the whole match, so this proves nothing");
@@ -2540,23 +2529,26 @@ namespace Tests.PlayMode
                 "no tower was ever frostbitten in the whole match, so this proves nothing");
 
             int tick = view.Current.Tick;
-            int heard = view.Decorations.EventsHeard;
 
             view.ReSimulateTo(tick + 90);
+
+            int heard = view.Decorations.EventsHeard;
+
             view.ReSimulateTo(tick);
 
-            Assert.That(view.Decorations.EventsHeard, Is.EqualTo(heard),
-                "a seek heard the events of the ticks it re-ran, so every effect between here and the "
-                + "start was drawn again");
+            MatchView forward = BeginWithTheCreepAuras();
+            int window = HearOnlyTheLastMemory(forward, tick);
 
-            Assert.That(view.Decorations.HasteRingsDrawn, Is.EqualTo(0));
-            Assert.That(view.Decorations.WardDomesDrawn, Is.EqualTo(0));
-            Assert.That(view.Decorations.HexPlatesDrawn, Is.EqualTo(0));
-            Assert.That(view.Decorations.FrostSpikesDrawn, Is.EqualTo(0));
+            Assert.That(view.Decorations.EventsHeard - heard, Is.EqualTo(window),
+                "a seek heard more than the events of its last Memory ticks, so effects from further back "
+                + "than that were drawn again");
 
-            Assert.That(view.Decorations.ActiveCount, Is.EqualTo(0),
-                "an effect from before the seek is still on screen, and the tick it belongs to is now "
-                + "in the future");
+            Assert.That(view.Decorations.HasteRingsDrawn, Is.EqualTo(forward.Decorations.HasteRingsDrawn));
+            Assert.That(view.Decorations.HexPlatesDrawn, Is.EqualTo(forward.Decorations.HexPlatesDrawn));
+            Assert.That(view.Decorations.FrostSpikesDrawn, Is.EqualTo(forward.Decorations.FrostSpikesDrawn));
+
+            Assert.That(view.Decorations.ActiveCount, Is.EqualTo(forward.Decorations.ActiveCount),
+                "what is on screen after the seek is not what a match played forward to the same tick shows");
         }
 
         /// <summary>
@@ -2849,6 +2841,81 @@ namespace Tests.PlayMode
         /// </remarks>
         private static float Flat(Vector3 between) =>
             new Vector2(between.x, between.z).magnitude;
+
+        private static float FittedOnTheBoard(Vector3 at, float diameter)
+        {
+            HexMap map = StreamingContent.ReadMap();
+            Rect board = HexGeometry.Footprint(map.Width, map.Height);
+
+            float room = Mathf.Min(
+                Mathf.Min(at.x - board.xMin, board.xMax - at.x),
+                Mathf.Min(at.z - board.yMin, board.yMax - at.z));
+
+            return EffectLook.Shipped.GroundEffectShrunkToBoard ? Mathf.Min(diameter, Mathf.Max(0f, room * 2f)) : diameter;
+        }
+
+        private static int HearOnlyTheLastMemory(MatchView view, int tick)
+        {
+            while (!view.IsFinished && view.Current.Tick < tick - view.Decorations.Memory)
+            {
+                view.StepOneTick();
+            }
+
+            view.Decorations.Clear();
+            int heard = view.Decorations.EventsHeard;
+
+            while (!view.IsFinished && view.Current.Tick < tick)
+            {
+                view.StepOneTick();
+            }
+
+            Assert.That(view.Current.Tick, Is.EqualTo(tick),
+                "the match played forward ended before the tick the seek went to");
+
+            return view.Decorations.EventsHeard - heard;
+        }
+
+        private static void AssertEachGrowsToWhatItReached(MatchView view, params Transform[] shapes)
+        {
+            Vector3[] full = shapes.Select(shape => view.Decorations.FullScaleOf(shape)).ToArray();
+            float[] widest = shapes.Select(shape => shape.localScale.x).ToArray();
+
+            for (int index = 0; index < shapes.Length; index++)
+            {
+                Assert.That(widest[index], Is.LessThanOrEqualTo(full[index].x + 1e-4f),
+                    $"{shapes[index].name} was drawn wider than the {full[index].x} metres its bubble reached");
+            }
+
+            for (int tick = 1; tick <= Match.TicksPerSecond * 10 && shapes.Any(shape => shape.gameObject.activeSelf); tick++)
+            {
+                view.Decorations.AgeOneTick();
+
+                for (int index = 0; index < shapes.Length; index++)
+                {
+                    if (!shapes[index].gameObject.activeSelf)
+                    {
+                        continue;
+                    }
+
+                    float across = shapes[index].localScale.x;
+
+                    Assert.That(across, Is.LessThanOrEqualTo(full[index].x + 1e-4f),
+                        $"{shapes[index].name} is {across} metres across {tick} ticks in, wider than the "
+                        + $"{full[index].x} its bubble reached");
+
+                    Assert.That(across, Is.GreaterThanOrEqualTo(widest[index] - 1e-4f),
+                        $"{shapes[index].name} shrank to {across} metres across {tick} ticks in");
+
+                    widest[index] = across;
+                }
+            }
+
+            for (int index = 0; index < shapes.Length; index++)
+            {
+                Assert.That(widest[index], Is.EqualTo(full[index].x).Within(1e-3f),
+                    $"{shapes[index].name} never grew to the {full[index].x} metres its bubble reached");
+            }
+        }
 
         /// <summary>The tower on the board drawn as the row with this id.</summary>
         private static TowerView Standing(MatchView view, int unitId) =>

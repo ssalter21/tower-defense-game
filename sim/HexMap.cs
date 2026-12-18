@@ -7,7 +7,7 @@ namespace Sim
     /// <summary>What one cell of the authored grid is.</summary>
     public enum MapCell
     {
-        /// <summary>Not corridor. Drawn as grass; the simulation never looks at it again.</summary>
+        /// <summary>Not corridor, and open to building. Drawn as grass.</summary>
         Ground = 0,
 
         /// <summary>Corridor.</summary>
@@ -18,6 +18,25 @@ namespace Sim
 
         /// <summary>The corridor's exit. Exactly one per map.</summary>
         Exit = 3,
+
+        Water = 4,
+
+        Forest = 5,
+
+        Rock = 6,
+
+        RangeBonus = 7,
+
+        DamageBonus = 8,
+    }
+
+    public static class MapCells
+    {
+        public static bool IsBuildable(MapCell cell) =>
+            cell == MapCell.Ground || cell == MapCell.RangeBonus || cell == MapCell.DamageBonus;
+
+        public static bool IsCorridor(MapCell cell) =>
+            cell == MapCell.Route || cell == MapCell.Spawn || cell == MapCell.Exit;
     }
 
     /// <summary>
@@ -28,7 +47,10 @@ namespace Sim
     /// <para>
     /// The map is authored as one row of characters per line because that is
     /// diffable and an agent can write it. <c>.</c> is ground, <c>#</c> is
-    /// corridor, <c>S</c> is the entrance and <c>E</c> the exit. Every other
+    /// corridor, <c>S</c> is the entrance and <c>E</c> the exit, and <c>~</c>,
+    /// <c>T</c> and <c>^</c> are water, forest and rock, which nothing may be
+    /// built on, and <c>R</c> and <c>D</c> are ground giving a tower standing
+    /// there a range or a damage bonus. Every other
     /// character is a load error -- including every digit, which is how this
     /// file stays free of numbers without needing the decimal-point rule the
     /// numeric data files carry.
@@ -42,8 +64,8 @@ namespace Sim
     /// never has to be asked here. The second plane is why a level is a second
     /// block rather than a wider alphabet in the first: the terrain a hex is
     /// and the height it stands at are two facts, and folding them into one
-    /// character would need thirty-six characters to spell four kinds at nine
-    /// levels, none of which anybody could read.
+    /// character would need a character for every kind at every level, none of
+    /// which anybody could read.
     /// </para>
     /// <para>
     /// <b>A row is trimmed at both ends, and the whitespace that goes is
@@ -150,6 +172,16 @@ namespace Sim
         private const char SpawnCharacter = 'S';
 
         private const char ExitCharacter = 'E';
+
+        private const char WaterCharacter = '~';
+
+        private const char ForestCharacter = 'T';
+
+        private const char RockCharacter = '^';
+
+        private const char RangeBonusCharacter = 'R';
+
+        private const char DamageBonusCharacter = 'D';
 
         /// <summary>The letter the ground level is written with; the rest follow it.</summary>
         private const char FirstLevelCharacter = 'a';
@@ -351,7 +383,7 @@ namespace Sim
 
         private static MapCell ReadCellByte(string source, int width, int index, byte value)
         {
-            if (value > (byte)MapCell.Exit)
+            if (value > (byte)MapCell.DamageBonus)
             {
                 throw new ContentException(
                     source,
@@ -360,8 +392,9 @@ namespace Sim
                     + value.ToString(CultureInfo.InvariantCulture)
                     + " at column "
                     + ((index % width) + 1).ToString(CultureInfo.InvariantCulture)
-                    + ". A cell byte is 0 for ground, 1 for corridor, 2 for the entrance or 3 for the "
-                    + "exit, and a byte outside that range is refused rather than read as ground.");
+                    + ". A cell byte is 0 for ground, 1 for corridor, 2 for the entrance, 3 for the "
+                    + "exit, 4 for water, 5 for forest, 6 for rock, 7 for a range bonus or 8 for a damage "
+                    + "bonus, and a byte outside that range is refused rather than read as ground.");
             }
 
             return (MapCell)value;
@@ -440,6 +473,8 @@ namespace Sim
             return _cells[(row * Width) + column];
         }
 
+        public bool IsBuildable(int column, int row) => MapCells.IsBuildable(CellAt(column, row));
+
         /// <summary>
         /// The level the hex at an offset column and row stands at: zero for
         /// the ground, up to <see cref="LevelCount"/> minus one, counted in
@@ -498,9 +533,58 @@ namespace Sim
         /// </summary>
         public byte[] ToLevelBytes() => (byte[])_levels.Clone();
 
+        public string ToText()
+        {
+            var text = new System.Text.StringBuilder();
+
+            for (int row = 0; row < Height; row++)
+            {
+                text.Append(row % 2 == 1 ? " " : string.Empty);
+
+                for (int column = 0; column < Width; column++)
+                {
+                    text.Append(CharacterOf(_cells[(row * Width) + column]));
+                }
+
+                text.Append('\n');
+            }
+
+            text.Append('\n');
+
+            for (int row = 0; row < Height; row++)
+            {
+                text.Append(row % 2 == 1 ? " " : string.Empty);
+
+                for (int column = 0; column < Width; column++)
+                {
+                    text.Append((char)(FirstLevelCharacter + _levels[(row * Width) + column]));
+                }
+
+                text.Append('\n');
+            }
+
+            return text.ToString();
+        }
+
+        private static char CharacterOf(MapCell cell) => cell switch
+        {
+            MapCell.Route => RouteCharacter,
+            MapCell.Spawn => SpawnCharacter,
+            MapCell.Exit => ExitCharacter,
+            MapCell.Water => WaterCharacter,
+            MapCell.Forest => ForestCharacter,
+            MapCell.Rock => RockCharacter,
+            MapCell.RangeBonus => RangeBonusCharacter,
+            MapCell.DamageBonus => DamageBonusCharacter,
+            _ => GroundCharacter,
+        };
+
+        public bool IsOnTheGrid(int column, int row) =>
+            column >= 0 && column < Width && row >= 0 && row < Height;
+
         private void RequireOnTheGrid(int column, int row)
         {
-            if (column < 0 || column >= Width || row < 0 || row >= Height)
+            if (!IsOnTheGrid(column, row))
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(column),
@@ -865,6 +949,21 @@ namespace Sim
                     case ExitCharacter:
                         return MapCell.Exit;
 
+                    case WaterCharacter:
+                        return MapCell.Water;
+
+                    case ForestCharacter:
+                        return MapCell.Forest;
+
+                    case RockCharacter:
+                        return MapCell.Rock;
+
+                    case RangeBonusCharacter:
+                        return MapCell.RangeBonus;
+
+                    case DamageBonusCharacter:
+                        return MapCell.DamageBonus;
+
                     default:
                         throw new ContentException(
                             source,
@@ -879,9 +978,19 @@ namespace Sim
                             + RouteCharacter
                             + "' for corridor, '"
                             + SpawnCharacter
-                            + "' for the entrance or '"
+                            + "' for the entrance, '"
                             + ExitCharacter
-                            + "' for the exit, and nothing else -- a digit least of all, because this "
+                            + "' for the exit, '"
+                            + WaterCharacter
+                            + "' for water, '"
+                            + ForestCharacter
+                            + "' for forest, '"
+                            + RockCharacter
+                            + "' for rock, '"
+                            + RangeBonusCharacter
+                            + "' for a range bonus or '"
+                            + DamageBonusCharacter
+                            + "' for a damage bonus, and nothing else -- a digit least of all, because this "
                             + "file holds no numbers.");
                 }
             }
@@ -916,8 +1025,7 @@ namespace Sim
                 return (byte)level;
             }
 
-            private static bool IsCorridor(MapCell cell) =>
-                cell == MapCell.Route || cell == MapCell.Spawn || cell == MapCell.Exit;
+            private static bool IsCorridor(MapCell cell) => MapCells.IsCorridor(cell);
 
             private Hex[] Walk(int corridorCells, int spawnIndex, int exitIndex)
             {

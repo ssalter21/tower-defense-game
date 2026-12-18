@@ -12,6 +12,7 @@ The entries are one file per month, so that a link to one lands on one month and
 | [`decision-log/2026-08.md`](decision-log/2026-08.md) | 27 — the finished skeleton, the six reversals, the roster signed, the gates in and out, the fold, the collection imported |
 | [`decision-log/2026-09.md`](decision-log/2026-09.md) | 33 — the vision cut to its decisions, the roster widened and signed, the transformation, the raise, the bounty, the token, the shapes, the rebaseline, the harness removed, the board smoothed |
 | [`decision-log/2026-10.md`](decision-log/2026-10.md) | 2 — the contour off, the shades of green on, the undrawable frames deleted |
+| [`decision-log/2026-12.md`](decision-log/2026-12.md) | 6 — the hex wheel's four answers, taken for an unattended run and awaiting Sam, the palette deleted, and the thumbnail a baked portrait |
 
 **What is *not* here:** where the vision replaces a claim in one of the five archived deep dives. That is
 [the archive index](archive/README.md#what-the-vision-overturns).
@@ -97,3 +98,30 @@ The entries are one file per month, so that a link to one lands on one month and
 
 - [3 October 2026 — the contour comes off, and a level reads by a subtle shade of green](decision-log/2026-10.md#3-october-2026--the-contour-comes-off-and-a-level-reads-by-a-subtle-shade-of-green)
 - [3 October 2026, later — the candidate and line frames are deleted, not kept as records](decision-log/2026-10.md#3-october-2026-later--the-candidate-and-line-frames-are-deleted-not-kept-as-records)
+
+### December 2026
+
+- [14 December 2026 — an empty hex's wheel holds all nine roots, and what the purse cannot cover stays on it](decision-log/2026-12.md#14-december-2026--an-empty-hexs-wheel-holds-all-nine-roots-and-what-the-purse-cannot-cover-stays-on-it)
+- [14 December 2026, later — a tower's wheel holds every edge from its rung](decision-log/2026-12.md#14-december-2026-later--a-towers-wheel-holds-every-edge-from-its-rung)
+- [14 December 2026, later still — the wave stays on the bar, and there is no wave wheel](decision-log/2026-12.md#14-december-2026-later-still--the-wave-stays-on-the-bar-and-there-is-no-wave-wheel)
+- [14 December 2026, later again — the wheel opens on a click, and closes on a click outside it, a right-click or Escape](decision-log/2026-12.md#14-december-2026-later-again--the-wheel-opens-on-a-click-and-closes-on-a-click-outside-it-a-right-click-or-escape)
+- [14 December 2026, last — the tower palette is deleted](decision-log/2026-12.md#14-december-2026-last--the-tower-palette-is-deleted)
+- [14 December 2026, the UI pass — a unit's thumbnail is a portrait baked from its own model](decision-log/2026-12.md#14-december-2026-the-ui-pass--a-units-thumbnail-is-a-portrait-baked-from-its-own-model)
+- [15 December 2026, later — the ground decides where a tower stands and what it sees, and a game is played on a map drawn from its seed](decision-log/2026-12.md#15-december-2026-later--the-ground-decides-where-a-tower-stands-and-what-it-sees-and-a-game-is-played-on-a-map-drawn-from-its-seed)
+- [15 December 2026, later still — the client plays a generated board and shows the new ground, sight and selling](decision-log/2026-12.md#15-december-2026-later-still--the-client-plays-a-generated-board-and-shows-the-new-ground-sight-and-selling)
+- [15 December 2026, last — every run from the menu draws its own board, a bonus ring stands clear of its slope, and the wheel marks the road a hill hides](decision-log/2026-12.md#15-december-2026-last--every-run-from-the-menu-draws-its-own-board-a-bonus-ring-stands-clear-of-its-slope-and-the-wheel-marks-the-road-a-hill-hides)
+- [15 December 2026, after the board — the scroll wheel zooms three times as fast and the archer's shot stops playing a tune](decision-log/2026-12.md#15-december-2026-after-the-board--the-scroll-wheel-zooms-three-times-as-fast-and-the-archers-shot-stops-playing-a-tune)
+- [15 December 2026, after the measurement — a leaked creep costs its price scaled by the health it has left](decision-log/2026-12.md#15-december-2026-after-the-measurement--a-leaked-creep-costs-its-price-scaled-by-the-health-it-has-left)
+- [16 December 2026 — a wheel notch moves the camera a fifth of its distance, and a bonus hex says what it is under the pointer](decision-log/2026-12.md#16-december-2026--a-wheel-notch-moves-the-camera-a-fifth-of-its-distance-and-a-bonus-hex-says-what-it-is-under-the-pointer)
+- [16 December 2026, later — a generated road climbs only where a ramp can stand, and a tower shows its range under the pointer](decision-log/2026-12.md#16-december-2026-later--a-generated-road-climbs-only-where-a-ramp-can-stand-and-a-tower-shows-its-range-under-the-pointer)
+- [18 December 2026 — a solo round ends on the score sheet, and the build phase shows what a choice did and is worth](decision-log/2026-12.md#18-december-2026--a-solo-round-ends-on-the-score-sheet-and-the-build-phase-shows-what-a-choice-did-and-is-worth)
+- [18 December 2026, later — a wave is watched through a director's clock and camera, with a damage meter](decision-log/2026-12.md#18-december-2026-later--a-wave-is-watched-through-a-directors-clock-and-camera-with-a-damage-meter)
+- [18 December 2026, later still — two touching towers merge for a capstone, and the records carry picks, orders and delays](decision-log/2026-12.md#18-december-2026-later-still--two-touching-towers-merge-for-a-capstone-and-the-records-carry-picks-orders-and-delays)
+- [18 December 2026, last — three fusion towers, and the wheel that offers them](decision-log/2026-12.md#18-december-2026-last--three-fusion-towers-and-the-wheel-that-offers-them)
+- [18 December 2026, after the fusions — a run picks one of three modifiers at rounds 2, 5 and 8](decision-log/2026-12.md#18-december-2026-after-the-fusions--a-run-picks-one-of-three-modifiers-at-rounds-2-5-and-8)
+- [18 December 2026, after the modifiers — the offer on screen, true numbers under the picks, and the one forecast](decision-log/2026-12.md#18-december-2026-after-the-modifiers--the-offer-on-screen-true-numbers-under-the-picks-and-the-one-forecast)
+- [18 December 2026, after the forecast — a defense gives timed orders and a sender holds slots back](decision-log/2026-12.md#18-december-2026-after-the-forecast--a-defense-gives-timed-orders-and-a-sender-holds-slots-back)
+- [18 December 2026, after the orders — orders are placed on the board and a timeline, and drawn when they fire](decision-log/2026-12.md#18-december-2026-after-the-orders--orders-are-placed-on-the-board-and-a-timeline-and-drawn-when-they-fire)
+- [18 December 2026, after the orders on screen — puzzle boards: a hold and a break, a par, a daily](decision-log/2026-12.md#18-december-2026-after-the-orders-on-screen--puzzle-boards-a-hold-and-a-break-a-par-a-daily)
+- [18 December 2026, after the puzzle boards — puzzles on screen: a list, a try, a result panel and a retry](decision-log/2026-12.md#18-december-2026-after-the-puzzle-boards--puzzles-on-screen-a-list-a-try-a-result-panel-and-a-retry)
+- [18 December 2026, closing the day — loose ends of the five features](decision-log/2026-12.md#18-december-2026-closing-the-day--loose-ends-of-the-five-features)

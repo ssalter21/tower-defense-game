@@ -12,7 +12,29 @@ namespace View
 
         public const int BareSubmesh = 0;
 
-        public const int SubmeshCount = HexMap.LevelCount + 1;
+        public const int CliffSubmesh = HexMap.LevelCount + 1;
+
+        public const int SubmeshCount = HexMap.LevelCount + 2;
+
+        public const int CliffBands = 6;
+
+        private static readonly Color[] CliffColours =
+        {
+            new Color(0.30f, 0.22f, 0.15f),
+            new Color(0.36f, 0.27f, 0.18f),
+            new Color(0.55f, 0.45f, 0.34f),
+            new Color(0.49f, 0.40f, 0.31f),
+            new Color(0.62f, 0.53f, 0.41f),
+            new Color(0.44f, 0.38f, 0.32f),
+            new Color(0.29f, 0.26f, 0.23f),
+            new Color(0.35f, 0.31f, 0.27f),
+        };
+
+        private static Texture2D _cliffPalette;
+
+        private readonly float _cliffFoot;
+
+        private readonly Vector3 _middle;
 
         private const float NearCornerSquared = 0.04f;
 
@@ -89,6 +111,8 @@ namespace View
             _map = map ?? throw new ArgumentNullException(nameof(map));
             _rimDrop = rimDrop;
             _pieceCorners = new float[map.Width * map.Height][];
+            _cliffFoot = WaterLook.CliffFoot(LowestLevel(map), rimDrop);
+            _middle = WithY((Centre(0, 0) + Centre(map.Width - 1, map.Height - 1)) * 0.5f, 0f);
 
             for (int row = 0; row < map.Height; row++)
             {
@@ -131,6 +155,28 @@ namespace View
 
                 _edgeCorners[direction] = (ranked[0], ranked[1]);
             }
+        }
+
+        public float CliffFoot => _cliffFoot;
+
+        public static Texture2D CliffPalette()
+        {
+            if (_cliffPalette != null)
+            {
+                return _cliffPalette;
+            }
+
+            _cliffPalette = new Texture2D(CliffColours.Length, 1, TextureFormat.RGBA32, mipChain: false)
+            {
+                name = "Cliff palette",
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.DontSave,
+            };
+            _cliffPalette.SetPixels(CliffColours);
+            _cliffPalette.Apply(updateMipmaps: false, makeNoLongerReadable: false);
+
+            return _cliffPalette;
         }
 
         public bool StandsAPiece(int column, int row) => _pieceCorners[(row * _map.Width) + column] != null;
@@ -269,10 +315,7 @@ namespace View
                     WithY(secondXZ, rimSecond), WithY(firstXZ, rimFirst),
                     swatches.Earth, Vector3.up);
 
-                mesh.Quad(
-                    BareSubmesh, WithY(firstXZ, rimFirst), WithY(secondXZ, rimSecond),
-                    WithY(secondXZ, rimSecond - HexGeometry.TileBody), WithY(firstXZ, rimFirst - HexGeometry.TileBody),
-                    swatches.Earth, outward);
+                Cliff(mesh, firstXZ, rimFirst, secondXZ, rimSecond, outward);
             }
         }
 
@@ -292,13 +335,11 @@ namespace View
                 Vector3 secondXZ = CornerXZ(column, row, second);
                 Vector3 outward = firstXZ + secondXZ - (2f * centreXZ);
 
-                mesh.Quad(
-                    BareSubmesh,
-                    WithY(firstXZ, HeightAt(column, row, firstXZ)),
-                    WithY(secondXZ, HeightAt(column, row, secondXZ)),
-                    WithY(secondXZ, RimHeightAt(secondXZ) - HexGeometry.TileBody),
-                    WithY(firstXZ, RimHeightAt(firstXZ) - HexGeometry.TileBody),
-                    swatches.Earth, outward);
+                Cliff(
+                    mesh,
+                    firstXZ, HeightAt(column, row, firstXZ),
+                    secondXZ, HeightAt(column, row, secondXZ),
+                    outward);
             }
         }
 
@@ -366,6 +407,82 @@ namespace View
                 mesh, swatches, points[only].Submesh,
                 points[0].Point, points[1].Point, points[2].Point,
                 Vector3.up + inward);
+        }
+
+        private void Cliff(FlatMesh mesh, Vector3 firstXZ, float firstTop, Vector3 secondXZ, float secondTop, Vector3 outward)
+        {
+            for (int band = 0; band < CliffBands; band++)
+            {
+                Vector3 a = CliffPoint(firstXZ, firstTop, band);
+                Vector3 b = CliffPoint(secondXZ, secondTop, band);
+                Vector3 c = CliffPoint(secondXZ, secondTop, band + 1);
+                Vector3 d = CliffPoint(firstXZ, firstTop, band + 1);
+
+                mesh.Triangle(CliffSubmesh, a, b, c, CliffSwatch(band, a + b + c), outward);
+                mesh.Triangle(CliffSubmesh, a, c, d, CliffSwatch(band, a + c + d), outward);
+            }
+        }
+
+        private Vector3 CliffPoint(Vector3 cornerXZ, float top, int band)
+        {
+            if (band == 0)
+            {
+                return WithY(cornerXZ, top);
+            }
+
+            float rim = RimHeightAt(cornerXZ);
+
+            Vector3 away = WithY(cornerXZ - _middle, 0f).normalized;
+
+            if (band == CliffBands)
+            {
+                return WithY(cornerXZ + (away * WaterLook.ShelfReach), _cliffFoot);
+            }
+
+            if (band == CliffBands - 1)
+            {
+                Vector3 ledge = cornerXZ + (away * WaterLook.ShelfReach * 0.3f);
+
+                return WithY(ledge, Mathf.Lerp(rim, _cliffFoot, band / (float)CliffBands));
+            }
+
+            float y = Mathf.Lerp(rim, _cliffFoot, band / (float)CliffBands)
+                + ((Noise(cornerXZ, band, 1) - 0.5f) * 0.3f);
+            float pushX = (Noise(cornerXZ, band, 2) - 0.5f) * 0.3f;
+            float pushZ = (Noise(cornerXZ, band, 3) - 0.5f) * 0.3f;
+
+            return new Vector3(cornerXZ.x + pushX, Mathf.Min(y, rim - 0.05f), cornerXZ.z + pushZ);
+        }
+
+        private static Vector2 CliffSwatch(int band, Vector3 around)
+        {
+            int pair = band == 0 ? 0 : band >= CliffBands - 2 ? 3 : 1 + ((band + 1) % 2);
+            int shade = (pair * 2) + (Noise(around, band, 4) < 0.5f ? 0 : 1);
+
+            return new Vector2((shade + 0.5f) / CliffColours.Length, 0.5f);
+        }
+
+        private static float Noise(Vector3 at, int band, int salt)
+        {
+            float seed = (Mathf.Round(at.x * 100f) * 0.1271f) + (Mathf.Round(at.z * 100f) * 0.3117f)
+                + (band * 1.7f) + (salt * 13.13f);
+
+            return Mathf.Repeat(Mathf.Sin(seed) * 43758.5453f, 1f);
+        }
+
+        private static int LowestLevel(HexMap map)
+        {
+            int lowest = int.MaxValue;
+
+            for (int row = 0; row < map.Height; row++)
+            {
+                for (int column = 0; column < map.Width; column++)
+                {
+                    lowest = Math.Min(lowest, map.LevelAt(column, row));
+                }
+            }
+
+            return lowest == int.MaxValue ? 0 : lowest;
         }
 
         private Vector3 Plateau(int column, int row, Vector3 cornerXZ)

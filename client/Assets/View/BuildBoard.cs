@@ -119,6 +119,27 @@ namespace View
         public void Follow()
         {
             Board board = _round.Board;
+            var standing = new HashSet<int>();
+
+            for (int index = 0; index < board.Count; index++)
+            {
+                standing.Add(board.Placements[index].Id);
+            }
+
+            var gone = new List<int>();
+
+            foreach (int id in _drawnTypes.Keys)
+            {
+                if (!standing.Contains(id))
+                {
+                    gone.Add(id);
+                }
+            }
+
+            foreach (int id in gone)
+            {
+                Remove(id);
+            }
 
             for (int index = 0; index < board.Count; index++)
             {
@@ -176,6 +197,9 @@ namespace View
         {
             LitColumn = column;
             LitRow = row;
+
+            Color bonus = BonusMarks.ColourOf(_map.CellAt(column, row));
+            ViewMaterials.Paint(_lightMaterial, bonus.a > 0f ? bonus : MatchTuning.BuildLightColor);
 
             _light.transform.localPosition =
                 HexGeometry.ToWorld(column, row, _map.LevelAt(column, row))

@@ -1,0 +1,31 @@
+# The orders.
+#
+# AN ORDER IS AN AREA EFFECT A DEFENSE PLACES BEFORE THE ROUND. In the build
+# phase a player names an order, a hex of the board (road or not) and a tick of
+# the coming fight; on that tick the order lands on every enemy body whose hex
+# is the named hex or lies within the radius of it, in every match that defense
+# defends. Nothing is given during a wave. See
+# docs/adr/0089-a-defense-gives-timed-orders-and-a-sender-holds-slots-back.md.
+#
+#   effect  id  label  radius  stat  percent  duration    stat: speed armour
+#   strike  id  label  radius  damage
+#
+# The radius is in thousandths of a hex, as a bubble's is, and measured the
+# way a bubble's is, height included. An effect is a timed modifier: the
+# percentage runs from -100 to -1, the duration from 1 to 1800 ticks, and it
+# resolves against what else is on the body exactly as a tower's does --
+# strongest wins, the timer refreshed, a slow never below a tenth of the
+# authored speed, and a body immune to slows not slowed. A strike is flat
+# damage: no dice, so no draw from the match's one stream; it spends a shield
+# first and then goes to health untouched by armour or the attack matrix. A
+# kill by an order pays its bounty as a tower's kill does.
+#
+# At most two orders a round, in any mix, free of gold. Ids ascend strictly and
+# are never reused, because a stored record names an order by id. Every name
+# and number here is provisional, picked unattended on 18 December 2026.
+
+layout 1
+
+effect   1  slow    2000  speed   -50  300
+effect   2  strip   2000  armour  -50  300
+strike   3  strike  1000  1000

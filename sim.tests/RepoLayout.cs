@@ -68,9 +68,15 @@ public static class RepoLayout
     /// </summary>
     public static string UpgradesFile => InContent(RunContentFiles.Upgrades);
 
+    public static string ModifiersFile => InContent(RunContentFiles.Modifiers);
+
+    public static string OrdersFile => InContent(RunContentFiles.Orders);
+
     public static string MapFile => InContent(RunContentFiles.Map);
 
     public static string DefenseFile => InContent(RunContentFiles.Defense);
+
+    public static string TerrainFile => InContent(RunContentFiles.Terrain);
 
     /// <summary>
     /// The wave the canned field sends: a build phase's output rather
@@ -113,6 +119,8 @@ public static class RepoLayout
     /// the same integers-only text every other content file is written in.
     /// </summary>
     public static string CommandScriptFile => Path.Combine(ContentDirectory, "commands.txt");
+
+    public static string LobbySettingsFile => Path.Combine(ContentDirectory, "lobby-settings.txt");
 
     /// <summary>
     /// The committed command stream: a whole run in one run of bytes, compiled

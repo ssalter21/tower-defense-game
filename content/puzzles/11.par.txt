@@ -1,0 +1,19 @@
+layout     1
+solution   11 D30A545CDDE0EE19 par
+build    1
+place    1  35  10 7
+place    1  28  2  4
+place    1  28  15 9
+place    1  28  5  9
+place    1  28  6  1
+upgrade  1  32  10 7
+upgrade  1  32  5  9
+upgrade  1  32  2  4
+place    1  35  11 7
+place    1  35  11 9
+upgrade  1  32  11 9
+place    1  35  9  6
+place    1  35  10 6
+place    1  35  12 7
+place    1  35  10 9
+upgrade  1  32  10 9

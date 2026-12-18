@@ -111,6 +111,18 @@ namespace Sim
         /// </summary>
         public const int SlotBytes = 4;
 
+        public const int TimedCommandVersion = 5;
+
+        public const int SlotDelayBytes = 4;
+
+        public const int MergeCellBytes = 4;
+
+        public const int PickBytes = 2;
+
+        public const int TimedOrderBytes = 10;
+
+        public const int TimedRoundVersion = 1;
+
         /// <summary>
         /// The defense layout, version 1: the version-0 fields with a
         /// <c>u16 map_id</c> added after the map hash.
@@ -184,7 +196,7 @@ namespace Sim
         /// <see cref="ReplayBundle"/> makes about the handle, one level up.
         /// </para>
         /// </remarks>
-        public const int RoundVersion = 0;
+        public const int RoundVersion = 1;
 
         /// <summary>
         /// The replay bundle layout, version 2: the version-1 fields with a
@@ -241,10 +253,11 @@ namespace Sim
         public const int ReplayVersion = 2;
 
         /// <summary>
-        /// The command stream layout, version 3: a build phase is
+        /// The command stream layout, version 4: a build phase is
         /// <c>u16 wave + u16 action_count + Action[] + u16 slot_count +
-        /// Slot[]</c>, and a slot's position in that run is the order its creeps
-        /// walk out in. Counted on its own, so a stored defense, wave or bundle
+        /// Slot[]</c>, a slot's position in that run is the order its creeps
+        /// walk out in, and an action's kind may be a sell, which no earlier
+        /// version can hold. Counted on its own, so a stored defense, wave or bundle
         /// carries no version this kind moved.
         /// </summary>
         /// <remarks>
@@ -290,7 +303,7 @@ namespace Sim
         /// never held against an outcome.
         /// </para>
         /// </remarks>
-        public const int CommandVersion = 3;
+        public const int CommandVersion = 5;
 
         /// <summary>The four bytes a record of this kind begins with.</summary>
         public static string MagicOf(RecordKind kind)
@@ -460,10 +473,12 @@ namespace Sim
                     return formatVersion == 0
                         || formatVersion == 1
                         || formatVersion == 2
-                        || formatVersion == 3;
+                        || formatVersion == 3
+                        || formatVersion == 4
+                        || formatVersion == 5;
 
                 case RecordKind.Round:
-                    return formatVersion == 0;
+                    return formatVersion == 0 || formatVersion == 1;
 
                 default:
                     throw NoSuchKind(kind);

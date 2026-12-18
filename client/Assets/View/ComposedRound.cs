@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Sim;
 
 namespace View
@@ -66,15 +67,31 @@ namespace View
 
         private readonly Board _standing;
 
+        private readonly Ruleset _rules;
+
         private readonly WaveScript _carried;
 
-        private readonly UnitType[] _palette;
+        private readonly UnitType[] _basePalette;
 
-        private readonly UnitType[] _roster;
+        private readonly UnitType[] _baseRoster;
+
+        private UnitType[] _palette;
+
+        private UnitType[] _roster;
+
+        private IReadOnlyList<int> _held = Array.Empty<int>();
+
+        private IReadOnlyList<Modifier> _offer = Array.Empty<Modifier>();
+
+        private UnitTypeTable _inForce;
 
         private BuildPhase _phase;
 
         private Build _resolved;
+
+        private Run _played;
+
+        private RoundReview _lastRound;
 
         /// <summary>
         /// A round composed against everything a <see cref="BuildPhase"/> is
@@ -98,9 +115,11 @@ namespace View
             CostTable costs,
             UnitTypeTable types,
             HexMap map,
-            Board board)
+            Board board,
+            Ruleset rules = null)
         {
             Wave = wave;
+            _rules = rules ?? StreamingContent.ReadRuleset();
             _capstoneTokens = capstoneTokens;
             _carried = carried ?? throw new ArgumentNullException(nameof(carried));
             _ladder = ladder ?? throw new ArgumentNullException(nameof(ladder));
@@ -109,8 +128,11 @@ namespace View
             _types = types ?? throw new ArgumentNullException(nameof(types));
             _map = map ?? throw new ArgumentNullException(nameof(map));
             _standing = board ?? throw new ArgumentNullException(nameof(board));
-            _palette = Buildable(types, ladder, costs);
-            _roster = Walkers(types, costs);
+            _basePalette = Buildable(types, ladder, costs);
+            _baseRoster = Walkers(types, costs);
+            _palette = _basePalette;
+            _roster = _baseRoster;
+            _inForce = types;
 
             // The row opens holding what the run carries, in the order it was
             // last sent in. A round that changes nothing about its wave sends
@@ -137,7 +159,7 @@ namespace View
                 throw new ArgumentNullException(nameof(run));
             }
 
-            return new ComposedRound(
+            var round = new ComposedRound(
                 run.Round + 1,
                 run.Carrying,
                 run.Ladder,
@@ -146,8 +168,296 @@ namespace View
                 run.Costs,
                 run.Types,
                 run.Map,
-                run.Board);
+                run.Board,
+                run.Rules);
+
+            round._played = run;
+            round._held = run.Picks;
+            round._offer = Offered(run);
+            round.TakeInForce();
+
+            return round;
         }
+
+        private static IReadOnlyList<Modifier> Offered(Run run)
+        {
+            var offered = new List<Modifier>();
+
+            foreach (int id in run.Offer)
+            {
+                if (!run.Picks.Contains(id))
+                {
+                    offered.Add(run.Modifiers.ById(id));
+                }
+            }
+
+            return offered;
+        }
+
+        public IReadOnlyList<Modifier> Offer => _offer;
+
+        public bool HasOffer => _offer.Count > 0;
+
+        public ModifierTable Modifiers => _types.Modifiers;
+
+        public int Picked { get; private set; }
+
+        public bool Declined { get; private set; }
+
+        public IReadOnlyList<int> Held => _held;
+
+        public IReadOnlyList<int> PicksInForce
+        {
+            get
+            {
+                if (Picked == 0)
+                {
+                    return _held;
+                }
+
+                var picks = new List<int>(_held) { Picked };
+
+                return picks;
+            }
+        }
+
+        public Ruleset RulesInForce => Modifiers.Under(_rules, PicksInForce);
+
+        public int Version { get; private set; }
+
+        public bool PickLocked { get; private set; }
+
+        public void LockPick() => PickLocked = true;
+
+        public void Pick(int modifierId)
+        {
+            RequireUnlocked();
+
+            bool offered = false;
+
+            foreach (Modifier row in _offer)
+            {
+                offered |= row.Id == modifierId;
+            }
+
+            if (!offered)
+            {
+                throw new ArgumentException(
+                    "Modifier " + modifierId.ToString(CultureInfo.InvariantCulture)
+                    + " is not in this round's offer, so it cannot be picked.",
+                    nameof(modifierId));
+            }
+
+            Picked = modifierId;
+            Declined = false;
+            TakeInForce();
+        }
+
+        public void TakeNone()
+        {
+            RequireUnlocked();
+            Picked = 0;
+            Declined = HasOffer;
+            TakeInForce();
+        }
+
+        private void RequireUnlocked()
+        {
+            if (PickLocked)
+            {
+                throw new InvalidOperationException(
+                    "This round's choice was fixed when its forecast was spent. A forecast is played against "
+                    + "the choice it was taken under, so changing it afterwards would buy a second look.");
+            }
+        }
+
+        public UnitType InForce(UnitType type) => type is null ? null : _inForce.ById(type.Id);
+
+        private void TakeInForce()
+        {
+            _inForce = PickedRows.Under(_types, PicksInForce);
+            _palette = BuildsNothing ? Array.Empty<UnitType>() : InForce(_basePalette);
+            _roster = Listed(InForce(_baseRoster));
+            Version++;
+        }
+
+        private UnitType[] Listed(UnitType[] rows) =>
+            _sends == null ? rows : rows.Where(row => _sends.Contains(row.Id)).ToArray();
+
+        private int[] _sends;
+
+        private BuildPhase _incoming;
+
+        private Board _defense;
+
+        private IReadOnlyList<TimedOrder> _defenseOrders;
+
+        public bool SendsNothing { get; private set; }
+
+        public bool BuildsNothing { get; private set; }
+
+        public bool IsFixed { get; private set; }
+
+        public BuildPhase Incoming => _incoming;
+
+        public IReadOnlyList<TimedOrder> PinnedOrders => _defenseOrders ?? _phase.Orders;
+
+        public void HoldAgainst(BuildPhase incoming)
+        {
+            _incoming = incoming ?? throw new ArgumentNullException(nameof(incoming));
+            SendsNothing = true;
+            _offer = Array.Empty<Modifier>();
+            _sends = incoming.Slots.Where(slot => !slot.IsEmpty).Select(slot => slot.TypeId).Distinct().ToArray();
+            TakeInForce();
+        }
+
+        public void BreakAgainst(Board defense, IReadOnlyList<TimedOrder> orders, IReadOnlyList<int> sends)
+        {
+            _defense = defense ?? throw new ArgumentNullException(nameof(defense));
+            _defenseOrders = orders ?? throw new ArgumentNullException(nameof(orders));
+            BuildsNothing = true;
+            _offer = Array.Empty<Modifier>();
+            _sends = sends == null || sends.Count == 0 ? null : sends.ToArray();
+            TakeInForce();
+        }
+
+        public static ComposedRound Showing(Run run, BuildPhase incoming)
+        {
+            if (run is null) throw new ArgumentNullException(nameof(run));
+            if (incoming is null) throw new ArgumentNullException(nameof(incoming));
+
+            var round = new ComposedRound(
+                run.Round + 1,
+                WaveScript.Nothing,
+                run.Ladder,
+                Purse.Holding(ShowingGold),
+                run.CapstoneTokens,
+                run.Costs,
+                run.Types,
+                run.Map,
+                Board.Empty,
+                run.Rules);
+
+            round._held = run.Picks;
+            round.IsFixed = true;
+            round.TakeInForce();
+            round._phase = BuildPhase.Of(incoming.Slots.Where(slot => !slot.IsEmpty).ToArray());
+            round._resolved = round.Resolve(round._phase);
+
+            return round;
+        }
+
+        private const int ShowingGold = 1000000;
+
+        public void Adopt(BuildPhase phase)
+        {
+            if (phase is null) throw new ArgumentNullException(nameof(phase));
+
+            _resolved = Resolve(phase);
+            _phase = phase;
+            Version++;
+        }
+
+        public void Review(Run tried)
+        {
+            _played = tried;
+            _lastRound = null;
+        }
+
+        private UnitType[] InForce(UnitType[] rows)
+        {
+            var mapped = new UnitType[rows.Length];
+
+            for (int index = 0; index < rows.Length; index++)
+            {
+                mapped[index] = _inForce.ById(rows[index].Id);
+            }
+
+            return mapped;
+        }
+
+        private UnitType _against;
+
+        public UnitType Against
+        {
+            get => InForce(_against);
+            set => _against = value;
+        }
+
+        public RoundReview LastRound
+        {
+            get
+            {
+                if (_lastRound == null && _played != null && _played.Round > 0)
+                {
+                    _lastRound = RoundReview.Of(_played, _played.Round - 1);
+                }
+
+                return _lastRound;
+            }
+        }
+
+        public TowerTally LastRoundAt(int column, int row)
+        {
+            Placement? placement = Board.PlacementOn(column, row);
+            RoundReview review = placement.HasValue ? LastRound : null;
+
+            if (review == null)
+            {
+                return null;
+            }
+
+            TowerTally kept = null;
+
+            foreach (TowerTally tower in review.Towers)
+            {
+                if (tower.Placement == placement.Value.Id)
+                {
+                    kept = tower;
+                }
+            }
+
+            if (kept == null)
+            {
+                return null;
+            }
+
+            var sold = new HashSet<(int, int)>();
+
+            foreach (BuildAction action in _phase.Actions)
+            {
+                if (action.Kind == ActionKind.Sell)
+                {
+                    sold.Add((action.Column, action.Row));
+                }
+
+                if (action.Kind == ActionKind.Merge
+                    && action.Column == column
+                    && action.Row == row
+                    && !sold.Contains((action.OtherColumn, action.OtherRow)))
+                {
+                    kept = kept.JoinedBy(TallyAt(review, action.OtherColumn, action.OtherRow));
+                }
+            }
+
+            return kept;
+        }
+
+        private static TowerTally TallyAt(RoundReview review, int column, int row)
+        {
+            foreach (TowerTally tower in review.Towers)
+            {
+                if (tower.Column == column && tower.Row == row)
+                {
+                    return tower;
+                }
+            }
+
+            return null;
+        }
+
+        public float CrossingSeconds(UnitType creep) =>
+            Rates.CrossingTicks(_map, creep) / (float)Match.TicksPerSecond;
 
         /// <summary>Which round of the run this is.</summary>
         public int Wave { get; }
@@ -155,14 +465,18 @@ namespace View
         /// <summary>The playfield being built on.</summary>
         public HexMap Map => _map;
 
+        public UpgradeLadder Ladder => _ladder;
+
+        public Ruleset Rules => _rules;
+
         /// <summary>
         /// What has been composed so far. What a commit hands to
         /// <see cref="Run.Advance"/>, unchanged.
         /// </summary>
-        public BuildPhase Phase => _phase;
+        public BuildPhase Phase => Picked == 0 ? _phase : _phase.Picking(Picked);
 
         /// <summary>What would be standing if this round were committed now.</summary>
-        public Board Board => _resolved.Board;
+        public Board Board => _defense ?? _resolved.Board;
 
         /// <summary>What would be left in the purse if it were committed now.</summary>
         public int Gold => _resolved.Purse.Gold;
@@ -227,7 +541,9 @@ namespace View
         /// What the box at <paramref name="index"/> is sending. Never null,
         /// because a composed wave carries no empty slot.
         /// </summary>
-        public UnitType CreepIn(int index) => _types.ById(Slots[index].TypeId);
+        public UnitType CreepIn(int index) => _inForce.ById(Slots[index].TypeId);
+
+        public UnitType TypeOf(int typeId) => _inForce.ById(typeId);
 
         /// <summary>
         /// The creeps that may fill the box at <paramref name="index"/>, in
@@ -263,7 +579,7 @@ namespace View
         {
             var creeps = new List<UnitType>();
 
-            if (index < 0 || index > Slots.Count)
+            if (SendsNothing || IsFixed || index < 0 || index > Slots.Count)
             {
                 return creeps;
             }
@@ -286,9 +602,10 @@ namespace View
         /// it does. False where there is no such box.
         /// </summary>
         public bool CanSendMore(int index) =>
-            index >= 0
+            !IsFixed
+            && index >= 0
             && index < Slots.Count
-            && Resolves(Rewritten(index, WaveSlot.Of(Slots[index].TypeId, Slots[index].Count + One)));
+            && Resolves(Rewritten(index, WaveSlot.Of(Slots[index].TypeId, Slots[index].Count + One, Slots[index].Delay)));
 
         /// <summary>
         /// Puts one of <paramref name="creep"/> in the box at
@@ -325,14 +642,14 @@ namespace View
             // means something on screen counted the row wrong, which wants a
             // stack trace and not a wave quietly composed at the wrong position.
             Bounded(index, Slots.Count);
-            Compose(Rewritten(index, WaveSlot.Of(creep.Id, One)));
+            Compose(Rewritten(index, WaveSlot.Of(creep.Id, One, HoldOf(index))));
         }
 
         /// <summary>Sends one more of what the box at <paramref name="index"/> holds.</summary>
         public void SendMore(int index)
         {
             Bounded(index, Slots.Count - One);
-            Compose(Rewritten(index, WaveSlot.Of(Slots[index].TypeId, Slots[index].Count + One)));
+            Compose(Rewritten(index, WaveSlot.Of(Slots[index].TypeId, Slots[index].Count + One, Slots[index].Delay)));
         }
 
         /// <summary>
@@ -355,7 +672,8 @@ namespace View
         /// </para>
         /// </remarks>
         public bool CanSendFewer(int index) =>
-            index >= 0
+            !IsFixed
+            && index >= 0
             && index < Slots.Count
             && Resolves(Lowered(index));
 
@@ -366,7 +684,7 @@ namespace View
         private WaveSlot[] Lowered(int index) =>
             Slots[index].Count <= One
                 ? Without(index)
-                : Rewritten(index, WaveSlot.Of(Slots[index].TypeId, Slots[index].Count - One));
+                : Rewritten(index, WaveSlot.Of(Slots[index].TypeId, Slots[index].Count - One, Slots[index].Delay));
 
         /// <summary>
         /// Sends one fewer. At one more than is carried this empties the box,
@@ -455,11 +773,42 @@ namespace View
         /// <summary>Whether the purse could cover one of these, as it stands.</summary>
         public bool CanAfford(UnitType type) => PriceOf(type) <= Gold;
 
+        public int Refusals { get; private set; }
+
+        public void Refuse() => Refusals++;
+
+        public int WaveWorth()
+        {
+            int worth = 0;
+
+            for (int index = 0; index < Slots.Count; index++)
+            {
+                worth += PriceOf(CreepIn(index), Slots[index].Count);
+            }
+
+            return worth;
+        }
+
+        public int WaveCharge()
+        {
+            int charge = 0;
+
+            for (int index = 0; index < Slots.Count; index++)
+            {
+                int bought = Slots[index].Count - _carried.CountOf(Slots[index].TypeId);
+                charge += PriceOf(CreepIn(index), Math.Max(0, bought));
+            }
+
+            return charge;
+        }
+
         /// <summary>
         /// What stands on a cell of the composed board, or null where nothing
         /// does. Includes what this round has placed and not yet committed.
         /// </summary>
-        public UnitType StandingOn(int column, int row) => Board.TypeOn(column, row);
+        public UnitType StandingOn(int column, int row) => InForce(Board.TypeOn(column, row));
+
+        public int RefundOn(int column, int row) => Board.PlacementOn(column, row)?.Gold ?? 0;
 
         /// <summary>
         /// Whether the rules would accept <paramref name="action"/> as the next
@@ -483,6 +832,11 @@ namespace View
         /// </remarks>
         public bool Allows(BuildAction action)
         {
+            if (BuildsNothing)
+            {
+                return false;
+            }
+
             try
             {
                 Resolve(_phase.With(action));
@@ -511,7 +865,318 @@ namespace View
 
             _resolved = Resolve(grown);
             _phase = grown;
+            Version++;
         }
+
+        public const int OffRoadTick = 300;
+
+        private UnitType _timing;
+
+        public OrderTable OrderTypes => _types.Orders;
+
+        public IReadOnlyList<TimedOrder> Orders => _phase.Orders;
+
+        public bool CanOrderMore => !BuildsNothing && _phase.Orders.Count < OrderTable.MostARound;
+
+        public OrderType Aiming { get; private set; }
+
+        public int Moving { get; private set; } = -1;
+
+        public int Selected { get; set; } = -1;
+
+        public int PointingColumn { get; private set; } = -1;
+
+        public int PointingRow { get; private set; } = -1;
+
+        public bool IsPointing => PointingColumn >= 0;
+
+        public UnitType Timing
+        {
+            get
+            {
+                UnitType chosen = InForce(_timing) ?? Against;
+
+                return chosen ?? (_roster.Length > 0 ? _roster[0] : null);
+            }
+
+            set => _timing = value;
+        }
+
+        public void Point(int column, int row)
+        {
+            if (column == PointingColumn && row == PointingRow)
+            {
+                return;
+            }
+
+            PointingColumn = column;
+            PointingRow = row;
+        }
+
+        public void PointNowhere() => Point(-1, -1);
+
+        public void Aim(OrderType type)
+        {
+            if (type != null && !CanOrderMore)
+            {
+                Refuse();
+
+                return;
+            }
+
+            Aiming = type;
+            Moving = -1;
+            Version++;
+        }
+
+        public void AimMove(int index)
+        {
+            if (index < 0 || index >= Orders.Count)
+            {
+                return;
+            }
+
+            Aiming = OrderTypes.ById(Orders[index].OrderId);
+            Moving = index;
+            Selected = index;
+            Version++;
+        }
+
+        public void StopAiming()
+        {
+            if (Aiming == null)
+            {
+                return;
+            }
+
+            Aiming = null;
+            Moving = -1;
+            Version++;
+        }
+
+        public bool Allows(TimedOrder order)
+        {
+            if (BuildsNothing)
+            {
+                return false;
+            }
+
+            try
+            {
+                Resolve(_phase.Ordering(order));
+
+                return true;
+            }
+            catch (SimulationException)
+            {
+                return false;
+            }
+        }
+
+        public int Order(TimedOrder order)
+        {
+            TakeOrders(_phase.Ordering(order));
+            Selected = IndexOf(order);
+
+            return Selected;
+        }
+
+        public void Unorder(int index)
+        {
+            if (index < 0 || index >= Orders.Count)
+            {
+                return;
+            }
+
+            TakeOrders(_phase.WithoutOrder(index));
+            Selected = -1;
+
+            if (Moving == index)
+            {
+                Aiming = null;
+                Moving = -1;
+            }
+            else if (Moving > index)
+            {
+                Moving--;
+            }
+        }
+
+        public int Retime(int index, int tick)
+        {
+            if (index < 0 || index >= Orders.Count)
+            {
+                return -1;
+            }
+
+            TimedOrder was = Orders[index];
+
+            return Replace(index, TimedOrder.Of(was.OrderId, was.Column, was.Row, Clamp(tick)));
+        }
+
+        public int Reposition(int index, int column, int row)
+        {
+            if (index < 0 || index >= Orders.Count)
+            {
+                return -1;
+            }
+
+            TimedOrder was = Orders[index];
+
+            return Replace(index, TimedOrder.Of(was.OrderId, column, row, was.Tick));
+        }
+
+        public int PlaceAimed(int column, int row)
+        {
+            if (Aiming == null)
+            {
+                return -1;
+            }
+
+            int placed;
+
+            if (Moving >= 0)
+            {
+                placed = Reposition(Moving, column, row);
+            }
+            else
+            {
+                TimedOrder order = TimedOrder.Of(Aiming.Id, column, row, DefaultTickAt(column, row));
+
+                if (!CanOrderMore || !Allows(order))
+                {
+                    Refuse();
+
+                    return -1;
+                }
+
+                placed = Order(order);
+            }
+
+            Aiming = null;
+            Moving = -1;
+            Version++;
+
+            return placed;
+        }
+
+        public int DefaultTickAt(int column, int row)
+        {
+            UnitType creep = Timing;
+            int walking = creep is null ? Arrival.OffTheRoad : WalkingTick(creep, column, row);
+
+            return walking == Arrival.OffTheRoad ? OffRoadTick : Clamp(walking);
+        }
+
+        public int WalkingTick(UnitType creep, int column, int row) =>
+            creep is null ? Arrival.OffTheRoad : Arrival.TickReaching(_map, InForce(creep), 0, column, row);
+
+        public IReadOnlyList<SlotArrival> SlotsReaching(int column, int row) =>
+            Arrival.OfSlots(_map, _incoming ?? Phase, _inForce, column, row);
+
+        public int FirstReleaseOf(int slot) => _phase.FirstReleaseOf(slot);
+
+        public int HoldOf(int slot) => slot >= 0 && slot < Slots.Count ? Slots[slot].Delay : 0;
+
+        public bool CanHold(int slot, int ticks) =>
+            !IsFixed && slot >= 0 && slot < Slots.Count && ticks >= 0 && ticks <= BuildPhase.LongestDelay;
+
+        public void Hold(int slot, int ticks)
+        {
+            if (!CanHold(slot, ticks))
+            {
+                Refuse();
+
+                return;
+            }
+
+            BuildPhase held = _phase.Delaying(slot, ticks);
+
+            _resolved = Resolve(held);
+            _phase = held;
+            Version++;
+        }
+
+        public IReadOnlyList<int> ReleaseOrder()
+        {
+            var slots = new List<int>();
+
+            for (int slot = 0; slot < Slots.Count; slot++)
+            {
+                slots.Add(slot);
+            }
+
+            return slots.OrderBy(FirstReleaseOf).ThenBy(slot => slot).ToList();
+        }
+
+        public int ReleasePosition(int slot)
+        {
+            IReadOnlyList<int> order = ReleaseOrder();
+
+            for (int position = 0; position < order.Count; position++)
+            {
+                if (order[position] == slot)
+                {
+                    return position;
+                }
+            }
+
+            return -1;
+        }
+
+        private int Replace(int index, TimedOrder order)
+        {
+            BuildPhase without = _phase.WithoutOrder(index);
+            BuildPhase with = without.Ordering(order);
+
+            try
+            {
+                Resolve(with);
+            }
+            catch (SimulationException)
+            {
+                Refuse();
+
+                return index;
+            }
+
+            TakeOrders(with);
+            Selected = IndexOf(order);
+
+            if (Moving == index)
+            {
+                Moving = Selected;
+            }
+            else if (Moving >= 0)
+            {
+                Aiming = null;
+                Moving = -1;
+            }
+
+            return Selected;
+        }
+
+        private void TakeOrders(BuildPhase next)
+        {
+            _resolved = Resolve(next);
+            _phase = next;
+            Version++;
+        }
+
+        private int IndexOf(TimedOrder order)
+        {
+            for (int index = Orders.Count - 1; index >= 0; index--)
+            {
+                if (Orders[index].Equals(order))
+                {
+                    return index;
+                }
+            }
+
+            return -1;
+        }
+
+        private static int Clamp(int tick) => Math.Max(0, Math.Min(OrderTable.LatestTick, tick));
 
         /// <summary>
         /// The rungs the tower on a cell may be upgraded into right now, in the
@@ -546,7 +1211,7 @@ namespace View
 
                 if (Allows(BuildAction.Of(ActionKind.Upgrade, edge.To, column, row)))
                 {
-                    rungs.Add(_types.ById(edge.To));
+                    rungs.Add(_inForce.ById(edge.To));
                 }
             }
 
@@ -581,7 +1246,7 @@ namespace View
         /// </summary>
         private Build Resolve(BuildPhase phase) =>
             phase.Resolve(
-                Wave, _carried, _ladder, _opening, _capstoneTokens, _costs, _types, _map, _standing);
+                Wave, _carried, _ladder, _opening, _capstoneTokens, _costs, _types, _map, _rules, _standing);
 
         /// <summary>
         /// Whether a wave would resolve on this phase's actions. The wave half
@@ -617,6 +1282,7 @@ namespace View
 
             _resolved = Resolve(sending);
             _phase = sending;
+            Version++;
         }
 
         /// <summary>
@@ -675,7 +1341,12 @@ namespace View
         /// refused to <c>place</c> and reached by upgrading the rung below it.
         /// </remarks>
         private static UnitType[] Buildable(UnitTypeTable types, UpgradeLadder ladder, CostTable costs) =>
-            Cheapest(types, costs, type => type.Role == UnitRole.Placed && !ladder.IsTargetOfAnEdge(type.Id));
+            Cheapest(
+                types,
+                costs,
+                type => type.Role == UnitRole.Placed
+                    && !ladder.IsTargetOfAnEdge(type.Id)
+                    && !ladder.IsResultOfAMerge(type.Id));
 
         /// <summary>Every creep the roster can send, cheapest first.</summary>
         /// <remarks>

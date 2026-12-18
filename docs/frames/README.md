@@ -50,4 +50,5 @@ capstone went off on is found. Frames the capture writes that are not listed bel
 | [`roster/`](roster/README.md) | Contact sheets drawn from set files: the nine tower lines on three sheets, the twelve creep bodies on two, and the four under-served rungs twice each — at `-Width 700` and at the twenty-four pixels a body gets at 1600x900 |
 | [`beside-props/`](beside-props/README.md) | The four props that stand on the tile beside a tower, and where each moves when a tower takes the tile |
 | [`mage-anchor/`](mage-anchor/README.md) | Where the Mage's flash leaves from — the shipped anchor and three others, at two ticks and three yaws |
+| [`tower-release/`](tower-release/README.md) | Five tower lines photographed close, just after the shot leaves — the release frame on the simulation's fire tick, and the shot and effect each draws |
 | [`played-run/`](played-run/README.md) | Ten screen captures of the built player driven through a whole run by synthetic input — the only pictures here no capture tool drew, dated by that session |

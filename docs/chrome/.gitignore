@@ -38,3 +38,28 @@ manifest.json
 # beside them, because none of the three is a build phase the baseline can show.
 !wrapper/*.png
 !wrapper/manifest.json
+
+# hex-wheel/ holds the hex wheel's candidates for issue #323 and their contact
+# sheet, drawn by tools/capture-hex-wheel.ps1 from the spec beside them, so the
+# wheel's three decisions are taken from a picture.
+!hex-wheel/*.png
+!hex-wheel/manifest.json
+
+# chosen-hex-wheel.png is the wheel as chosen, drawn by spec.json beside the
+# baseline; wheel/ is the wheel as built, four frames drawn by
+# tools/capture-ui-previews.ps1 from the spec beside them.
+!chosen-hex-wheel.png
+!wheel/*.png
+!wheel/manifest.json
+
+# lobby/ is the wait at the barrier, the results bar's choice of opponent and
+# the score sheet, drawn by tools/capture-lobby.ps1 from the spec beside them
+# and a folder of seed-lobby.ps1 bots, because none is a solo state.
+!lobby/*.png
+!lobby/manifest.json
+# playtest/ is what the five asks from the wave 1 playtest look like as built: the
+# creep card on the bar and in the list, the plus and minus on a box, the capstone
+# pop-up, the effect line on the wheel and a replay that kept its place, drawn by
+# tools/capture-ui-previews.ps1 from the spec beside them.
+!playtest/*.png
+!playtest/manifest.json

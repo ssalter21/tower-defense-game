@@ -92,12 +92,20 @@ namespace View
         public const float CameraOrbitDegreesPerPixel = 0.2f;
 
         /// <summary>
-        /// Exponential dolly steps per unit of scroll. Platforms disagree
-        /// wildly about what one wheel notch reports — 120 on Windows, single
-        /// digits elsewhere — so this is a feel number rather than a derived
-        /// one, and it is here to be changed in one line.
+        /// Exponential dolly steps per unit of scroll. The input package
+        /// reports one unit per wheel notch on every platform, so a notch moves
+        /// the camera about a fifth of its distance. A feel number, here to be
+        /// changed in one line.
         /// </summary>
-        public const float CameraDollyPerScrollUnit = 0.002f;
+        public const float CameraDollyPerScrollUnit = 0.25f;
+
+        public const float CameraScrollSettlePerSecond = 20f;
+
+        public const float CameraGlidePerSecond = 1.5f;
+
+        public const float CameraDirectedCloser = 0.6f;
+
+        public const float CameraShakeShare = 0.012f;
 
         /// <summary>
         /// How far one second of a held flight key moves the pivot, as a
@@ -130,17 +138,23 @@ namespace View
         /// make every angle look identically lit, and orbiting to see how a
         /// thing is shaped would show nothing.
         /// </summary>
-        public const float SunPitchDegrees = 50f;
+        public const float SunPitchDegrees = 40f;
 
         public const float SunYawDegrees = -30f;
 
-        public const float SunIntensity = 1.1f;
+        public const float SunIntensity = 1.3f;
 
         /// <summary>
         /// Shadow strength. Non-zero on purpose: the shadows on this floor are
         /// cast by this light, and there are no painted-on ones anywhere.
         /// </summary>
-        public const float SunShadowStrength = 0.7f;
+        public const float SunShadowStrength = 0.85f;
+
+        public const float AmbientSkyShare = 0.75f;
+
+        public const float AmbientHazeShare = 0.5f;
+
+        public const float AmbientLandShare = 0.4f;
 
         // ---------------------------------------------------------------
         // The two plain materials
@@ -268,7 +282,7 @@ namespace View
         public static float HazeShareOfRadius => 0.85f;
 
         /// <summary>The sun's colour — very slightly warm, and otherwise white.</summary>
-        public static Color SunColor => new Color(1f, 0.97f, 0.91f, 1f);
+        public static Color SunColor => new Color(1f, 0.95f, 0.87f, 1f);
 
         /// <summary>The world rotation the sun is built with.</summary>
         public static Quaternion SunRotation => Quaternion.Euler(SunPitchDegrees, SunYawDegrees, 0f);

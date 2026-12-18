@@ -1,0 +1,9 @@
+layout     1
+puzzle     3 fast-feet hold
+map        200
+purse      1050
+capstones  0
+par        696
+bronze     871
+content    20C37589CA1A1394
+build    1   44 13

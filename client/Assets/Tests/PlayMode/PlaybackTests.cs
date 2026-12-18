@@ -24,8 +24,8 @@ namespace Tests.PlayMode
     /// </para>
     /// <para>
     /// What is left is four claims with a failure mode each: that the re-run
-    /// ticks' events never arrive, that a seek clears the one remaining thing
-    /// that owns a clock — asserted once on the tracer count and once on the
+    /// ticks' events older than its Memory never arrive, that a seek clears the one remaining thing
+    /// that owns a clock — asserted once on the flash count and once on the
     /// ring a bubble leaves — and that the pool releases by subtraction without
     /// anybody clearing it.
     /// </para>
@@ -54,29 +54,29 @@ namespace Tests.PlayMode
         // ---------------------------------------------------------------
 
         /// <summary>
-        /// Events emitted during a seek's re-simulation are discarded.
+        /// Events a seek's re-simulation emits before its last
+        /// <see cref="MatchDecorations.Memory"/> ticks are discarded, and the
+        /// effects it leaves standing are the ones a match played forward
+        /// shows at the same tick.
         /// </summary>
         /// <remarks>
-        /// <para>
         /// Asserted on the count of events the decorations were ever
         /// <i>told</i> about rather than on the effects left standing
-        /// afterwards, and the difference is the whole test. An implementation
-        /// that ran the eighteen hundred ticks with the event sink attached and then
-        /// tidied up would leave nothing on screen either — and would still
-        /// have built and thrown away every tracer, flash and spark of the
-        /// match, which on a seek to the end is the frame-long detonation this
-        /// claim exists to prevent.
-        /// </para>
-        /// <para>
-        /// The playing half is not decoration on the test: without it, a seek
-        /// that quietly failed to advance at all would pass.
-        /// </para>
+        /// afterwards: a seek that heard the whole match and then tidied up
+        /// would have built and thrown away every effect of it, which on a seek
+        /// to the end is the frame-long detonation this claim exists to
+        /// prevent.
         /// </remarks>
         [Test]
-        public void EventsEmittedDuringASeeksReSimulationAreDiscarded()
+        public void EventsOlderThanASeeksMemoryAreDiscarded()
         {
-            // Played, the same ticks say a great deal.
             PlaybackController played = Playback();
+            int memory = played.View.Decorations.Memory;
+
+            RunUntil(played.View, () => played.View.Current.Tick >= BusyTick - memory);
+
+            int heardBeforeTheWindow = played.View.Decorations.EventsHeard;
+
             RunUntil(played.View, () => played.View.Current.Tick >= BusyTick);
 
             Assert.That(played.View.Current.Tick, Is.EqualTo(BusyTick),
@@ -84,7 +84,12 @@ namespace Tests.PlayMode
             Assert.That(played.View.Decorations.EventsHeard, Is.GreaterThan(100),
                 "the match said almost nothing in eighteen hundred ticks, so this proves nothing");
 
-            // Sought, they say nothing at all.
+            int window = played.View.Decorations.EventsHeard - heardBeforeTheWindow;
+
+            Assert.That(window, Is.LessThan(played.View.Decorations.EventsHeard),
+                "the last Memory ticks said everything the match did, so this cannot tell a window from "
+                + "the whole match");
+
             PlaybackController sought = Playback();
             int heardBefore = sought.View.Decorations.EventsHeard;
 
@@ -93,12 +98,12 @@ namespace Tests.PlayMode
             Assert.That(sought.View.Current.Tick, Is.EqualTo(BusyTick),
                 "the seek did not land on the tick it was asked for");
 
-            Assert.That(sought.View.Decorations.EventsHeard, Is.EqualTo(heardBefore),
-                "the ticks the seek re-ran emitted their events into the decorations, so seeking to the "
-                + "end would detonate the whole match's effects in one frame");
+            Assert.That(sought.View.Decorations.EventsHeard - heardBefore, Is.EqualTo(window),
+                "the seek heard more than its last Memory ticks, so seeking to the end would detonate "
+                + "the whole match's effects in one frame");
 
-            Assert.That(sought.View.Decorations.ActiveCount, Is.Zero,
-                "a seek from a standing start put an effect on screen");
+            Assert.That(sought.View.Decorations.ActiveCount, Is.EqualTo(played.View.Decorations.ActiveCount),
+                "what is on screen after the seek is not what the match played forward shows at the same tick");
         }
 
         /// <summary>
@@ -107,9 +112,9 @@ namespace Tests.PlayMode
         /// <remarks>
         /// <para>
         /// Both halves matter. Clearing is what a seek owes: effects are the
-        /// only thing left in this client that owns a clock, so anything still
-        /// fading after a seek belongs to a tick that has not happened yet.
-        /// <b>Not</b> clearing is what a fast-forward owes, and it is why the
+        /// only thing left in this client that owns a clock, so what stands
+        /// after a seek is only what its last
+        /// <see cref="MatchDecorations.Memory"/> ticks drew. <b>Not</b> clearing is what a fast-forward owes, and it is why the
         /// discontinuity is signalled rather than inferred — a fast-forward
         /// crosses many ticks in one frame, which is exactly what a tick-delta
         /// heuristic would mistake for a seek.
@@ -130,15 +135,15 @@ namespace Tests.PlayMode
             // Far enough in that a good deal has been drawn. The count is what
             // makes the fast-forward half of this test mean anything, and it
             // only means something while it is large next to what one frame can
-            // draw from scratch: tracers arrive on a tower's cooldown, so a
+            // draw from scratch: shots arrive on a tower's cooldown, so a
             // frame's worth of ticks is worth about one of them.
             RunUntil(view, () => view.Current.Tick >= BusyTick);
 
             int tickBefore = view.Current.Tick;
-            int drawnBefore = view.Decorations.TracersDrawn;
+            int drawnBefore = view.Decorations.FlashesDrawn;
 
             Assert.That(drawnBefore, Is.GreaterThan(10),
-                "hardly any tracer was drawn in eighteen hundred ticks, so a count that did not drop proves "
+                "hardly any shot was fired in eighteen hundred ticks, so a count that did not drop proves "
                 + "nothing about whether something cleared");
 
             // A fast-forward crosses far more than one tick in a frame and is
@@ -151,23 +156,30 @@ namespace Tests.PlayMode
             Assert.That(view.Current.Tick, Is.GreaterThan(tickBefore + PlaybackController.MaxTicksPerFrame),
                 "the fast-forward covered fewer ticks than one frame at normal speed would");
 
-            Assert.That(view.Decorations.TracersDrawn, Is.GreaterThanOrEqualTo(drawnBefore),
+            Assert.That(view.Decorations.FlashesDrawn, Is.GreaterThanOrEqualTo(drawnBefore),
                 "a fast-forward was mistaken for a seek and cleared the effects");
 
-            // And the seek, signalled, clears — with something on screen to
-            // clear, which after a fast-forward is not automatic.
             RunUntil(view, () => view.Decorations.ActiveCount > 0);
 
             Assert.That(view.Decorations.ActiveCount, Is.GreaterThan(0),
                 "nothing was on screen, so there was never anything to clear");
 
-            playback.SeekTo(view.Current.Tick);
+            int tick = view.Current.Tick;
+            int drawnBeforeTheSeek = view.Decorations.FlashesDrawn;
 
-            Assert.That(view.Decorations.ActiveCount, Is.Zero,
-                "an effect survived a seek, so it belongs to a tick that has not happened yet");
+            playback.SeekTo(tick);
 
-            Assert.That(view.Decorations.TracersDrawn, Is.Zero,
-                "the drawn count survived the clear");
+            MatchView forward = Begin();
+            HearOnlyTheLastMemory(forward, tick);
+
+            Assert.That(view.Decorations.FlashesDrawn, Is.LessThan(drawnBeforeTheSeek),
+                "the drawn count survived the seek, so nothing was cleared");
+
+            Assert.That(view.Decorations.FlashesDrawn, Is.EqualTo(forward.Decorations.FlashesDrawn),
+                "the seek drew more or fewer flashes than its last Memory ticks fired");
+
+            Assert.That(view.Decorations.ActiveCount, Is.EqualTo(forward.Decorations.ActiveCount),
+                "what is on screen after the seek is not what its last Memory ticks leave standing");
         }
 
         /// <summary>
@@ -176,11 +188,10 @@ namespace Tests.PlayMode
         /// </summary>
         /// <remarks>
         /// <para>
-        /// The same two claims the tracer count makes, on the decoration a
-        /// blast and an aura leave: the count goes back to zero because a ring
-        /// still on screen belongs to a tick that has not happened yet, and it
-        /// does not climb again, because the ticks the seek re-runs are
-        /// re-simulated with no sink attached and say nothing at all.
+        /// The same two claims the flash count makes, on the decoration a
+        /// blast and an aura leave: a ring handed over before the seek is gone
+        /// after it, and the count after it is only what the seek's last
+        /// <see cref="MatchDecorations.Memory"/> ticks drew.
         /// </para>
         /// <para>
         /// The two rings are still handed over by hand, on top of whatever the
@@ -220,17 +231,44 @@ namespace Tests.PlayMode
 
             int heardBefore = view.Decorations.EventsHeard;
 
-            // Backwards, so the seek re-simulates eighteen hundred ticks.
             playback.SeekTo(BusyTick);
 
-            Assert.That(view.Decorations.RingsDrawn, Is.Zero,
-                "a ring survived a seek, so it belongs to a tick that has not happened yet");
+            MatchView forward = Begin();
+            int window = HearOnlyTheLastMemory(forward, BusyTick);
 
-            Assert.That(view.Decorations.BurstsDrawn, Is.Zero,
-                "a burst survived a seek, on the same rule");
+            Assert.That(view.Decorations.RingsDrawn, Is.EqualTo(forward.Decorations.RingsDrawn),
+                "a ring handed over before the seek survived it, or the seek drew one its last Memory "
+                + "ticks did not");
 
-            Assert.That(view.Decorations.EventsHeard, Is.EqualTo(heardBefore),
-                "the re-run ticks emitted their events into the decorations");
+            Assert.That(view.Decorations.BurstsDrawn, Is.EqualTo(forward.Decorations.BurstsDrawn),
+                "a burst survived a seek, or the seek drew one its last Memory ticks did not");
+
+            Assert.That(view.Decorations.EventsHeard - heardBefore, Is.EqualTo(window),
+                "the seek heard more than its last Memory ticks emitted");
+
+            Assert.That(view.Decorations.ActiveCount, Is.EqualTo(forward.Decorations.ActiveCount),
+                "what is on screen after the seek is not what its last Memory ticks leave standing");
+        }
+
+        private static int HearOnlyTheLastMemory(MatchView view, int tick)
+        {
+            while (!view.IsFinished && view.Current.Tick < tick - view.Decorations.Memory)
+            {
+                view.StepOneTick();
+            }
+
+            view.Decorations.Clear();
+            int heard = view.Decorations.EventsHeard;
+
+            while (!view.IsFinished && view.Current.Tick < tick)
+            {
+                view.StepOneTick();
+            }
+
+            Assert.That(view.Current.Tick, Is.EqualTo(tick),
+                "the match played forward ended before the tick the seek went to");
+
+            return view.Decorations.EventsHeard - heard;
         }
 
         /// <summary>

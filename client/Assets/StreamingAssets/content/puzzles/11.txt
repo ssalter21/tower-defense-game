@@ -1,0 +1,10 @@
+layout     1
+puzzle     11 held-back hold
+map        601
+purse      750
+capstones  1
+par        495
+bronze     620
+content    A1AAD95AF47F69C0
+build    1   47 19 7 11
+delay    1  2   300

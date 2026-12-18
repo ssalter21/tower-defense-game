@@ -42,7 +42,7 @@ internal sealed class ContentFile
 }
 
 /// <summary>
-/// The seven files a run is built from, declared once.
+/// The nine files a run is built from, declared once.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -50,7 +50,7 @@ internal sealed class ContentFile
 /// option list, the usage block, the reader that opens the files and the
 /// repository layout the gate tests find content by are all derived from this
 /// declaration, so adding a content file is a row here and a parser, rather than
-/// seven edits of which any six compile.
+/// nine edits of which any eight compile.
 /// </para>
 /// <para>
 /// <b>The gate tests compile this very file.</b> <c>sim.tests</c> links it as a
@@ -70,7 +70,7 @@ internal sealed class ContentFile
 /// every other row: a content file that is optional is a default, and a default
 /// is a number nobody authored folded into a content hash as though somebody
 /// had. What shortens an invocation is <c>--content</c>, which names a directory
-/// and finds all seven by the names below -- an explicit directory rather than
+/// and finds all nine by the names below -- an explicit directory rather than
 /// an assumed file.
 /// </para>
 /// </remarks>
@@ -85,6 +85,12 @@ internal static class RunContentFiles
     /// <summary>Which unit follows which, folded into the roster's content hash.</summary>
     public static ContentFile Upgrades { get; } =
         new ContentFile("upgrades", "upgrades.txt", typeof(UpgradeLadder));
+
+    public static ContentFile Modifiers { get; } =
+        new ContentFile("modifiers", "modifiers.txt", typeof(ModifierTable));
+
+    public static ContentFile Orders { get; } =
+        new ContentFile("orders", "orders.txt", typeof(OrderTable));
 
     /// <summary>Every number a shot and a purse resolve through.</summary>
     public static ContentFile Rules { get; } = new ContentFile("rules", "ruleset.txt", typeof(Ruleset));
@@ -107,7 +113,9 @@ internal static class RunContentFiles
     /// </remarks>
     public static ContentFile Field { get; } = new ContentFile("field", "field.txt", typeof(WaveScript));
 
-    /// <summary>The six, in the order the content is layered.</summary>
+    public static ContentFile Terrain { get; } = new ContentFile("terrain", "terrain.txt", typeof(TerrainRules));
+
+    /// <summary>The eight, in the order the content is layered.</summary>
     public static IReadOnlyList<ContentFile> All { get; } =
-        new[] { Map, Units, Upgrades, Rules, Defense, Field };
+        new[] { Map, Units, Upgrades, Modifiers, Orders, Rules, Defense, Field };
 }

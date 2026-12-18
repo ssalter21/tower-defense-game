@@ -1,0 +1,17 @@
+layout     1
+puzzle     6 mix break
+map        303
+purse      250
+capstones  0
+par        228
+bronze     171
+content    79F8F2B31F75083E
+sends      7 42 44 49
+build    1
+place    1  35  7  7
+place    1  35  10 1
+place    1  35  2  7
+place    1  28  16 0
+upgrade  1  23  7  7
+upgrade  1  32  7  7
+upgrade  1  23  2  7

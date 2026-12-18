@@ -54,7 +54,7 @@ public class GoldenRunTests
         // own, and a single combined comparison would say only that something
         // moved.
         CommandStream stream = Committed();
-        UnitTypeTable types = TheMatch.Types();
+        UnitTypeTable types = TheOrders.RunTypes();
 
         Assert.Equal(RecordFormat.CommandVersion, stream.Header.FormatVersion);
         Assert.Equal(SimulationVersion.Current, stream.Header.SimVersion);
@@ -260,7 +260,7 @@ public class GoldenRunTests
     /// </remarks>
     private static Run Fresh()
     {
-        UnitTypeTable types = TheMatch.Types();
+        UnitTypeTable types = TheOrders.RunTypes();
         TowerLayout defense = TheMatch.Layout(types);
 
         return new Run(

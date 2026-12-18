@@ -275,7 +275,7 @@ public class ReplayBundleTests
         // collapsed the two readings onto three apiece.
         //
         // THE REGRADE PARTED THEM AGAIN, WHICH IS EXACTLY WHAT THIS SAID IT
-        // WOULD DO. Flat leaks four and the committed board leaks eight, and
+        // WOULD DO. Flat leaks four and the committed board leaks five, and
         // the sign is the surprise: the levelled board is now the WORSE one for
         // this defense. Height used to be the towers' advantage; a landscape of
         // half-block steps is a board the hand-placed six no longer reach

@@ -144,6 +144,24 @@ namespace Tests.PlayMode
         /// frame, and stops there rather than at the pivot.
         /// </summary>
         [Test]
+        public void OneWheelNotchMovesTheCameraAFifthOfItsDistance()
+        {
+            OrbitCameraRig rig = BuildPlayfield().CameraRig;
+            float framed = rig.Distance;
+
+            Assert.That(
+                UnityEngine.InputSystem.InputSystem.settings.scrollDeltaBehavior,
+                Is.EqualTo(UnityEngine.InputSystem.InputSettings.ScrollDeltaBehavior.UniformAcrossAllPlatforms),
+                "The dolly rate is per notch, so a notch has to report one.");
+
+            rig.Scroll(1f);
+            rig.Settle(10f);
+
+            Assert.That(rig.Distance, Is.LessThan(framed * 0.82f), "One notch has to be plain to see.");
+            Assert.That(rig.Distance, Is.GreaterThan(framed * 0.7f), "And not throw the camera at the board.");
+        }
+
+        [Test]
         public void DollyingGoesInCloseAndStopsShortOfThePivot()
         {
             MatchRoot root = BuildPlayfield();
@@ -461,7 +479,8 @@ namespace Tests.PlayMode
 
             float relief = (Levels(root.Map) * HexGeometry.LevelStep)
                 + DressingSettings.Default.RimDrop
-                + HexGeometry.TileBody;
+                + WaterLook.BelowRim
+                + WaterLook.CliffBelowWater;
 
             foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(includeInactive: true))
             {
@@ -501,6 +520,44 @@ namespace Tests.PlayMode
             // Fixed in world space rather than parented to the camera. A light
             // that orbits with the viewer lights every angle identically.
             Assert.That(root.Sun.transform.IsChildOf(root.CameraRig.transform), Is.False);
+        }
+
+        [Test]
+        public void TheMatchIsGradedThroughOneGlobalVolumeThatBlursNothing()
+        {
+            MatchRoot root = BuildPlayfield();
+
+            UnityEngine.Rendering.Volume[] volumes =
+                root.GetComponentsInChildren<UnityEngine.Rendering.Volume>(includeInactive: true);
+
+            Assert.That(volumes, Has.Length.EqualTo(1));
+            Assert.That(volumes[0], Is.SameAs(root.Look));
+            Assert.That(root.Look.isGlobal, Is.True);
+
+            UnityEngine.Rendering.VolumeProfile profile = root.Look.sharedProfile;
+
+            Assert.That(profile, Is.Not.Null);
+            Assert.That(profile.TryGet(out UnityEngine.Rendering.Universal.Tonemapping tonemapping), Is.True);
+            Assert.That(tonemapping.mode.value, Is.Not.EqualTo(UnityEngine.Rendering.Universal.TonemappingMode.None));
+
+            if (profile.TryGet(out UnityEngine.Rendering.Universal.DepthOfField depth) && depth.active)
+            {
+                Assert.That(
+                    depth.mode.value,
+                    Is.EqualTo(UnityEngine.Rendering.Universal.DepthOfFieldMode.Off),
+                    "a free orbit camera must be able to read any cell");
+            }
+
+            if (profile.TryGet(out UnityEngine.Rendering.Universal.MotionBlur motion) && motion.active)
+            {
+                Assert.That(motion.intensity.value, Is.EqualTo(0f));
+            }
+
+            Assert.That(
+                root.CameraRig.Camera.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>()
+                    .renderPostProcessing,
+                Is.True,
+                "a camera that skips post-processing draws the match ungraded");
         }
 
         // -----------------------------------------------------------------

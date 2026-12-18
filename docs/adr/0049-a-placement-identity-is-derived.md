@@ -26,6 +26,12 @@ underneath it — is dormant, because selling is out of scope and nothing is eve
 **Ids retire on removal and are never reused.** No mechanism removes one today. The rule is stated now so
 that the day one arrives, the answer is not decided by whichever loop happens to renumber first.
 
+> **Amended 15 December 2026 by [ADR-0077](0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md).** Selling is in scope now, so the mechanism exists and
+> the rule above holds. A `sell` row names the cell and the type it expects there and takes the placement off
+> the board. Ids are minted from a count of ids ever issued rather than from the placements standing, so the
+> id is still the ordinal of its `place` row and a sold id is never issued again. A sell and then a place on
+> the same cell is a move, and the tower it leaves standing has a new id.
+
 **The id is a run-local name, and it is printed.** `play-run`'s ending position carries it as a column, so the
 board at the end reads back against the actions above it.
 

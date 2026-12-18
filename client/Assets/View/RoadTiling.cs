@@ -172,9 +172,11 @@ namespace View
         /// </exception>
         public static TileChoice For(HexMap map, int column, int row)
         {
-            if (map.CellAt(column, row) == MapCell.Ground)
+            MapCell cell = map.CellAt(column, row);
+
+            if (!MapCells.IsCorridor(cell))
             {
-                return new TileChoice(TilePiece.Ground, 0);
+                return new TileChoice(cell == MapCell.Water ? TilePiece.Water : TilePiece.Ground, 0);
             }
 
             int edges = CorridorEdges(map, column, row);
@@ -242,7 +244,7 @@ namespace View
                     continue;
                 }
 
-                if (map.CellAt(otherColumn, otherRow) != MapCell.Ground)
+                if (MapCells.IsCorridor(map.CellAt(otherColumn, otherRow)))
                 {
                     edges |= 1 << direction;
                 }

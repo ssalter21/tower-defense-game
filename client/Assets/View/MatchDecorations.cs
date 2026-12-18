@@ -120,6 +120,32 @@ namespace View
 
         private Transform _host;
 
+        private readonly Func<int, int, Vector3?> _towerRelease;
+
+        private readonly Func<int, int, Vector3?> _towerFlash;
+
+        private readonly Func<int, TowerScore> _towerScore;
+
+        private readonly Material _glow;
+
+        private readonly bool _ownsGlow;
+
+        private readonly Dictionary<Piece, GameObject> _models = new Dictionary<Piece, GameObject>();
+
+        private readonly Dictionary<int, int> _struck = new Dictionary<int, int>();
+
+        private readonly List<int> _stale = new List<int>();
+
+        private int _now;
+
+        private int _pendingTarget;
+
+        private int _pendingDelay;
+
+        private ShotSignature _pendingShot;
+
+        public MatchSounds Sounds { get; set; }
+
         /// <summary>
         /// Builds the decorations under <paramref name="parent"/>.
         /// </summary>
@@ -177,10 +203,24 @@ namespace View
             Func<int, RowSignature?> towerSignature,
             Func<int, RowSignature?> creepSignature,
             Rect board,
-            EffectLook look = null)
+            EffectLook look = null,
+            Func<int, int, Vector3?> towerRelease = null,
+            Material glow = null,
+            Func<int, TowerScore> towerScore = null,
+            Func<int, int, Vector3?> towerFlash = null)
         {
             _look = look ?? EffectLook.Shipped;
+            _towerFlash = towerFlash;
             _board = board;
+            _towerRelease = towerRelease;
+            _towerScore = towerScore;
+            _glow = glow;
+
+            if (_glow == null)
+            {
+                _glow = GlowPaint.Fallback();
+                _ownsGlow = _glow != null;
+            }
 
             // A board of no width is not a board, and since the shipped look
             // clips to it every disc would come out empty -- which looks
@@ -267,6 +307,16 @@ namespace View
             WardDome,
             HexPlates,
             FrostSpikes,
+            Arrow,
+            Bolt,
+            Slash,
+            Cleave,
+            Smite,
+            Shockwave,
+            Debris,
+            Streak,
+            Motes,
+            Smoke,
         }
 
         /// <summary>How many effects are on screen. For tests.</summary>
@@ -375,53 +425,57 @@ namespace View
         /// </summary>
         public int FrostSpikesDrawn => Drawn(Piece.FrostSpikes);
 
-        /// <summary>
-        /// A tower released a shot: a flash at the point on its art the shot
-        /// leaves from, and — where the shot has a body to reach — the emitting
-        /// row's own shape crossing to it.
-        /// </summary>
-        /// <remarks>
-        /// <para>
-        /// <b>The flash is the same for every row and the crossing is not.</b>
-        /// A muzzle flash says a row fired and where from, which is the same
-        /// sentence whatever the row is; what crosses to the body is where a
-        /// line can read as itself, so it is picked off the shooter's
-        /// <see cref="ShotSignature"/>. A row with none draws the thin tracer
-        /// every hitscan row drew before any row had a signature.
-        /// </para>
-        /// <para>
-        /// <b>The shooter is in this event, unlike a blast's.</b> A shot names
-        /// the tower that fired it and the body it was aimed at, so the row is
-        /// reachable and a signature can be bound to it — which is exactly what
-        /// <see cref="BlastLanded"/> cannot do for a bubble centred on its
-        /// victim. Nothing is held on to across the call: the ids are turned
-        /// into two positions out of the frame the view last drew, and the
-        /// effect knows nothing else.
-        /// </para>
-        /// <para>
-        /// <b>A projectile row draws the shared tracer, exactly as it always
-        /// has.</b> Its shell is a real snapshot entity flying the same line,
-        /// so the two overlap; that is how this has drawn since before any row
-        /// had a signature, and no projectile row carries one, so nothing here
-        /// is a new opinion about a shell.
-        /// </para>
-        /// </remarks>
+        public int ArrowsDrawn => Drawn(Piece.Arrow);
+
+        public int SlashesDrawn => Drawn(Piece.Slash) + Drawn(Piece.Cleave);
+
+        public int ShockwavesDrawn => Drawn(Piece.Shockwave);
+
+        public int Memory => VfxTuning.DecorationMemory;
+
+        public Material Glow => _glow;
+
+        public int Skipped { get; private set; }
+
         public void TowerFired(int towerId, int targetId)
         {
             EventsHeard++;
+            _pendingTarget = 0;
 
-            Vector3? muzzle = _towerMuzzle(towerId);
+            Vector3? muzzle = _towerRelease != null ? _towerRelease(towerId, targetId) : _towerMuzzle(towerId);
 
             if (!muzzle.HasValue)
             {
                 return;
             }
 
-            Sphere(
-                Piece.MuzzleFlash,
-                muzzle.Value,
-                _look.MuzzleFlashRadius,
-                _look.MuzzleFlashTicks);
+            ShotSignature shot = _towerSignature(towerId)?.Shot ?? ShotSignature.None;
+            Vector3 flash = _towerFlash?.Invoke(towerId, targetId) ?? muzzle.Value;
+            Sounds?.Cue(MatchSoundPalette.Shot(shot), towerId, muzzle.Value);
+
+            Spawn(new Effect
+            {
+                Piece = Piece.MuzzleFlash,
+                Motion = Motion.Expands,
+                FullScale = Vector3.one * (_look.MuzzleFlashRadius * (shot == ShotSignature.Lobbed ? 4.5f : 2.4f)),
+                Lifetime = _look.MuzzleFlashTicks + 2,
+                Colour = GlowPaint.Hdr(FlashColour(shot), VfxTuning.Glow),
+                From = flash,
+                Spin = towerId * 37f,
+            });
+
+            if (shot == ShotSignature.Lobbed)
+            {
+                Spawn(new Effect
+                {
+                    Piece = Piece.Smoke,
+                    Motion = Motion.Bursts,
+                    FullScale = Vector3.one * 1.4f,
+                    Lifetime = VfxTuning.SmokeTicks,
+                    Colour = VfxTuning.SmokeColour,
+                    From = flash,
+                });
+            }
 
             Vector3? target = _creepPosition(targetId);
 
@@ -430,13 +484,11 @@ namespace View
                 return;
             }
 
-            Crossing(
-                _towerSignature(towerId)?.Shot ?? ShotSignature.None,
-                muzzle.Value,
-                target.Value + (Vector3.up * _look.HitSparkHeight));
+            _pendingTarget = targetId;
+            _pendingShot = shot;
+            _pendingDelay = Crossing(shot, towerId, muzzle.Value, target.Value + (Vector3.up * _look.HitSparkHeight));
         }
 
-        /// <summary>Damage landed: a spark on the creep it landed on.</summary>
         public void CreepDamaged(int creepId, int amount)
         {
             EventsHeard++;
@@ -448,11 +500,50 @@ namespace View
                 return;
             }
 
-            Sphere(
-                Piece.Spark,
-                at.Value + (Vector3.up * _look.HitSparkHeight),
-                _look.HitSparkRadius,
-                _look.HitSparkTicks);
+            bool shot = creepId == _pendingTarget;
+            int delay = shot ? _pendingDelay : 0;
+            ShotSignature kind = shot ? _pendingShot : ShotSignature.None;
+
+            _struck[creepId] = _now + delay;
+            Sounds?.Cue(shot ? MatchSoundPalette.Impact(kind) : Sound.HitLight, creepId, at.Value, delay);
+
+            Spawn(new Effect
+            {
+                Piece = Piece.Spark,
+                Motion = Motion.Bursts,
+                FullScale = Vector3.one * VfxTuning.ImpactSize,
+                Lifetime = VfxTuning.ImpactTicks + delay,
+                Delay = delay,
+                Colour = GlowPaint.Hdr(ImpactColour(kind), VfxTuning.Glow),
+                Gravity = VfxTuning.ImpactGravity,
+                From = at.Value + (Vector3.up * _look.HitSparkHeight),
+                Spin = creepId * 53f,
+            });
+        }
+
+        public Vector3 FullScaleOf(Transform drawn)
+        {
+            foreach (Effect effect in _active)
+            {
+                if (effect.Transform == drawn)
+                {
+                    return effect.FullScale;
+                }
+            }
+
+            return drawn.localScale;
+        }
+
+        public float HitAge(int creepId, float alpha)
+        {
+            if (!_struck.TryGetValue(creepId, out int stamp))
+            {
+                return -1f;
+            }
+
+            float age = _now - 2 + alpha - stamp;
+
+            return age < 0f || age > VfxTuning.HitFlashTicks ? -1f : age;
         }
 
         /// <summary>
@@ -464,6 +555,7 @@ namespace View
         public void CreepDied(int creepId)
         {
             EventsHeard++;
+            CueAt(Sound.BoneDeath, creepId);
         }
 
         /// <summary>
@@ -474,6 +566,7 @@ namespace View
         public void CreepLeaked(int creepId)
         {
             EventsHeard++;
+            Sounds?.Cue(Sound.LeakSting, creepId);
         }
 
         /// <summary>
@@ -512,6 +605,7 @@ namespace View
         public void CreepRaised(int creepId, int raisedCreepId)
         {
             EventsHeard++;
+            CueAt(Sound.Raise, raisedCreepId);
         }
 
         /// <summary>
@@ -602,12 +696,61 @@ namespace View
 
             if (emitter.HasValue)
             {
+                CueAt(MatchSoundPalette.Bubble(emitter.Value.Bubble), centreId);
                 Signature(emitter.Value.Bubble, centreId, radiusMilliHex);
 
                 return;
             }
 
+            if (radiusMilliHex <= 0)
+            {
+                Afflicted(centreId, payload);
+
+                return;
+            }
+
+            CueAt(payload == BubblePayload.Armour ? Sound.ArcaneHit : Sound.Explosion, centreId);
             Arrived(centreId, radiusMilliHex, payload);
+        }
+
+        private void Afflicted(int creepId, BubblePayload payload)
+        {
+            Vector3? ground = _entityGround(creepId);
+
+            if (!ground.HasValue)
+            {
+                return;
+            }
+
+            Vector3 at = ground.Value;
+
+            switch (payload)
+            {
+                case BubblePayload.Speed:
+                    Ring(
+                        Piece.SlowRing,
+                        at,
+                        VfxTuning.AfflictionMarkDiameter,
+                        VfxTuning.AfflictionRingHeight,
+                        _look.SlowRingTicks,
+                        GlowPaint.Hdr(_look.SlowRingColor, VfxTuning.Glow),
+                        0.3f);
+                    return;
+
+                case BubblePayload.Armour:
+                    Spawn(new Effect
+                    {
+                        Piece = Piece.ArmourStrip,
+                        Motion = Motion.Expands,
+                        From = at + (Vector3.up * VfxTuning.AfflictionStripHeight),
+                        FullScale = new Vector3(VfxTuning.AfflictionMarkDiameter, 1.5f, VfxTuning.AfflictionMarkDiameter),
+                        Start = 0.4f,
+                        Lifetime = _look.ArmourStripTicks,
+                        Colour = GlowPaint.Hdr(_look.ArmourStripColor, VfxTuning.Glow),
+                        Spin = creepId * 19f,
+                    });
+                    return;
+            }
         }
 
         /// <summary>
@@ -638,22 +781,60 @@ namespace View
             EventsHeard++;
 
             RowSignature? emitter = _towerSignature(emitterId) ?? _creepSignature(emitterId);
+            CueAt(MatchSoundPalette.Bubble(emitter?.Bubble ?? BubbleSignature.None), emitterId);
 
             Signature(emitter?.Bubble ?? BubbleSignature.None, emitterId, radiusMilliHex);
         }
 
-        /// <summary>
-        /// Ages every effect by one simulation tick and retires the ones that
-        /// are done.
-        /// </summary>
-        /// <remarks>
-        /// Called from where the simulation advances, which is the only place
-        /// that cannot forget to call it. A view driven a tick at a time by a
-        /// capture tool or a scrub bar therefore ages its decoration correctly
-        /// without knowing it has any.
-        /// </remarks>
+        public OrderMarks Orders { get; set; }
+
+        public int OrdersHeard { get; private set; }
+
+        public void OrderFired(int orderId, int column, int row, int tick, int radiusMilliHex)
+        {
+            EventsHeard++;
+            OrdersHeard++;
+
+            if (Sounds == null || Orders == null || !Orders.Heard(column, row, out Vector3 at))
+            {
+                return;
+            }
+
+            foreach (PlacedOrder order in Orders.Orders)
+            {
+                if (order.Type.Id == orderId && order.Column == column && order.Row == row && order.Tick == tick)
+                {
+                    Sounds.Cue(OrderMarks.SoundOf(order.Type), -1 - orderId, at);
+
+                    return;
+                }
+            }
+        }
+
+
+        private void CueAt(Sound sound, int entityId)
+        {
+            if (Sounds == null)
+            {
+                return;
+            }
+
+            Vector3? at = _entityGround(entityId);
+
+            if (at.HasValue)
+            {
+                Sounds.Cue(sound, entityId, at.Value);
+            }
+            else
+            {
+                Sounds.Cue(sound, entityId);
+            }
+        }
+
         public void AgeOneTick()
         {
+            _pendingTarget = 0;
+
             for (int index = _active.Count - 1; index >= 0; index--)
             {
                 Effect effect = _active[index];
@@ -663,41 +844,32 @@ namespace View
                 {
                     Retire(effect);
                     _active.RemoveAt(index);
-
                     continue;
                 }
 
-                // Shrinking to nothing rather than fading to nothing, because
-                // fading needs a transparent material and transparency needs a
-                // sort order, and a sort order is one more thing that can
-                // disagree with itself as the camera yaws.
-                if (effect.Shrinks)
-                {
-                    float remaining = 1f - (effect.Elapsed / (float)effect.Lifetime);
-                    effect.Transform.localScale = effect.FullScale * remaining;
-                }
-
-                if (effect.Travels)
-                {
-                    // Over one tick fewer than the lifetime, so the last tick
-                    // it is drawn on is the tick it is on the body. Dividing by
-                    // the lifetime would retire it a step short of arriving,
-                    // every time.
-                    effect.Transform.position = Vector3.Lerp(
-                        effect.From,
-                        effect.To,
-                        effect.Elapsed / (float)Mathf.Max(1, effect.Lifetime - 1));
-                }
-
+                Place(effect, effect.Elapsed - 1, true);
                 _active[index] = effect;
+            }
+
+            _now++;
+
+            if ((_now & 31) == 0)
+            {
+                Prune();
             }
         }
 
-        /// <summary>
-        /// Drops every effect immediately. What a seek does, because the events
-        /// of the ticks a seek re-runs were discarded and anything still on
-        /// screen belongs to a tick that has not happened yet.
-        /// </summary>
+        public float Presence { get; set; } = 1f;
+
+        public void Pose(float alpha)
+        {
+            for (int index = 0; index < _active.Count; index++)
+            {
+                Effect effect = _active[index];
+                Place(effect, effect.Elapsed - 2 + alpha, true);
+            }
+        }
+
         public void Clear()
         {
             foreach (Effect effect in _active)
@@ -707,22 +879,12 @@ namespace View
 
             _active.Clear();
             _drawn.Clear();
+            _struck.Clear();
+            _now = 0;
+            _pendingTarget = 0;
+            Skipped = 0;
         }
 
-        /// <summary>
-        /// Destroys the materials and the meshes this made. What the view calls
-        /// when it is destroyed.
-        /// </summary>
-        /// <remarks>
-        /// <b>Whoever made it destroys it.</b> A material and a mesh are both
-        /// asset instances and destroying the object that draws with one does
-        /// not destroy it, so these outlive the match unless somebody says
-        /// otherwise. It never showed while one match was the whole session and
-        /// three orphans were a constant; a run begins a match a round, and
-        /// thirty over ten waves is a leak with a shape. Same rule and the same
-        /// reasoning as <see cref="PlaybackControls"/>'s panel settings and
-        /// <see cref="BuildBoard"/>'s hex light.
-        /// </remarks>
         public void DestroyAssets()
         {
             foreach (Material material in _materials.Values)
@@ -735,190 +897,311 @@ namespace View
                 UnityEngine.Object.Destroy(mesh);
             }
 
+            if (_ownsGlow && _glow != null)
+            {
+                UnityEngine.Object.Destroy(_glow);
+            }
+
             _materials.Clear();
             _meshes.Clear();
         }
 
-        /// <summary>
-        /// What one row's shot is drawn as on its way to the body: the emitting
-        /// row's own shape, or the thin tracer every row shares.
-        /// </summary>
-        private void Crossing(ShotSignature signature, Vector3 from, Vector3 to)
+        private void Prune()
         {
+            _stale.Clear();
+
+            foreach (KeyValuePair<int, int> struck in _struck)
+            {
+                if (_now - struck.Value > VfxTuning.HitFlashTicks + 2)
+                {
+                    _stale.Add(struck.Key);
+                }
+            }
+
+            foreach (int creep in _stale)
+            {
+                _struck.Remove(creep);
+            }
+        }
+
+        private int Crossing(ShotSignature signature, int towerId, Vector3 from, Vector3 to)
+        {
+            Vector3 along = to - from;
+            float distance = along.magnitude;
+
+            if (distance < 1e-3f)
+            {
+                return 0;
+            }
+
+            Vector3 flat = new Vector3(along.x, 0f, along.z);
+            Vector3 toward = flat.sqrMagnitude > 1e-6f ? flat.normalized : Vector3.forward;
+            Quaternion facing = Quaternion.LookRotation(along / distance, Vector3.up);
+            Vector3 ground = to - (Vector3.up * _look.HitSparkHeight);
+
             switch (signature)
             {
-                // The Overwatch's: one heavy bar the whole length of the leg
-                // the shot crossed. It stands for a distance, so it holds that
-                // length for its whole life -- the rule every shape reporting a
-                // reach is held to.
+                case ShotSignature.Lobbed:
+                    return 0;
+
+                case ShotSignature.Slash:
+                    Swing(Piece.Slash, to - (toward * 0.25f), toward, VfxTuning.SlashSize, VfxTuning.SlashColour, (towerId & 1) == 0 ? 18f : -18f);
+                    return 0;
+
+                case ShotSignature.Cleave:
+                    Swing(Piece.Cleave, to - (toward * 0.3f), toward, VfxTuning.CleaveSize, VfxTuning.CleaveColour, 38f);
+                    Ring(Piece.Shockwave, ground, 2.6f, 0.35f, VfxTuning.ShockwaveTicks, GlowPaint.Hdr(VfxTuning.CleaveColour, VfxTuning.SoftGlow), 0.2f);
+                    Scatter(Piece.Debris, ground, 1.1f, VfxTuning.DebrisTicks, VfxTuning.DebrisColour, 0, towerId);
+                    return 0;
+
+                case ShotSignature.Smite:
+                    Spawn(new Effect
+                    {
+                        Piece = Piece.Smite,
+                        Motion = Motion.Expands,
+                        From = to,
+                        FullScale = Vector3.one * 1.8f,
+                        Start = 0.3f,
+                        Lifetime = 8,
+                        Colour = GlowPaint.Hdr(VfxTuning.SmiteColour, VfxTuning.Glow),
+                        Spin = towerId * 41f,
+                    });
+                    Ring(Piece.Shockwave, ground, 2.2f, 0.3f, VfxTuning.ShockwaveTicks, GlowPaint.Hdr(VfxTuning.SmiteColour, VfxTuning.SoftGlow), 0.2f);
+                    return 0;
+
+                case ShotSignature.Arrow:
+                {
+                    int flight = Mathf.Clamp(
+                        Mathf.RoundToInt(distance / VfxTuning.ArrowMetresPerTick),
+                        VfxTuning.ArrowShortestFlight,
+                        VfxTuning.ArrowLongestFlight);
+                    Fly(Piece.Arrow, towerId, from, to, flight, distance * 0.04f, 0f, Vector3.one);
+                    Streak(from, to, flight, distance * 0.04f, VfxTuning.ArrowStreakColour, VfxTuning.StreakWidth);
+                    return flight;
+                }
+
                 case ShotSignature.LongShot:
-                    Bar(
-                        Piece.LongShot,
-                        from,
-                        to,
-                        _look.LongShotThickness,
-                        _look.LongShotTicks,
-                        shrinks: false);
-                    break;
+                    Spawn(new Effect
+                    {
+                        Piece = Piece.LongShot,
+                        Motion = Motion.Stays,
+                        From = (from + to) * 0.5f,
+                        Facing = facing,
+                        FullScale = new Vector3(_look.LongShotThickness * 0.6f, _look.LongShotThickness * 0.6f, distance),
+                        Lifetime = _look.LongShotTicks,
+                        Colour = GlowPaint.Hdr(_look.LongShotColor, VfxTuning.Glow),
+                    });
+                    Fly(Piece.Bolt, towerId, from, to, VfxTuning.BoltFlight, 0f, 0f, Vector3.one);
+                    return VfxTuning.BoltFlight;
 
-                // The Fan of Knives': one knife leaving the hand and crossing
-                // to the body. That row fires three shots at three bodies in
-                // one throw, so one throw arrives here three times.
                 case ShotSignature.ThrownKnife:
-                    Crosses(
-                        Piece.ThrownKnife,
-                        from,
-                        to,
-                        Vector3.one * _look.KnifeLength,
-                        _look.KnifeFlightTicks);
-                    break;
+                {
+                    int flight = Mathf.Clamp(Mathf.RoundToInt(distance / 2.2f), 3, _look.KnifeFlightTicks);
+                    Fly(Piece.ThrownKnife, towerId, from, to, flight, distance * 0.05f, VfxTuning.KnifeSpin, Vector3.one);
+                    Streak(from, to, flight, distance * 0.05f, VfxTuning.KnifeStreakColour, VfxTuning.StreakWidth * 0.7f);
+                    return flight;
+                }
 
-                // The Cleric and Druid lines': a short shaft leaving the tome
-                // or the staff tip. Six rows draw it, which is what makes it
-                // the one shape here worn by whole lines rather than by one
-                // capstone.
                 case ShotSignature.MagicBolt:
-                    Crosses(
-                        Piece.MagicBolt,
-                        from,
-                        to,
-                        new Vector3(
-                            _look.MagicBoltThickness,
-                            _look.MagicBoltThickness,
-                            _look.MagicBoltLength),
-                        _look.MagicBoltFlightTicks);
-                    break;
+                case ShotSignature.Thorn:
+                {
+                    Color colour = signature == ShotSignature.Thorn ? VfxTuning.ThornColour : _look.MagicBoltColor;
+                    int flight = _look.MagicBoltFlightTicks;
+                    Spawn(new Effect
+                    {
+                        Piece = Piece.MagicBolt,
+                        Motion = Motion.Travels,
+                        From = from,
+                        To = to,
+                        Flight = flight,
+                        Arc = distance * 0.08f,
+                        FullScale = Vector3.one * 0.34f,
+                        Lifetime = flight + 2,
+                        Colour = GlowPaint.Hdr(colour, VfxTuning.OrbCoreIntensity),
+                    });
+                    Streak(from, to, flight, distance * 0.08f, colour, VfxTuning.StreakWidth * 1.8f);
+                    return flight;
+                }
 
                 default:
-                    Bar(
-                        Piece.Tracer,
-                        from,
-                        to,
-                        _look.TracerThickness,
-                        _look.TracerTicks,
-                        shrinks: true);
-                    break;
+                    Spawn(new Effect
+                    {
+                        Piece = Piece.Tracer,
+                        Motion = Motion.Shrinks,
+                        From = (from + to) * 0.5f,
+                        Facing = facing,
+                        FullScale = new Vector3(_look.TracerThickness * 1.5f, _look.TracerThickness * 1.5f, distance),
+                        Lifetime = _look.TracerTicks,
+                        Colour = GlowPaint.Hdr(_look.TracerColor, VfxTuning.Glow),
+                    });
+                    return 0;
             }
         }
 
-        /// <summary>
-        /// A box stretched from one point to the other, as thick as it is deep.
-        /// </summary>
-        private void Bar(
-            Piece piece, Vector3 from, Vector3 to, float thickness, int lifetimeTicks, bool shrinks)
+        private void Swing(Piece piece, Vector3 at, Vector3 toward, float size, Color colour, float tilt)
         {
-            Vector3 along = to - from;
-            float length = along.magnitude;
+            Vector3 side = Vector3.Cross(Vector3.up, toward);
 
-            if (length < 1e-4f)
+            Spawn(new Effect
             {
-                return;
-            }
-
-            Transform box = Take(piece);
-            box.SetPositionAndRotation(
-                (from + to) * 0.5f,
-                Quaternion.LookRotation(along / length, Vector3.up));
-
-            Stays(piece, box, new Vector3(thickness, thickness, length), lifetimeTicks, shrinks);
+                Piece = piece,
+                Motion = Motion.Swings,
+                From = at,
+                Facing = Quaternion.AngleAxis(tilt, toward) * Quaternion.LookRotation(side, Vector3.up),
+                FullScale = Vector3.one * size,
+                Lifetime = VfxTuning.SlashTicks + 2,
+                Colour = GlowPaint.Hdr(colour, VfxTuning.Glow),
+            });
         }
 
-        /// <summary>
-        /// One object leaving <paramref name="from"/> pointed at
-        /// <paramref name="to"/> and crossing to it as it ages — a thrown knife
-        /// or a bolt.
-        /// </summary>
-        /// <remarks>
-        /// <para>
-        /// <b>It is the same size wherever it goes</b>, unlike everything a
-        /// bubble leaves: these are objects rather than a reach being reported,
-        /// so a longer flight draws the same knife or the same bolt covering
-        /// more ground and not a bigger one.
-        /// </para>
-        /// <para>
-        /// <b>Both ends are read once, here.</b> The object carries the two
-        /// points it was drawn between and crosses between them on the tick, so
-        /// it never asks the snapshot anything again — a body that dies
-        /// mid-flight leaves the throw finishing as it was drawn, which is
-        /// decoration behaving as decoration rather than a second opinion about
-        /// where a creep is.
-        /// </para>
-        /// <para>
-        /// <b>And the flight is not the shot.</b> Every row that draws one is
-        /// hitscan: the damage landed on the tick it was fired and the spark on
-        /// the body is already drawn. What crosses here is a picture of the
-        /// shot, which is why it may take ticks the shot did not.
-        /// </para>
-        /// </remarks>
-        private void Crosses(Piece piece, Vector3 from, Vector3 to, Vector3 scale, int lifetimeTicks)
+        private void Fly(Piece piece, int towerId, Vector3 from, Vector3 to, int flight, float arc, float spin, Vector3 scale)
         {
-            Vector3 along = to - from;
-
-            if (along.sqrMagnitude < 1e-8f)
+            if (!_models.ContainsKey(piece))
             {
-                return;
+                _models[piece] = _towerScore?.Invoke(towerId)?.Shot;
             }
 
-            Transform thrown = Take(piece);
-            thrown.SetPositionAndRotation(from, Quaternion.LookRotation(along.normalized, Vector3.up));
-
-            Flies(piece, thrown, scale, lifetimeTicks, from, to);
+            Spawn(new Effect
+            {
+                Piece = piece,
+                Motion = Motion.Travels,
+                From = from,
+                To = to,
+                Flight = flight,
+                Arc = arc,
+                Spin = spin,
+                FullScale = scale,
+                Lifetime = flight + 2,
+                Colour = GlowPaint.Hdr(_look.KnifeColor, VfxTuning.SoftGlow),
+            });
         }
 
-        private void Sphere(Piece piece, Vector3 at, float radius, int lifetimeTicks)
-        {
-            Transform sphere = Take(piece);
-            sphere.position = at;
+        private void Streak(Vector3 from, Vector3 to, int flight, float arc, Color colour, float width) =>
+            Spawn(new Effect
+            {
+                Piece = Piece.Streak,
+                Motion = Motion.Trails,
+                From = from,
+                To = to,
+                Flight = flight,
+                Arc = arc,
+                FullScale = new Vector3(width, width, VfxTuning.StreakLength),
+                Lifetime = flight + 4,
+                Colour = GlowPaint.Hdr(colour, VfxTuning.Glow),
+            });
 
-            Stays(piece, sphere, Vector3.one * (radius * 2f), lifetimeTicks, shrinks: true);
-        }
+        private void Ring(Piece piece, Vector3 at, float diameter, float height, int ticks, Color colour, float start) =>
+            Spawn(new Effect
+            {
+                Piece = piece,
+                Motion = Motion.Expands,
+                From = at + (Vector3.up * _look.FloorClearance),
+                FullScale = new Vector3(diameter, height, diameter),
+                Start = start,
+                Lifetime = ticks,
+                Colour = colour,
+            });
 
-        /// <summary>
-        /// The circle one row's aura leaves, as wide as the aura reached.
-        /// </summary>
-        /// <remarks>
-        /// <para>
-        /// <b>Every aura is the same shape and only the colour tells two
-        /// apart.</b> Nine shapes stood here — a ring, cracks, a halo, a light,
-        /// roots, a cage, plates and a crown of shards — and Sam replaced all
-        /// of them with one flat translucent circle on 7 Sep 2026. The
-        /// signature therefore no longer picks a shape; it picks a colour and
-        /// how long the circle stays. See <c>docs/decision-log.md</c>.
-        /// </para>
-        /// <para>
-        /// <b>Nothing is drawn on the bodies the aura found.</b> Four of those
-        /// nine were: a ring over each hastened creep, a glow on each blessed
-        /// tower, a crown at each frostbitten one's feet and roots under each
-        /// held body. Which bodies an aura caught is read off the circle they
-        /// are standing in now, and a body carrying a payload is not marked at
-        /// all — see <see cref="EffectMarks"/>, which no longer washes one.
-        /// </para>
-        /// </remarks>
+        private void Scatter(Piece piece, Vector3 at, float size, int ticks, Color colour, int delay, int seed) =>
+            Spawn(new Effect
+            {
+                Piece = piece,
+                Motion = Motion.Bursts,
+                From = at,
+                FullScale = Vector3.one * size,
+                Lifetime = ticks + delay,
+                Delay = delay,
+                Gravity = VfxTuning.ImpactGravity,
+                Colour = colour,
+                Spin = seed * 67f,
+            });
+
         private void Signature(BubbleSignature signature, int centreId, int radiusMilliHex)
         {
-            // The Overgrowth alone draws nothing. Its aura reaches sixty hexes,
-            // so a circle at its radius is a hundred and twenty across on a
-            // board nineteen wide -- a screen washed flat rather than an area
-            // shown, which is the one case where the rule would report less
-            // than drawing nothing does.
             if (signature == BubbleSignature.OvergrowthRoots)
             {
                 return;
             }
 
-            Disc(
-                PieceFor(signature),
-                centreId,
-                radiusMilliHex,
-                _look.AuraDiscThickness,
-                TicksFor(signature));
+            if (!Reached(centreId, radiusMilliHex, out Vector3 at, out float diameter))
+            {
+                return;
+            }
+
+            if (_look.GroundEffectShrunkToBoard)
+            {
+                diameter = Mathf.Min(diameter, Fits(at));
+            }
+
+            if (diameter <= 0f)
+            {
+                return;
+            }
+
+            Piece piece = PieceFor(signature);
+            int ticks = TicksFor(signature);
+            Color colour = ColourFor(piece);
+            colour.a = _look.AuraDiscAlpha;
+            Color glowing = GlowPaint.Hdr(colour, VfxTuning.SoftGlow);
+
+            switch (piece)
+            {
+                case Piece.WardDome:
+                    Spawn(new Effect
+                    {
+                        Piece = piece,
+                        Motion = Motion.Expands,
+                        From = at,
+                        FullScale = new Vector3(diameter, diameter * 0.55f, diameter),
+                        Start = 0.55f,
+                        Lifetime = ticks,
+                        Colour = glowing,
+                    });
+                    return;
+
+                case Piece.FrostSpikes:
+                    Spawn(new Effect
+                    {
+                        Piece = piece,
+                        Motion = Motion.Grows,
+                        From = at,
+                        FullScale = new Vector3(diameter, 1.8f, diameter),
+                        Lifetime = ticks,
+                        Colour = GlowPaint.Hdr(colour, VfxTuning.SoftGlow) + new Color(0f, 0f, 0f, 0.4f),
+                        Spin = centreId * 29f,
+                    });
+                    return;
+
+                case Piece.HexPlates:
+                    Ring(piece, at, diameter, 0.3f, ticks, glowing, 0.5f);
+                    return;
+            }
+
+            Ring(piece, at, diameter, VfxTuning.ShockwaveHeight, ticks, glowing, 0.12f);
+
+            switch (piece)
+            {
+                case Piece.TowerGlow:
+                case Piece.ConsecrationLight:
+                case Piece.HasteRing:
+                    Spawn(new Effect
+                    {
+                        Piece = Piece.Motes,
+                        Motion = Motion.Bursts,
+                        From = at,
+                        FullScale = Vector3.one * diameter,
+                        Lifetime = Mathf.Max(ticks, VfxTuning.MotesTicks),
+                        Colour = GlowPaint.Hdr(colour, VfxTuning.Glow),
+                        Spin = centreId * 31f,
+                    });
+                    break;
+
+                case Piece.GroundShock:
+                    Scatter(Piece.Debris, at, 1.3f, VfxTuning.DebrisTicks, VfxTuning.DebrisColour, 0, centreId);
+                    break;
+            }
         }
 
-        /// <summary>
-        /// The pool one aura's circle is drawn out of, which is what carries
-        /// its colour. A row with no signature of its own draws the plain one,
-        /// as every bubble did before any row had one.
-        /// </summary>
         private static Piece PieceFor(BubbleSignature signature) => signature switch
         {
             BubbleSignature.SlowRing => Piece.SlowRing,
@@ -932,7 +1215,6 @@ namespace View
             _ => Piece.BubbleRing,
         };
 
-        /// <summary>How long one aura's circle stays, in ticks.</summary>
         private int TicksFor(BubbleSignature signature) => signature switch
         {
             BubbleSignature.SlowRing => _look.SlowRingTicks,
@@ -946,126 +1228,97 @@ namespace View
             _ => _look.BubbleRingTicks,
         };
 
-        /// <summary>
-        /// What a blast that arrived on a body draws: the Unravel's strip where
-        /// the payload says armour came off, and the Mortar's burst otherwise.
-        /// </summary>
-        /// <remarks>
-        /// <b>Neither is bound to a row and neither can be.</b> The event names
-        /// the body the shot arrived at, so there is no shooter here to look a
-        /// signature up on — see <see cref="BlastLanded"/>. The payload is the
-        /// only other thing the event carries, so it is what these two are told
-        /// apart by; the Mage's and the Sorcerer's splash are damage blasts on
-        /// a body like the Mortar's and are drawn as the burst for that reason
-        /// rather than because anybody asked for it.
-        /// </remarks>
-        private void Arrived(int centreId, int radiusMilliHex, BubblePayload payload)
+        private Color ColourFor(Piece piece) => piece switch
         {
-            if (payload == BubblePayload.Armour)
-            {
-                Flat(Piece.ArmourStrip, centreId, radiusMilliHex, _look.ArmourStripTicks);
+            Piece.SlowRing => _look.SlowRingColor,
+            Piece.GroundShock => _look.GroundShockColor,
+            Piece.TowerGlow => _look.BlessingGlowColor,
+            Piece.ConsecrationLight => _look.ConsecrationLightColor,
+            Piece.HasteRing => _look.HasteRingColor,
+            Piece.WardDome => _look.WardDomeColor,
+            Piece.HexPlates => _look.HexPlateColor,
+            Piece.FrostSpikes => _look.FrostSpikeColor,
+            _ => _look.BubbleRingColor,
+        };
 
-                return;
-            }
+        private Color FlashColour(ShotSignature shot) => shot switch
+        {
+            ShotSignature.MagicBolt => _look.MagicBoltColor,
+            ShotSignature.Thorn => VfxTuning.ThornColour,
+            ShotSignature.Smite => VfxTuning.SmiteColour,
+            ShotSignature.Slash => VfxTuning.SlashColour,
+            ShotSignature.Cleave => VfxTuning.CleaveColour,
+            ShotSignature.Lobbed => VfxTuning.ShellFuseColour,
+            _ => _look.MuzzleFlashColor,
+        };
 
-            Burst(centreId, radiusMilliHex);
-        }
+        private Color ImpactColour(ShotSignature shot) => shot switch
+        {
+            ShotSignature.MagicBolt => _look.MagicBoltColor,
+            ShotSignature.Thorn => VfxTuning.ThornColour,
+            ShotSignature.Smite => VfxTuning.SmiteColour,
+            ShotSignature.Slash => VfxTuning.SlashColour,
+            ShotSignature.Cleave => VfxTuning.CleaveColour,
+            ShotSignature.ThrownKnife => VfxTuning.KnifeStreakColour,
+            ShotSignature.Arrow => VfxTuning.ArrowStreakColour,
+            _ => _look.HitSparkColor,
+        };
 
-        /// <summary>
-        /// A flat cylinder on the ground under the entity a bubble was centred
-        /// on, as wide as the bubble reached — the plain disc a row with no
-        /// signature leaves, and the Consecration's light.
-        /// </summary>
-        /// <remarks>
-        /// <para>
-        /// <b>One shape and two readings.</b> The disc is the placeholder that
-        /// says only "the bubble reached this far"; the Consecration's is the
-        /// same solid of light in its own colour, because what that aura does
-        /// is claim ground rather than draw a boundary. They are separate
-        /// pieces so that anything looking at the playfield can tell which one
-        /// it found.
-        /// </para>
-        /// <para>
-        /// <b>Nothing is drawn for a bubble that reached only its centre.</b>
-        /// A radius of zero is a real authoring in the simulation — the
-        /// single-target slow — and a disc of no size is a speck, so drawing
-        /// one would be a worse answer than drawing nothing. What that bubble
-        /// did to the one body it found is that body's own picture.
-        /// </para>
-        /// <para>
-        /// <b>Nothing is drawn for an id the view is not holding either.</b>
-        /// Same rule as a spark aimed at a creep that has gone: the position
-        /// comes from the snapshot the view is drawing, so a centre it does not
-        /// carry has nowhere to be.
-        /// </para>
-        /// <para>
-        /// <b>It is under the body and the sphere was measured from the cell
-        /// under the body</b>, which are up to half a hex apart while a creep
-        /// is walking between two of them. A tower's are the same point. The
-        /// disc is deliberately not an accurate footprint — the event carries
-        /// an id and never a position, so drawing the exact circle would mean
-        /// re-deriving the route cell here to agree with a rule that lives in
-        /// the simulation, which is a second opinion about what a bubble
-        /// enclosed and a much larger thing than a placeholder.
-        /// </para>
-        /// </remarks>
-        private void Disc(
-            Piece piece, int centreId, int radiusMilliHex, float thickness, int lifetimeTicks)
+        private void Arrived(int centreId, int radiusMilliHex, BubblePayload payload)
         {
             if (!Reached(centreId, radiusMilliHex, out Vector3 at, out float diameter))
             {
                 return;
             }
 
-            if (_look.GroundEffectShrunkToBoard)
+            if (payload == BubblePayload.Armour)
             {
-                diameter = Mathf.Min(diameter, Fits(at));
-
-                // An emitter standing off the board has no circle that fits on
-                // it, and a circle of no width is a speck. Same rule as a
-                // bubble that reached only its centre.
-                if (diameter <= 0f)
+                Spawn(new Effect
                 {
-                    return;
-                }
-            }
-
-            Transform disc = Take(piece);
-            disc.position = at + (Vector3.up * _look.FloorClearance);
-
-            if (_look.GroundEffectsClipToBoard)
-            {
-                Cut(disc, at, diameter, thickness);
-
-                // The generated shape carries its own thickness in metres, the
-                // way every mesh out of EffectMeshes does, so its vertical axis
-                // is left alone where the cylinder's is scaled.
-                Stays(piece, disc, Flattened(diameter), lifetimeTicks, shrinks: false);
-
+                    Piece = Piece.ArmourStrip,
+                    Motion = Motion.Expands,
+                    From = at + (Vector3.up * (_look.FloorClearance + 0.4f)),
+                    FullScale = new Vector3(diameter, 3f, diameter),
+                    Start = 0.3f,
+                    Lifetime = _look.ArmourStripTicks,
+                    Colour = GlowPaint.Hdr(_look.ArmourStripColor, VfxTuning.Glow),
+                    Spin = centreId * 19f,
+                });
                 return;
             }
 
-            // A Unity cylinder is one unit across and two tall, so a diameter
-            // goes into x and z unchanged and the thickness is halved into y.
-            var scale = new Vector3(diameter, thickness * 0.5f, diameter);
-
-            Stays(piece, disc, scale, lifetimeTicks, shrinks: false);
+            Spawn(new Effect
+            {
+                Piece = Piece.MortarBurst,
+                Motion = Motion.Expands,
+                From = at + (Vector3.up * _look.HitSparkHeight),
+                FullScale = Vector3.one * Mathf.Max(1.6f, diameter * 0.55f),
+                Start = 0.35f,
+                Lifetime = _look.MortarBurstTicks,
+                Colour = GlowPaint.Hdr(_look.MortarBurstColor, VfxTuning.Glow * 1.4f),
+                Spin = centreId * 23f,
+            });
+            Ring(Piece.Shockwave, at, _look.GroundEffectShrunkToBoard ? Mathf.Min(diameter, Fits(at)) : diameter, VfxTuning.ShockwaveHeight, VfxTuning.ShockwaveTicks, GlowPaint.Hdr(_look.MortarBurstColor, VfxTuning.SoftGlow), 0.15f);
+            Scatter(Piece.Debris, at + (Vector3.up * 0.2f), 1.4f, VfxTuning.DebrisTicks, VfxTuning.DebrisColour, 0, centreId);
+            Spawn(new Effect
+            {
+                Piece = Piece.Smoke,
+                Motion = Motion.Bursts,
+                From = at,
+                FullScale = Vector3.one * Mathf.Max(2f, diameter * 0.5f),
+                Lifetime = VfxTuning.SmokeTicks,
+                Colour = VfxTuning.SmokeColour,
+                Spin = centreId * 13f,
+            });
         }
 
-        /// <summary>
-        /// The widest circle centred at <paramref name="at"/> that lies wholly
-        /// on the board, or zero where none does.
-        /// </summary>
-        /// <remarks>
-        /// The nearest rim decides it, so a circle drawn this way is smaller
-        /// than the reach it stands for in exactly one direction and smaller
-        /// than it needs to be in the other three. That is the cost of keeping
-        /// it a circle, and it is the thing a candidate for
-        /// <see cref="EffectLook.GroundEffectShrunkToBoard"/> is being looked at
-        /// to judge.
-        /// </remarks>
         private float Fits(Vector3 at)
         {
+            if (_board.width <= 0f || _board.height <= 0f)
+            {
+                return float.MaxValue;
+            }
+
             float room = Mathf.Min(
                 Mathf.Min(at.x - _board.xMin, _board.xMax - at.x),
                 Mathf.Min(at.z - _board.yMin, _board.yMax - at.z));
@@ -1073,125 +1326,6 @@ namespace View
             return Mathf.Max(0f, room * 2f);
         }
 
-        /// <summary>
-        /// Puts a disc cut to the board on <paramref name="disc"/>, in place of
-        /// the cylinder the pool handed over.
-        /// </summary>
-        /// <remarks>
-        /// <para>
-        /// <b>A mesh per drawing, because the cut depends on where the circle
-        /// is.</b> Every other shape in this file is one mesh shared by every
-        /// object out of its pool; this one is the board seen from a particular
-        /// centre at a particular width, so two discs of the same aura are two
-        /// different shapes. The previous one is destroyed on the way past —
-        /// a mesh is an unmanaged object and nothing else would ever collect
-        /// it.
-        /// </para>
-        /// <para>
-        /// <b>The rectangle handed over is in mesh units</b>: the board moved
-        /// so the circle's centre is the origin, then divided by the diameter
-        /// the transform is about to scale by. See
-        /// <see cref="EffectMeshes.ClippedDisc"/>.
-        /// </para>
-        /// </remarks>
-        private void Cut(Transform disc, Vector3 at, float diameter, float thickness)
-        {
-            var filter = disc.GetComponent<MeshFilter>();
-
-            if (filter == null)
-            {
-                return;
-            }
-
-            if (filter.sharedMesh != null && filter.sharedMesh.name == ClippedDiscMesh)
-            {
-                UnityEngine.Object.Destroy(filter.sharedMesh);
-            }
-
-            var keep = new Rect(
-                (_board.xMin - at.x) / diameter,
-                (_board.yMin - at.z) / diameter,
-                _board.width / diameter,
-                _board.height / diameter);
-
-            filter.sharedMesh = EffectMeshes.ClippedDisc(EffectMeshes.DiscSides, thickness, keep);
-        }
-
-        /// <summary>
-        /// What <see cref="EffectMeshes.ClippedDisc"/> names its mesh, so a
-        /// generated one can be told from the primitive's shared cylinder and
-        /// destroyed without taking that with it.
-        /// </summary>
-        private const string ClippedDiscMesh = "EffectClippedDisc";
-
-        /// <summary>
-        /// The Mortar's: shards thrown out of the body the shell arrived at, to
-        /// the edge of what the blast reached.
-        /// </summary>
-        private void Burst(int centreId, int radiusMilliHex) =>
-            Uniform(
-                Piece.MortarBurst,
-                centreId,
-                radiusMilliHex,
-                _look.HitSparkHeight,
-                _look.MortarBurstTicks);
-
-        /// <summary>
-        /// One of the shapes that is as tall as it is wide, centred
-        /// <paramref name="height"/> above whatever the bubble was centred on
-        /// and scaled in all three directions by the reach.
-        /// </summary>
-        /// <remarks>
-        /// <b>The other kind of shape drawn on a bubble, against
-        /// <see cref="Flat"/>.</b> A flat one reports a reach across and keeps
-        /// a thickness of its own; these leave the ground as well as crossing
-        /// it, so their height is part of the radius they are reporting and the
-        /// scale goes into all three axes. Two shapes are of this kind: the
-        /// Mortar's burst and the Necromancer's cage.
-        /// </remarks>
-        private void Uniform(
-            Piece piece, int centreId, int radiusMilliHex, float height, int lifetimeTicks)
-        {
-            if (!Reached(centreId, radiusMilliHex, out Vector3 at, out float diameter))
-            {
-                return;
-            }
-
-            Transform drawn = Take(piece);
-            drawn.position = at + (Vector3.up * height);
-
-            Stays(piece, drawn, Vector3.one * diameter, lifetimeTicks, shrinks: false);
-        }
-
-        /// <summary>
-        /// One of the shapes that lies on the floor, laid flat under whatever
-        /// the bubble was centred on and as wide as the bubble reached.
-        /// </summary>
-        private void Flat(Piece piece, int centreId, int radiusMilliHex, int lifetimeTicks)
-        {
-            if (!Reached(centreId, radiusMilliHex, out Vector3 at, out float diameter))
-            {
-                return;
-            }
-
-            Transform drawn = Take(piece);
-            drawn.position = at + (Vector3.up * _look.FloorClearance);
-
-            Stays(piece, drawn, Flattened(diameter), lifetimeTicks, shrinks: false);
-        }
-
-        /// <summary>
-        /// The scale that takes a mesh built at
-        /// <see cref="EffectMeshes.OuterRadius"/> out to
-        /// <paramref name="diameter"/> across while leaving how far it stands
-        /// off the floor alone.
-        /// </summary>
-        private static Vector3 Flattened(float diameter) => new Vector3(diameter, 1f, diameter);
-
-        /// <summary>
-        /// Where a bubble went off and how wide it was, or false for one there
-        /// is nothing to draw for.
-        /// </summary>
         private bool Reached(int centreId, int radiusMilliHex, out Vector3 at, out float diameter)
         {
             at = default;
@@ -1215,54 +1349,179 @@ namespace View
             return true;
         }
 
-        /// <summary>
-        /// Draws one effect that has been placed and stays where it was put.
-        /// </summary>
-        private void Stays(Piece piece, Transform drawn, Vector3 scale, int lifetimeTicks, bool shrinks) =>
-            Draw(new Effect
-            {
-                Transform = drawn,
-                FullScale = scale,
-                Lifetime = lifetimeTicks,
-                Piece = piece,
-                Shrinks = shrinks,
-            });
-
-        /// <summary>
-        /// Draws one effect that crosses from <paramref name="from"/> to
-        /// <paramref name="to"/> over its life instead.
-        /// </summary>
-        private void Flies(
-            Piece piece, Transform drawn, Vector3 scale, int lifetimeTicks, Vector3 from, Vector3 to) =>
-            Draw(new Effect
-            {
-                Transform = drawn,
-                FullScale = scale,
-                Lifetime = lifetimeTicks,
-                Piece = piece,
-                Shrinks = false,
-                Travels = true,
-                From = from,
-                To = to,
-            });
-
-        /// <summary>
-        /// Sizes, surfaces and registers one effect. <b>The single place an
-        /// effect joins the tally</b>, so a shape written next cannot draw
-        /// correctly while reporting nothing.
-        /// </summary>
-        private void Draw(Effect effect)
+        private void Spawn(Effect effect)
         {
-            effect.Transform.localScale = effect.FullScale;
-            effect.Transform.GetComponent<MeshRenderer>().sharedMaterial = _materials[effect.Piece];
+            if (_active.Count >= VfxTuning.LiveEffects)
+            {
+                Skipped++;
+                return;
+            }
+
+            if (effect.Facing.x == 0f && effect.Facing.y == 0f && effect.Facing.z == 0f && effect.Facing.w == 0f)
+            {
+                effect.Facing = Quaternion.identity;
+            }
+
+            effect.Transform = Take(effect.Piece);
+            effect.Renderer = effect.Transform.GetComponent<MeshRenderer>();
+
+            if (effect.Renderer != null)
+            {
+                effect.Renderer.sharedMaterial = MaterialFor(effect.Piece);
+            }
 
             _drawn.TryGetValue(effect.Piece, out int already);
             _drawn[effect.Piece] = already + 1;
 
+            Place(effect, 0f, false);
             _active.Add(effect);
         }
 
-        /// <summary>How many of one kind have been drawn since the last clear.</summary>
+        private Material MaterialFor(Piece piece)
+        {
+            if (_glow != null)
+            {
+                return _glow;
+            }
+
+            if (_materials.TryGetValue(piece, out Material material))
+            {
+                return material;
+            }
+
+            Material made = ViewMaterials.Create(piece.ToString(), Color.white);
+            _materials[piece] = made;
+            return made;
+        }
+
+        private float MarkPresence(Piece piece) =>
+            piece == Piece.MuzzleFlash || piece == Piece.Spark ? Mathf.Sqrt(Presence) : 1f;
+
+        private static Vector3 Arcing(Vector3 from, Vector3 to, float travelled, float arc)
+        {
+            Vector3 position = Vector3.Lerp(from, to, travelled);
+            position.y += arc * 4f * travelled * (1f - travelled);
+            return position;
+        }
+
+        private void Place(in Effect effect, float age, bool shown)
+        {
+            float local = age - effect.Delay;
+            bool visible = shown && local >= 0f;
+            local = Mathf.Max(0f, local);
+            float span = Mathf.Max(1f, effect.Lifetime - 2 - effect.Delay);
+            float t = Mathf.Clamp01(local / span);
+            Transform drawn = effect.Transform;
+            float fade = 1f;
+            float dissolve = 0f;
+            float shrink = 1f;
+            float seconds = 0f;
+
+            switch (effect.Motion)
+            {
+                case Motion.Expands:
+                {
+                    float grow = 1f - ((1f - t) * (1f - t) * (1f - t));
+                    drawn.SetPositionAndRotation(effect.From, Quaternion.Euler(0f, effect.Spin, 0f));
+                    drawn.localScale = effect.FullScale * (Mathf.Lerp(effect.Start, 1f, grow) * MarkPresence(effect.Piece));
+                    fade = 1f - t;
+                    dissolve = t * t;
+                    break;
+                }
+
+                case Motion.Bursts:
+                    drawn.SetPositionAndRotation(effect.From, Quaternion.Euler(0f, effect.Spin, 0f));
+                    drawn.localScale = effect.FullScale * MarkPresence(effect.Piece);
+                    seconds = local / Match.TicksPerSecond;
+                    shrink = 1f - (t * 0.8f);
+                    fade = 1f - (t * t);
+                    dissolve = t * 0.5f;
+                    break;
+
+                case Motion.Grows:
+                    drawn.SetPositionAndRotation(effect.From, Quaternion.Euler(0f, effect.Spin, 0f));
+                    drawn.localScale = effect.FullScale;
+                    shrink = Mathf.Min(1f, t * 4f);
+                    fade = 1f - Mathf.Clamp01((t - 0.6f) / 0.4f);
+                    dissolve = Mathf.Clamp01((t - 0.5f) / 0.5f);
+                    break;
+
+                case Motion.Travels:
+                case Motion.Trails:
+                {
+                    float flight = Mathf.Max(1f, effect.Flight);
+                    float travelled = Mathf.Clamp01(local / flight);
+                    Vector3 here = Arcing(effect.From, effect.To, travelled, effect.Arc);
+                    Vector3 ahead = Arcing(effect.From, effect.To, Mathf.Min(1f, travelled + 0.05f), effect.Arc)
+                        - Arcing(effect.From, effect.To, Mathf.Max(0f, travelled - 0.05f), effect.Arc);
+                    Quaternion facing = ahead.sqrMagnitude > 1e-8f
+                        ? Quaternion.LookRotation(ahead.normalized, Vector3.up)
+                        : Quaternion.identity;
+
+                    if (effect.Motion == Motion.Travels)
+                    {
+                        drawn.SetPositionAndRotation(here, facing * Quaternion.AngleAxis(local * effect.Spin, Vector3.right));
+                        drawn.localScale = effect.FullScale * Presence;
+                        visible &= local <= flight;
+                        break;
+                    }
+
+                    float after = Mathf.Max(0f, local - flight);
+                    fade = 1f - Mathf.Clamp01(after / 2f);
+                    float length = Mathf.Min(Vector3.Distance(effect.From, here), effect.FullScale.z * Presence) * fade;
+                    drawn.SetPositionAndRotation(here, facing);
+                    drawn.localScale = new Vector3(effect.FullScale.x * Presence, effect.FullScale.y * Presence, Mathf.Max(0.01f, length));
+                    visible &= after < 2f;
+                    break;
+                }
+
+                case Motion.Swings:
+                {
+                    float sweep = Mathf.Clamp01(t / 0.45f);
+                    float eased = 1f - ((1f - sweep) * (1f - sweep));
+                    float angle = Mathf.Lerp(VfxTuning.SlashSweep * 0.5f, -VfxTuning.SlashSweep * 0.5f, eased);
+                    drawn.SetPositionAndRotation(effect.From, effect.Facing * Quaternion.AngleAxis(angle, Vector3.forward));
+                    drawn.localScale = effect.FullScale;
+                    fade = 1f - (t * t);
+                    dissolve = Mathf.Clamp01((t - 0.35f) / 0.65f);
+                    break;
+                }
+
+                case Motion.Shrinks:
+                    drawn.SetPositionAndRotation(effect.From, effect.Facing);
+                    drawn.localScale = new Vector3(effect.FullScale.x * (1f - t), effect.FullScale.y * (1f - t), effect.FullScale.z);
+                    fade = 1f - (t * 0.5f);
+                    break;
+
+                default:
+                    drawn.SetPositionAndRotation(effect.From, effect.Facing);
+                    drawn.localScale = new Vector3(
+                        effect.FullScale.x * (1f - (t * 0.7f)),
+                        effect.FullScale.y * (1f - (t * 0.7f)),
+                        effect.FullScale.z);
+                    fade = 1f - t;
+                    dissolve = t * t;
+                    break;
+            }
+
+            if (effect.Renderer == null)
+            {
+                if (!visible)
+                {
+                    drawn.localScale = Vector3.zero;
+                }
+
+                return;
+            }
+
+            effect.Renderer.enabled = visible;
+
+            if (visible && _glow != null)
+            {
+                GlowPaint.Paint(effect.Renderer, effect.Colour, fade, dissolve, seconds, effect.Gravity, shrink);
+            }
+        }
+
         private int Drawn(Piece piece) => _drawn.TryGetValue(piece, out int count) ? count : 0;
 
         private Transform Take(Piece piece)
@@ -1278,54 +1537,62 @@ namespace View
             return Make(piece);
         }
 
-        /// <summary>
-        /// The mesh one shot or blast is drawn with, built the first time it is
-        /// asked for.
-        /// </summary>
-        /// <remarks>
-        /// <para>
-        /// Lazily, because a match that stands no capstone should not pay for
-        /// meshes it never draws — which is every match of the shipped
-        /// defense.
-        /// </para>
-        /// <para>
-        /// <b>No aura is in here.</b> Every one of them is a flat translucent
-        /// circle now, which is a Unity cylinder scaled flat and needs nothing
-        /// generated; the three shapes left are the Mortar's burst, the
-        /// Unravel's strip and the Fan of Knives' knife. Anything else reaching
-        /// this has been given a pool but no shape, which is a mistake worth a
-        /// throw rather than a ring drawn as a guess.
-        /// </para>
-        /// </remarks>
         private Mesh MeshFor(Piece piece)
         {
+            switch (piece)
+            {
+                case Piece.Tracer:
+                case Piece.LongShot:
+                    return VfxLibrary.Box;
+                case Piece.MuzzleFlash:
+                case Piece.MortarBurst:
+                case Piece.Smite:
+                    return VfxLibrary.Flare;
+                case Piece.Spark:
+                    return VfxLibrary.Shards;
+                case Piece.Debris:
+                    return VfxLibrary.Debris;
+                case Piece.MagicBolt:
+                    return VfxLibrary.Orb;
+                case Piece.Streak:
+                    return VfxLibrary.Streak;
+                case Piece.Slash:
+                case Piece.Cleave:
+                    return VfxLibrary.Slash;
+                case Piece.HexPlates:
+                    return VfxLibrary.Hex;
+                case Piece.WardDome:
+                    return VfxLibrary.Dome;
+                case Piece.FrostSpikes:
+                    return VfxLibrary.Spikes;
+                case Piece.Motes:
+                    return VfxLibrary.Motes;
+                case Piece.Smoke:
+                    return VfxLibrary.Smoke;
+                case Piece.BubbleRing:
+                case Piece.SlowRing:
+                case Piece.GroundShock:
+                case Piece.TowerGlow:
+                case Piece.ConsecrationLight:
+                case Piece.HasteRing:
+                case Piece.Shockwave:
+                    return VfxLibrary.Ring;
+            }
+
             if (_meshes.TryGetValue(piece, out Mesh built))
             {
                 return built;
             }
 
-            Mesh made = piece switch
-            {
-                Piece.MortarBurst => EffectMeshes.Burst(
-                    _look.MortarBurstShards,
-                    _look.MortarBurstWidthFraction * EffectMeshes.OuterRadius),
-
-                Piece.ArmourStrip => EffectMeshes.BrokenRing(
+            Mesh made = piece == Piece.ArmourStrip
+                ? EffectMeshes.BrokenRing(
                     _look.ArmourStripSides,
                     _look.ArmourStripBandFraction * EffectMeshes.OuterRadius,
-                    _look.ArmourStripThickness),
-
-                // The one mesh here built a unit long rather than at an outer
-                // radius, because a knife is an object and not a reach.
-                Piece.ThrownKnife => EffectMeshes.Knife(
+                    _look.ArmourStripThickness)
+                : EffectMeshes.Knife(
                     _look.KnifeBladeWidthFraction,
                     _look.KnifeGuardFraction,
-                    _look.KnifeThicknessFraction),
-
-                _ => throw new InvalidOperationException(
-                    piece + " has no generated mesh. Every aura is a flat circle drawn on a Unity "
-                    + "cylinder, so only a shot or a blast shape should ever reach here."),
-            };
+                    _look.KnifeThicknessFraction);
 
             _meshes[piece] = made;
 
@@ -1341,49 +1608,16 @@ namespace View
                 _host = host.transform;
             }
 
-            GameObject instance = piece switch
+            if (_models.TryGetValue(piece, out GameObject model) && model != null)
             {
-                Piece.Tracer or Piece.LongShot or Piece.MagicBolt =>
-                    GameObject.CreatePrimitive(PrimitiveType.Cube),
-                Piece.MuzzleFlash => GameObject.CreatePrimitive(PrimitiveType.Sphere),
-                Piece.Spark => GameObject.CreatePrimitive(PrimitiveType.Sphere),
-                Piece.BubbleRing or Piece.SlowRing or Piece.GroundShock
-                    or Piece.TowerGlow or Piece.ConsecrationLight or Piece.HasteRing
-                    or Piece.WardDome or Piece.HexPlates or Piece.FrostSpikes =>
-                    GameObject.CreatePrimitive(PrimitiveType.Cylinder),
-                _ => Built(piece),
-            };
-
-            instance.name = piece.ToString();
-            instance.transform.SetParent(_host, worldPositionStays: false);
-
-            Collider collider = instance.GetComponent<Collider>();
-
-            if (collider != null)
-            {
-                UnityEngine.Object.Destroy(collider);
+                GameObject holder = GlowPaint.Model(_host, model, 1f);
+                holder.name = piece.ToString();
+                return holder.transform;
             }
 
-            // Decoration casts no shadow. A tenth-of-a-second box throwing a
-            // hard shadow across the floor reads as a bug in the lighting, and
-            // real shadows are what the floor and the units are for.
-            instance.GetComponent<MeshRenderer>().shadowCastingMode =
-                UnityEngine.Rendering.ShadowCastingMode.Off;
+            MeshRenderer renderer = GlowPaint.Piece(_host, piece.ToString(), MeshFor(piece), MaterialFor(piece));
 
-            return instance.transform;
-        }
-
-        /// <summary>
-        /// One object carrying a generated mesh, for the shapes no Unity
-        /// primitive is.
-        /// </summary>
-        private GameObject Built(Piece piece)
-        {
-            var instance = new GameObject();
-            instance.AddComponent<MeshFilter>().sharedMesh = MeshFor(piece);
-            instance.AddComponent<MeshRenderer>();
-
-            return instance;
+            return renderer.transform;
         }
 
         private void Retire(Effect effect)
@@ -1404,9 +1638,23 @@ namespace View
             idle.Push(effect.Transform);
         }
 
+        private enum Motion
+        {
+            Stays,
+            Shrinks,
+            Expands,
+            Bursts,
+            Grows,
+            Travels,
+            Trails,
+            Swings,
+        }
+
         private struct Effect
         {
             public Transform Transform;
+
+            public MeshRenderer Renderer;
 
             public Vector3 FullScale;
 
@@ -1414,45 +1662,29 @@ namespace View
 
             public int Elapsed;
 
-            /// <summary>
-            /// Which pool this goes back into when it retires. Carried rather
-            /// than worked out from the object, because a shape on screen
-            /// cannot be asked which pool it came out of.
-            /// </summary>
+            public int Delay;
+
             public Piece Piece;
 
-            /// <summary>
-            /// Whether it closes down to nothing as it ages.
-            /// </summary>
-            /// <remarks>
-            /// A tracer, a flash and a spark do: their size is how loud they
-            /// are, so it going away is them going away. Everything a bubble
-            /// leaves does not, and that is the one place the two differ — its
-            /// size is the whole of what it says, so one that shrank would be
-            /// reporting a reach the bubble did not have for every tick but its
-            /// first. The Overwatch's long shot is the same case with a
-            /// distance in place of a radius.
-            /// </remarks>
-            public bool Shrinks;
+            public Motion Motion;
 
-            /// <summary>
-            /// Whether it crosses from <see cref="From"/> to <see cref="To"/>
-            /// as it ages rather than staying where it was drawn.
-            /// </summary>
-            /// <remarks>
-            /// One thing does: the thrown knife, whose whole read is a body
-            /// being crossed to. Both ends were read out of the frame the view
-            /// last drew, once, when the event arrived — so this is arithmetic
-            /// on two numbers the effect owns and not a second look at the
-            /// snapshot.
-            /// </remarks>
-            public bool Travels;
-
-            /// <summary>Where it was drawn, for one that travels.</summary>
             public Vector3 From;
 
-            /// <summary>Where it is going, for one that travels.</summary>
             public Vector3 To;
+
+            public Quaternion Facing;
+
+            public int Flight;
+
+            public float Arc;
+
+            public float Spin;
+
+            public float Start;
+
+            public float Gravity;
+
+            public Color Colour;
         }
     }
 }

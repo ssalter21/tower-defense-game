@@ -67,7 +67,7 @@ public class CommandStreamTests
             + 8
             + 8
             + 2
-            + (TheCommands.Waves * (RecordFormat.CommandBytes + RecordFormat.SlotBytes)),
+            + (TheCommands.Waves * (RecordFormat.CommandBytes + RecordBytes.CommandPickAndOrderCountBytes + RecordBytes.CommandSlotBytes)),
             bytes.Length);
 
         // And a pair is a wave index and a decision, in that order.
@@ -140,7 +140,7 @@ public class CommandStreamTests
             + 8
             + 8
             + 2
-            + (TheCommands.Waves * (RecordFormat.CommandBytes + RecordFormat.SlotBytes))
+            + (TheCommands.Waves * (RecordFormat.CommandBytes + RecordBytes.CommandPickAndOrderCountBytes + RecordBytes.CommandSlotBytes))
             + (2 * RecordFormat.ActionBytes),
             bytes.Length);
 
@@ -311,7 +311,7 @@ public class CommandStreamTests
         // a stored command. So a decision handed straight to Advance is a
         // decision a command could have carried, and the direct overload is the
         // record's own shape rather than a way around it.
-        Assert.Equal(new[] { "Actions", "Slots" }, carried);
+        Assert.Equal(new[] { "Actions", "Orders", "Picks", "Slots" }, carried);
 
         string[] moves = typeof(Run)
             .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
@@ -323,7 +323,7 @@ public class CommandStreamTests
             .ToArray();
 
         Assert.Equal(
-            new[] { "Advance(BuildPhase)", "MatchAt(Int32, Int32, Boolean)" },
+            new[] { "Advance(BuildPhase)", "Forecast(BuildPhase)", "Forecast(BuildPhase, RoundOrders[])", "MatchAt(Int32, Int32, Boolean)", "OfferAt(Int32)" },
             moves);
 
         // And Advance is still the only one of them that takes anything a view
@@ -344,7 +344,7 @@ public class CommandStreamTests
         // Advance."
         foreach (MethodInfo reader in typeof(Run)
             .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Where(method => !method.IsSpecialName && method.Name != nameof(Run.Advance)))
+            .Where(method => !method.IsSpecialName && method.Name != nameof(Run.Advance) && method.Name != nameof(Run.Forecast)))
         {
             foreach (ParameterInfo parameter in reader.GetParameters())
             {

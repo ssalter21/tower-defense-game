@@ -158,7 +158,7 @@ namespace Sim
                 orders[index] = new UnitOrder(order.TickOffset, type, order.Count, order.Corridor);
             }
 
-            return WaveScript.FromRecord(orders);
+            return orders.Length == 0 ? WaveScript.Nothing : WaveScript.FromRecord(orders);
         }
 
         public bool Equals(WaveRecord? other)
@@ -201,14 +201,16 @@ namespace Sim
             }
         }
 
-        internal static WaveRecord ReadFrom(ByteCursor cursor)
+        internal static WaveRecord ReadFrom(ByteCursor cursor) => ReadFrom(cursor, emptyAllowed: false);
+
+        internal static WaveRecord ReadFrom(ByteCursor cursor, bool emptyAllowed)
         {
             RecordHeader header = RecordHeader.Read(cursor, RecordKind.Wave);
 
             switch (header.FormatVersion)
             {
                 case 0:
-                    return ReadVersion0(cursor, header);
+                    return ReadVersion0(cursor, header, emptyAllowed);
 
                 default:
                     throw cursor.Fault(
@@ -224,11 +226,11 @@ namespace Sim
         /// Version 0: <c>u16 order_count + UnitOrder[]</c>. This branch never
         /// goes away; a later version gets a branch beside it.
         /// </summary>
-        private static WaveRecord ReadVersion0(ByteCursor cursor, RecordHeader header)
+        private static WaveRecord ReadVersion0(ByteCursor cursor, RecordHeader header, bool emptyAllowed)
         {
             int count = cursor.U16("the order count");
 
-            if (count == 0)
+            if (count == 0 && !emptyAllowed)
             {
                 throw cursor.Fault("sends nothing at all.");
             }

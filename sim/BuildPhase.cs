@@ -30,10 +30,13 @@ namespace Sim
         /// <summary>The largest a type id or a count may be. Both are <c>u16</c> in a wave record.</summary>
         public const int Largest = 65535;
 
-        private WaveSlot(int typeId, int count)
+        public const int LongestDelay = int.MaxValue;
+
+        private WaveSlot(int typeId, int count, int delay)
         {
             TypeId = typeId;
             Count = count;
+            Delay = delay;
         }
 
         /// <summary>A slot left empty.</summary>
@@ -45,11 +48,15 @@ namespace Sim
         /// <summary>How many of them, or zero where it is empty.</summary>
         public int Count { get; }
 
+        public int Delay { get; }
+
         /// <summary>Whether this slot sends nothing.</summary>
         public bool IsEmpty => Count == 0;
 
         /// <summary>This many of one creep type.</summary>
-        public static WaveSlot Of(int typeId, int count)
+        public static WaveSlot Of(int typeId, int count) => Of(typeId, count, 0);
+
+        public static WaveSlot Of(int typeId, int count, int delay)
         {
             if (typeId < 1 || typeId > Largest)
             {
@@ -73,25 +80,39 @@ namespace Sim
                     + "and naming a creep zero times cannot be two spellings of one wave.");
             }
 
-            return new WaveSlot(typeId, count);
+            if (delay < 0)
+            {
+                throw new SimulationException(
+                    "A wave slot of type id "
+                    + typeId.ToString(CultureInfo.InvariantCulture)
+                    + " was held back "
+                    + delay.ToString(CultureInfo.InvariantCulture)
+                    + " ticks. A delay holds a slot's creeps back from where the column would release them, so "
+                    + "a negative one would release them before the wave began.");
+            }
+
+            return new WaveSlot(typeId, count, delay);
         }
+
+        public WaveSlot Delayed(int delay) => IsEmpty && delay == 0 ? this : Of(TypeId, Count, delay);
 
         public static bool operator ==(WaveSlot a, WaveSlot b) => a.Equals(b);
 
         public static bool operator !=(WaveSlot a, WaveSlot b) => !a.Equals(b);
 
-        public bool Equals(WaveSlot other) => TypeId == other.TypeId && Count == other.Count;
+        public bool Equals(WaveSlot other) => TypeId == other.TypeId && Count == other.Count && Delay == other.Delay;
 
         public override bool Equals(object? obj) => obj is WaveSlot other && Equals(other);
 
-        public override int GetHashCode() => (TypeId << 16) ^ Count;
+        public override int GetHashCode() => ((TypeId << 16) ^ Count) * 31 ^ Delay;
 
         public override string ToString() =>
             IsEmpty
                 ? "empty"
                 : Count.ToString(CultureInfo.InvariantCulture)
                     + " of type "
-                    + TypeId.ToString(CultureInfo.InvariantCulture);
+                    + TypeId.ToString(CultureInfo.InvariantCulture)
+                    + (Delay == 0 ? string.Empty : " after " + Delay.ToString(CultureInfo.InvariantCulture) + " ticks");
     }
 
     /// <summary>
@@ -160,9 +181,11 @@ namespace Sim
         /// creep behind it follows one spawn interval later, whether it is the
         /// next of its own slot or the first of the next slot -- so a wave is
         /// one column at one cadence, and a slot's position is where in that
-        /// column its creeps stand.
+        /// column its creeps stand, until a delay holds one slot back.
         /// </summary>
         private const int FirstReleaseTick = 0;
+
+        public const int LongestDelay = 1800;
 
         /// <summary>Which lane. The skeleton has one, and it is zero.</summary>
         private const int Corridor = 0;
@@ -178,14 +201,24 @@ namespace Sim
 
         private static readonly BuildAction[] NoActions = new BuildAction[0];
 
+        private static readonly int[] NoPicks = new int[0];
+
+        private static readonly TimedOrder[] NoOrders = new TimedOrder[0];
+
         private readonly WaveSlot[] _slots;
 
         private readonly BuildAction[] _actions;
 
-        private BuildPhase(WaveSlot[] slots, BuildAction[] actions)
+        private readonly int[] _picks;
+
+        private readonly TimedOrder[] _orders;
+
+        private BuildPhase(WaveSlot[] slots, BuildAction[] actions, int[] picks, TimedOrder[] orders)
         {
             _slots = slots;
             _actions = actions;
+            _picks = picks;
+            _orders = orders;
         }
 
         /// <summary>The slots, in the order they were filled. Empty ones included.</summary>
@@ -193,6 +226,10 @@ namespace Sim
 
         /// <summary>What this phase does to the board, in the order it was written.</summary>
         public IReadOnlyList<BuildAction> Actions => _actions;
+
+        public IReadOnlyList<int> Picks => _picks;
+
+        public IReadOnlyList<TimedOrder> Orders => _orders;
 
         /// <summary>What the wave's slots hold.</summary>
         public static BuildPhase Of(params WaveSlot[] slots)
@@ -209,7 +246,7 @@ namespace Sim
                 copied[index] = slots[index];
             }
 
-            return new BuildPhase(copied, NoActions);
+            return new BuildPhase(copied, NoActions, NoPicks, NoOrders);
         }
 
         /// <summary>
@@ -231,7 +268,7 @@ namespace Sim
 
             grown[_actions.Length] = action;
 
-            return new BuildPhase(_slots, grown);
+            return new BuildPhase(_slots, grown, _picks, _orders);
         }
 
         /// <summary>
@@ -265,7 +302,7 @@ namespace Sim
                 grown[_actions.Length + index] = actions[index];
             }
 
-            return new BuildPhase(_slots, grown);
+            return new BuildPhase(_slots, grown, _picks, _orders);
         }
 
         /// <summary>
@@ -310,7 +347,157 @@ namespace Sim
                 copied[index] = slots[index];
             }
 
-            return new BuildPhase(copied, _actions);
+            return new BuildPhase(copied, _actions, _picks, _orders);
+        }
+
+        public BuildPhase Picking(int modifierId)
+        {
+            if (modifierId < 1 || modifierId > WaveSlot.Largest)
+            {
+                throw new SimulationException(
+                    "A build phase picks modifier id "
+                    + modifierId.ToString(CultureInfo.InvariantCulture)
+                    + ". A modifier id is a u16 counted from one, so zero and anything past "
+                    + WaveSlot.Largest.ToString(CultureInfo.InvariantCulture)
+                    + " name no modifier an offer could hold.");
+            }
+
+            var grown = new int[_picks.Length + 1];
+
+            for (int index = 0; index < _picks.Length; index++)
+            {
+                grown[index] = _picks[index];
+            }
+
+            grown[_picks.Length] = modifierId;
+
+            return new BuildPhase(_slots, _actions, grown, _orders);
+        }
+
+        public BuildPhase Ordering(TimedOrder order)
+        {
+            var grown = new TimedOrder[_orders.Length + 1];
+            int at = _orders.Length;
+
+            while (at > 0 && _orders[at - 1].Tick > order.Tick)
+            {
+                at--;
+            }
+
+            for (int index = 0; index < grown.Length; index++)
+            {
+                grown[index] = index < at ? _orders[index] : index == at ? order : _orders[index - 1];
+            }
+
+            return new BuildPhase(_slots, _actions, _picks, grown);
+        }
+
+        public BuildPhase WithoutOrder(int index)
+        {
+            if (index < 0 || index >= _orders.Length)
+            {
+                throw new SimulationException(
+                    "A build phase holding "
+                    + _orders.Length.ToString(CultureInfo.InvariantCulture)
+                    + " orders was asked to take back order "
+                    + index.ToString(CultureInfo.InvariantCulture)
+                    + ", counted from zero.");
+            }
+
+            var kept = new TimedOrder[_orders.Length - 1];
+
+            for (int from = 0, to = 0; from < _orders.Length; from++)
+            {
+                if (from != index)
+                {
+                    kept[to++] = _orders[from];
+                }
+            }
+
+            return new BuildPhase(_slots, _actions, _picks, kept);
+        }
+
+        public BuildPhase Delaying(int index, int ticks)
+        {
+            if (index < 0 || index >= _slots.Length)
+            {
+                throw new SimulationException(
+                    "A build phase with "
+                    + _slots.Length.ToString(CultureInfo.InvariantCulture)
+                    + " slots was asked to hold back slot "
+                    + index.ToString(CultureInfo.InvariantCulture)
+                    + ", counted from zero.");
+            }
+
+            var slots = (WaveSlot[])_slots.Clone();
+            slots[index] = slots[index].Delayed(ticks);
+
+            return new BuildPhase(slots, _actions, _picks, _orders);
+        }
+
+        public int FirstReleaseOf(int index)
+        {
+            if (index < 0 || index >= _slots.Length)
+            {
+                throw new SimulationException(
+                    "A build phase with "
+                    + _slots.Length.ToString(CultureInfo.InvariantCulture)
+                    + " slots was asked when slot "
+                    + index.ToString(CultureInfo.InvariantCulture)
+                    + ", counted from zero, releases.");
+            }
+
+            int ahead = 0;
+
+            for (int slot = 0; slot < index; slot++)
+            {
+                ahead += _slots[slot].Count;
+            }
+
+            return FirstReleaseTick + (ahead * Match.SpawnIntervalTicks) + _slots[index].Delay;
+        }
+
+        public static IReadOnlyList<BuildAction> MergesOn(Board board, UpgradeLadder ladder)
+        {
+            if (board is null)
+            {
+                throw new ArgumentNullException(nameof(board));
+            }
+
+            if (ladder is null)
+            {
+                throw new ArgumentNullException(nameof(ladder));
+            }
+
+            var merges = new List<BuildAction>();
+            IReadOnlyList<Placement> standing = board.Placements;
+
+            for (int one = 0; one < standing.Count; one++)
+            {
+                for (int other = 0; other < standing.Count; other++)
+                {
+                    Placement kept = standing[one];
+                    Placement joined = standing[other];
+
+                    if (one == other || !Board.AreAdjacent(kept.Column, kept.Row, joined.Column, joined.Row))
+                    {
+                        continue;
+                    }
+
+                    for (int edge = 0; edge < ladder.Merges.Count; edge++)
+                    {
+                        MergeEdge merge = ladder.Merges[edge];
+
+                        if (merge.Joins(kept.Type.Id, joined.Type.Id))
+                        {
+                            merges.Add(BuildAction.Merge(
+                                merge.Result, kept.Column, kept.Row, joined.Column, joined.Row));
+                        }
+                    }
+                }
+            }
+
+            return merges;
         }
 
         /// <summary>
@@ -397,6 +584,7 @@ namespace Sim
             CostTable costs,
             UnitTypeTable types,
             HexMap map,
+            Ruleset rules,
             Board board)
         {
             if (carried is null)
@@ -429,6 +617,11 @@ namespace Sim
                 throw new ArgumentNullException(nameof(map));
             }
 
+            if (rules is null)
+            {
+                throw new ArgumentNullException(nameof(rules));
+            }
+
             if (board is null)
             {
                 throw new ArgumentNullException(nameof(board));
@@ -446,6 +639,9 @@ namespace Sim
                     + "has a spelling for.");
             }
 
+            RequireDelaysInRange(wave);
+
+            IReadOnlyList<PlacedOrder> given = types.Orders.Placed(_orders, map);
             Purse left = purse;
             Board built = board;
             int tokens = capstoneTokens;
@@ -453,12 +649,13 @@ namespace Sim
             for (int index = 0; index < _actions.Length; index++)
             {
                 (built, left, tokens) =
-                    Applied(_actions[index], wave, built, left, tokens, costs, types, map, ladder);
+                    Applied(_actions[index], wave, built, left, tokens, costs, types, map, rules, ladder);
             }
 
-            // What the board cost, taken off the purse the actions left rather
-            // than by pricing them a second time. The slots are bought below out
-            // of what is left, so this is the whole of the defensive half.
+            // What the board cost, net of what it sold, taken off the purse the
+            // actions left rather than by pricing them a second time. The slots
+            // are bought below out of what is left, so this is the whole of the
+            // defensive half.
             int defense = purse.Gold - left.Gold;
             var orders = new List<UnitOrder>();
             long spent = 0;
@@ -529,7 +726,7 @@ namespace Sim
                 bought.Add(adding);
                 spent += costs.PriceOf(Purchase.Unit(slot.TypeId), adding);
                 orders.Add(new UnitOrder(
-                    FirstReleaseTick + (ahead * Match.SpawnIntervalTicks),
+                    FirstReleaseTick + (ahead * Match.SpawnIntervalTicks) + slot.Delay,
                     types.Require(slot.TypeId, UnitRole.Moving, Filling(index, wave)),
                     slot.Count,
                     Corridor));
@@ -588,8 +785,9 @@ namespace Sim
                 purse.Gold - left.Gold,
                 defense,
                 capstoneTokens - tokens,
-                WaveScript.FromSlots(orders.ToArray()),
-                built);
+                WaveScript.FromSlots(InReleaseOrder(orders)),
+                built,
+                built.Layout().Giving(given));
         }
 
         public override string ToString() =>
@@ -597,6 +795,46 @@ namespace Sim
                 ? string.Empty
                 : string.Join(", ", Array.ConvertAll(_actions, action => action.ToString())) + ", ")
             + string.Join(" | ", Array.ConvertAll(_slots, slot => slot.ToString()));
+
+        private void RequireDelaysInRange(int wave)
+        {
+            for (int index = 0; index < _slots.Length; index++)
+            {
+                if (_slots[index].Delay > LongestDelay)
+                {
+                    throw new SimulationException(
+                        Filling(index, wave)
+                        + " and holds it back "
+                        + _slots[index].Delay.ToString(CultureInfo.InvariantCulture)
+                        + " ticks. A slot may be held back from 0 to "
+                        + LongestDelay.ToString(CultureInfo.InvariantCulture)
+                        + " ticks.");
+                }
+            }
+        }
+
+        private static UnitOrder[] InReleaseOrder(List<UnitOrder> orders)
+        {
+            var sorted = orders.ToArray();
+
+            for (int index = 1; index < sorted.Length; index++)
+            {
+                UnitOrder moving = sorted[index];
+                int at = index;
+
+                while (at > 0
+                    && (sorted[at - 1].TickOffset > moving.TickOffset
+                        || (sorted[at - 1].TickOffset == moving.TickOffset && sorted[at - 1].TypeId > moving.TypeId)))
+                {
+                    sorted[at] = sorted[at - 1];
+                    at--;
+                }
+
+                sorted[at] = moving;
+            }
+
+            return sorted;
+        }
 
         /// <summary>
         /// What a slot is called in a refusal: the round and which slot of it.
@@ -613,7 +851,7 @@ namespace Sim
         /// </summary>
         /// <remarks>
         /// <para>
-        /// <b>Three of the refusals here are the board's own and are reached
+        /// <b>Five of the refusals here are the board's own and are reached
         /// rather than restated</b> -- see <see cref="Standing"/>. Rewriting
         /// them would be a second copy of a rule, free to disagree with the
         /// first.
@@ -624,8 +862,8 @@ namespace Sim
         /// grid or inside the corridor is a position that could not have
         /// happened; <see cref="Footing.ReachesRoute"/> is not, because
         /// building somewhere useless is a decision a player is allowed to
-        /// make. An upgrade asks neither: the cell already holds a placement,
-        /// so it was answered when that placement was made.
+        /// make. An upgrade and a sell ask neither: the cell already holds a
+        /// placement, so it was answered when that placement was made.
         /// </para>
         /// <para>
         /// <b>The position first and then the price.</b> Where an action is
@@ -657,14 +895,68 @@ namespace Sim
             CostTable costs,
             UnitTypeTable types,
             HexMap map,
+            Ruleset rules,
             UpgradeLadder ladder)
         {
             string naming = Naming(action, wave);
             UnitType type = types.Require(action.TypeId, UnitRole.Placed, naming);
             bool onAToken = false;
 
+            if (action.Kind == ActionKind.Sell)
+            {
+                Placement? standing = built.PlacementOn(action.Column, action.Row);
+                Board emptied = Standing(built, action, type, wave, 0, 0);
+                Placement sold = standing.GetValueOrDefault();
+
+                return (emptied, left.Refund(sold.Gold), tokens + sold.CapstoneTokens);
+            }
+
+            if (action.Kind == ActionKind.Merge)
+            {
+                UnitType? one = built.TypeOn(action.Column, action.Row);
+                UnitType? other = built.TypeOn(action.OtherColumn, action.OtherRow);
+                Board merged = Standing(built, action, type, wave, 0, OneCapstone);
+
+                if (one is null || other is null || !ladder.HasMerge(one.Id, other.Id, action.TypeId))
+                {
+                    throw new SimulationException(
+                        naming
+                        + " into type id "
+                        + action.TypeId.ToString(CultureInfo.InvariantCulture)
+                        + ", joining "
+                        + (one is null ? "nothing" : one.Label)
+                        + " and "
+                        + (other is null ? "nothing" : other.Label)
+                        + ". The ladder carries no merge of that pair into that row, and a merge joins a pair "
+                        + "the ladder names or it is not a merge.");
+                }
+
+                if (tokens < OneCapstone)
+                {
+                    throw new SimulationException(
+                        naming
+                        + " into type id "
+                        + action.TypeId.ToString(CultureInfo.InvariantCulture)
+                        + ", which costs a capstone token the round does not hold. A run is handed one at rounds "
+                        + Run.CapstoneTokenRoundsInWords()
+                        + ", and a merge spends one and no gold.");
+                }
+
+                return (merged, left, tokens - OneCapstone);
+            }
+
             if (action.Kind == ActionKind.Place)
             {
+                if (ladder.IsResultOfAMerge(action.TypeId))
+                {
+                    throw new SimulationException(
+                        naming
+                        + ". Type id "
+                        + action.TypeId.ToString(CultureInfo.InvariantCulture)
+                        + " is the result of a merge, so it is reached by joining two towers and never placed "
+                        + "outright.");
+                }
+
                 // The one prerequisite this game has. A unit some edge points at
                 // is a rung above another, and a rung is only worth being one if
                 // the rung below has to be stood first -- so it is refused here
@@ -680,14 +972,14 @@ namespace Sim
                         + "it is not a tier, it is a second row at a higher price.");
                 }
 
-                Footing footing = Footing.Of(map, type, action.Column, action.Row);
+                Footing footing = Footing.Of(map, rules, type, action.Column, action.Row);
 
                 if (!footing.Possible)
                 {
                     throw new SimulationException(naming + ", " + footing.Fault);
                 }
             }
-            else if (ladder.IsTargetOfAnEdge(action.TypeId))
+            else if (ladder.IsTargetOfAnEdge(action.TypeId) || ladder.IsResultOfAMerge(action.TypeId))
             {
                 // The other half of the same prerequisite. Refusing the place
                 // only says the row cannot be bought outright; without this,
@@ -713,7 +1005,8 @@ namespace Sim
                 onAToken = !(beneath is null) && ladder.IsCapstoneEdge(beneath.Id, action.TypeId);
             }
 
-            Board after = Standing(built, action, type, wave);
+            int price = onAToken ? 0 : costs.PriceOf(Purchase.Unit(action.TypeId), OneTower);
+            Board after = Standing(built, action, type, wave, price, onAToken ? OneCapstone : 0);
 
             if (onAToken)
             {
@@ -733,8 +1026,6 @@ namespace Sim
 
                 return (after, left, tokens - OneCapstone);
             }
-
-            int price = costs.PriceOf(Purchase.Unit(action.TypeId), OneTower);
 
             if (price > left.Gold)
             {
@@ -757,20 +1048,39 @@ namespace Sim
         /// in front of whatever the board said.
         /// </summary>
         /// <remarks>
-        /// The three refusals reachable through here -- a <c>place</c> on an
-        /// occupied cell, an <c>upgrade</c> on an empty one, and an
-        /// <c>upgrade</c> to the type already standing -- are the board's own
+        /// The five refusals reachable through here -- a <c>place</c> on an
+        /// occupied cell, an <c>upgrade</c> on an empty one, an
+        /// <c>upgrade</c> to the type already standing, and a <c>sell</c> on
+        /// an empty cell or naming a type other than the one standing -- are the board's own
         /// rules, and which round asked is this phase's. Rewrapped rather than
         /// restated, on the arrangement a content file's line number is added
         /// by: moving a rule moves the one copy of it.
         /// </remarks>
-        private static Board Standing(Board built, BuildAction action, UnitType type, int wave)
+        private static Board Standing(
+            Board built,
+            BuildAction action,
+            UnitType type,
+            int wave,
+            int gold,
+            int capstoneTokens)
         {
             try
             {
-                return action.Kind == ActionKind.Place
-                    ? built.Place(type, action.Column, action.Row)
-                    : built.Upgrade(type, action.Column, action.Row);
+                switch (action.Kind)
+                {
+                    case ActionKind.Place:
+                        return built.Place(type, action.Column, action.Row, gold);
+
+                    case ActionKind.Upgrade:
+                        return built.Upgrade(type, action.Column, action.Row, gold, capstoneTokens);
+
+                    case ActionKind.Merge:
+                        return built.Merge(
+                            type, action.Column, action.Row, action.OtherColumn, action.OtherRow, capstoneTokens);
+
+                    default:
+                        return built.Sell(type, action.Column, action.Row);
+                }
             }
             catch (SimulationException refused)
             {
@@ -790,10 +1100,20 @@ namespace Sim
         private static string Naming(BuildAction action, int wave) =>
             "A build phase at wave "
             + wave.ToString(CultureInfo.InvariantCulture)
-            + (action.Kind == ActionKind.Place ? " places at column " : " upgrades at column ")
+            + (action.Kind == ActionKind.Place
+                ? " places at column "
+                : action.Kind == ActionKind.Upgrade
+                    ? " upgrades at column "
+                    : action.Kind == ActionKind.Sell ? " sells at column " : " merges at column ")
             + action.Column.ToString(CultureInfo.InvariantCulture)
             + ", row "
-            + action.Row.ToString(CultureInfo.InvariantCulture);
+            + action.Row.ToString(CultureInfo.InvariantCulture)
+            + (action.Kind == ActionKind.Merge
+                ? " with column "
+                    + action.OtherColumn.ToString(CultureInfo.InvariantCulture)
+                    + ", row "
+                    + action.OtherRow.ToString(CultureInfo.InvariantCulture)
+                : string.Empty);
     }
 
     /// <summary>
@@ -816,7 +1136,8 @@ namespace Sim
             int defense,
             int capstoneTokensSpent,
             WaveScript wave,
-            Board board)
+            Board board,
+            TowerLayout layout)
         {
             Purse = purse;
             Spent = spent;
@@ -824,20 +1145,25 @@ namespace Sim
             CapstoneTokensSpent = capstoneTokensSpent;
             Wave = wave;
             Board = board;
+            Layout = layout;
         }
+
+        public TowerLayout Layout { get; }
 
         /// <summary>The purse after the phase built and the wave was bought.</summary>
         public Purse Purse { get; }
 
         /// <summary>
-        /// What the phase cost, in gold: what it built and what it sends. One
-        /// number because there is one wallet.
+        /// What the phase cost, in gold: what it built and what it sends, less
+        /// what it sold. One number because there is one wallet, and it is what
+        /// the purse moved by -- so a phase that sold more than it bought spent
+        /// less than nothing.
         /// </summary>
         public int Spent { get; }
 
         /// <summary>
         /// The part of <see cref="Spent"/> that stands on the board: what the
-        /// placements and the upgrades came to.
+        /// placements and the upgrades came to, less what the sells refunded.
         /// </summary>
         /// <remarks>
         /// One bill and two halves, said as a total and a part rather than as
@@ -849,7 +1175,8 @@ namespace Sim
         public int Defense { get; }
 
         /// <summary>
-        /// How many capstone tokens the phase's actions took. Never part of
+        /// How many capstone tokens the phase's actions took, less the ones its
+        /// sells gave back. Never part of
         /// <see cref="Spent"/> or <see cref="Defense"/>: a token is a second
         /// currency and adding one to a pile of gold would be a total nobody
         /// could spend.

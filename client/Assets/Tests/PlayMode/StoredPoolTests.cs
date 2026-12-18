@@ -151,7 +151,7 @@ namespace Tests.PlayMode
         [Test]
         public void ARunTheClientBuildsWatchesAnOpponentOutOfTheFolder()
         {
-            UnitTypeTable types = StreamingContent.ReadUnitTypes();
+            UnitTypeTable types = StreamingContent.ReadRunTypes();
             MatchRoot root = Playfield();
 
             root.Build(Map());
@@ -194,7 +194,7 @@ namespace Tests.PlayMode
         [Test]
         public void ARunTheClientPlayedPutsItsOwnRoundsBackIntoThePool()
         {
-            UnitTypeTable types = StreamingContent.ReadUnitTypes();
+            UnitTypeTable types = StreamingContent.ReadRunTypes();
             MatchRoot root = Playfield();
 
             root.Build(Map());

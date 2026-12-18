@@ -18,14 +18,10 @@ namespace View
     /// <c>docs/adr/0007-snapshot-is-the-only-view-input.md</c>.
     /// </para>
     /// <para>
-    /// <b>Nothing here says a payload is in force, and that is the decision
-    /// rather than an omission.</b> A wash of one colour per payload used to,
-    /// and Sam took it off on 7 Sep 2026 along with every shape drawn on the
-    /// bodies an aura found: what an aura is doing is read off the translucent
-    /// circle it lays on the floor, and whether a particular body is inside
-    /// that circle is read off where the body is standing. See
-    /// <c>docs/decision-log.md</c>. The class keeps its name because that slot
-    /// is expected back when the effects are done properly.
+    /// <b>A slowed body wears a thin ring at its feet and a body whose armour
+    /// is lowered a broken band at its waist</b>, both read off the snapshot,
+    /// because a hit that slows or strips one body lays no circle on the
+    /// floor to be read instead. See ADR-0075.
     /// </para>
     /// <para>
     /// <b>The bar that is left is still a placeholder.</b> Two segments above
@@ -53,9 +49,24 @@ namespace View
 
         private Transform _bar;
 
+        private Transform _host;
+
+        private Transform _slowed;
+
+        private Transform _exposed;
+
+        private static Mesh _exposedMesh;
+
         private Transform _health;
 
         private Transform _shield;
+
+        private Transform _lost;
+
+        private static Material _lostMaterial;
+
+        private static Material LostMaterial =>
+            _lostMaterial != null ? _lostMaterial : _lostMaterial = ViewMaterials.Create("LostSegment", new Color(0.16f, 0.1f, 0.1f, 1f));
 
         /// <summary>
         /// The second pair, at right angles, or null. Built only when
@@ -116,6 +127,8 @@ namespace View
                 return;
             }
 
+            _host = host;
+
             var group = new GameObject("Effects");
             group.transform.SetParent(host, worldPositionStays: false);
 
@@ -124,6 +137,7 @@ namespace View
 
             _health = Segment(_bar, "Health", health);
             _shield = Segment(_bar, "Shield", shield);
+            _lost = Segment(_bar, "Lost", LostMaterial);
 
             // A CANDIDATE AND NOT THE GAME. The bar is a stretched box that
             // never turns, so it is read end-on from two of the four quadrants
@@ -170,7 +184,7 @@ namespace View
                     + "a creep in a match.");
             }
 
-            if (shield <= 0 || maxHp <= 0)
+            if (maxHp <= 0 || (shield <= 0 && hp >= maxHp))
             {
                 _bar.gameObject.SetActive(false);
 
@@ -201,12 +215,59 @@ namespace View
 
             Stretch(_health, from: 0f, width: left);
             Stretch(_shield, from: left, width: pool);
+            Stretch(_lost, from: left + pool, width: Mathf.Max(0f, 1f - left - pool));
 
             if (_crossHealth != null)
             {
                 Stretch(_crossHealth, from: 0f, width: left);
                 Stretch(_crossShield, from: left, width: pool);
             }
+        }
+
+        public Transform SlowedMark => _slowed;
+
+        public Transform ExposedMark => _exposed;
+
+        public void Afflictions(int speedMagnitude, int armourMagnitude, bool dying, Material glow)
+        {
+            bool slowed = !dying && speedMagnitude < 0;
+            bool exposed = !dying && armourMagnitude < 0;
+
+            if (_slowed == null)
+            {
+                if (!(slowed || exposed) || _host == null || glow == null)
+                {
+                    return;
+                }
+
+                _slowed = Mark(VfxLibrary.Ring, "Slowed", glow, _look.SlowRingColor);
+                _slowed.localPosition = Vector3.up * _look.FloorClearance;
+                _slowed.localScale = new Vector3(VfxTuning.SlowedMarkDiameter, VfxTuning.SlowedMarkHeight, VfxTuning.SlowedMarkDiameter);
+
+                if (_exposedMesh == null)
+                {
+                    _exposedMesh = EffectMeshes.BrokenRing(
+                        _look.ArmourStripSides,
+                        _look.ArmourStripBandFraction * EffectMeshes.OuterRadius,
+                        _look.ArmourStripThickness);
+                }
+
+                _exposed = Mark(_exposedMesh, "Exposed", glow, _look.ArmourStripColor);
+                _exposed.localPosition = Vector3.up * VfxTuning.ExposedMarkHeight;
+                _exposed.localScale = new Vector3(VfxTuning.ExposedMarkDiameter, VfxTuning.ExposedMarkThickness, VfxTuning.ExposedMarkDiameter);
+            }
+
+            _slowed.gameObject.SetActive(slowed);
+            _exposed.gameObject.SetActive(exposed);
+        }
+
+        private Transform Mark(Mesh mesh, string name, Material glow, Color colour)
+        {
+            MeshRenderer renderer = GlowPaint.Piece(_host, name, mesh, glow);
+            GlowPaint.Paint(renderer, GlowPaint.Hdr(colour, VfxTuning.AfflictionMarkGlow), 1f);
+            renderer.gameObject.SetActive(false);
+
+            return renderer.transform;
         }
 
         /// <summary>One segment of the bar, at rest.</summary>
@@ -253,8 +314,8 @@ namespace View
 
             segment.localScale = new Vector3(
                 _look.UnitBarLength * width,
-                _look.UnitBarThickness,
-                _look.UnitBarThickness);
+                _look.UnitBarThickness * 0.45f,
+                _look.UnitBarThickness * 2.4f);
 
             // A cube is drawn about its own middle, so a segment starting at
             // `from` and `width` wide has its centre half a width past that --

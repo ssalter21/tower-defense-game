@@ -1,0 +1,36 @@
+# The modifiers.
+#
+# A MODIFIER IS A RULE CHANGE A PLAYER PICKS FOR THE REST OF A RUN. In the
+# build phases of rounds 2, 5 and 8 a run is offered three of these rows,
+# drawn from its seed and the round, so every player of one lobby is offered
+# the same three. Picking one is optional and lasts from that build phase to
+# the end of the run. See docs/adr/0087-a-run-picks-modifiers-from-a-public-offer.md.
+#
+# A ROW CHANGES ONLY NUMBERS THAT ALREADY EXIST, by a percentage:
+#
+#   towers    id  label  set  stat  percent    set: pierce impact magic all
+#                                              stat: damage cooldown range
+#   creeps    id  label  set  stat  percent    set: swift armoured arcane all
+#                                              stat: health speed armour
+#   purse     id  label  number  percent       number: interest income bonus
+#   forecast  id  label
+#
+# Tower rows are read under the defender's picks and creep rows under the
+# sender's, so a pick changes its holder's own towers, creeps or purse and
+# never an opponent's. Prices do not move: the pick is the benefit.
+#
+# A forecast changes no number. It gives its holder one forecast for the run.
+#
+# Ids ascend strictly and are never reused, because a stored record names a
+# pick by id. Percentages run from -50 to 100 and are never 0. Every name and
+# number here is provisional, picked unattended on 18 December 2026.
+
+layout 1
+
+towers     1  pierce-damage    pierce    damage     20
+towers     2  magic-range      magic     range      20
+towers     3  impact-speed     impact    cooldown  -15
+creeps     4  armoured-health  armoured  health     20
+creeps     5  swift-speed      swift     speed      15
+purse      6  leak-bonus       bonus                40
+forecast   7  forecast

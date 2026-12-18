@@ -110,7 +110,24 @@ namespace View
                 }
 
                 _speed = value;
+                AutoPaced = false;
             }
+        }
+
+        public WatchPlan Plan { get; private set; }
+
+        public bool AutoPaced { get; set; }
+
+        public bool IsAutoPacing => AutoPaced && Plan != null;
+
+        public float CurrentSpeed => IsAutoPacing ? Plan.SpeedAt(Tick) : _speed;
+
+        public float Alpha => _view.IsFinished ? 1f : _tickClock * Sim.Match.TicksPerSecond;
+
+        public void Pace(WatchPlan plan)
+        {
+            Plan = plan ?? throw new ArgumentNullException(nameof(plan));
+            AutoPaced = true;
         }
 
         /// <summary>Whether the clock is stopped. A paused match still draws.</summary>
@@ -146,7 +163,13 @@ namespace View
 
             float tickSeconds = 1f / Sim.Match.TicksPerSecond;
 
-            if (!IsPaused && !_view.IsFinished)
+            _view.Sounds.Speed = IsPaused ? 0f : CurrentSpeed;
+
+            if (!IsPaused && !_view.IsFinished && IsAutoPacing)
+            {
+                AdvancePaced(deltaSeconds, tickSeconds);
+            }
+            else if (!IsPaused && !_view.IsFinished)
             {
                 _tickClock += deltaSeconds * _speed;
 
@@ -159,6 +182,11 @@ namespace View
                     _tickClock -= tickSeconds;
                     stepped++;
                 }
+
+                if (stepped > 0 && _view.IsFinished)
+                {
+                    _view.Sounds.Finish(_view.Match.Leaked);
+                }
             }
 
             if (_view.IsFinished)
@@ -167,6 +195,36 @@ namespace View
             }
 
             _view.Draw(_view.IsFinished ? 1f : _tickClock / tickSeconds);
+        }
+
+        private void AdvancePaced(float deltaSeconds, float tickSeconds)
+        {
+            float left = deltaSeconds;
+            int cap = Mathf.CeilToInt(MaxTicksPerFrame * WatchPlan.QuietSpeed);
+            int stepped = 0;
+
+            while (!_view.IsFinished && stepped < cap)
+            {
+                float speed = Plan.SpeedAt(Tick);
+                float need = (tickSeconds - _tickClock) / speed;
+
+                if (left < need)
+                {
+                    _tickClock += left * speed;
+
+                    break;
+                }
+
+                left -= need;
+                _tickClock = 0f;
+                _view.StepOneTick();
+                stepped++;
+            }
+
+            if (stepped > 0 && _view.IsFinished)
+            {
+                _view.Sounds.Finish(_view.Match.Leaked);
+            }
         }
 
         /// <summary>
@@ -200,5 +258,38 @@ namespace View
         /// "resolve this instantly" is a thing people ask for by name.
         /// </summary>
         public void SeekToEnd() => SeekTo(FinalTick);
+
+        public PlaybackMark Mark() => new PlaybackMark(Tick, IsPaused, _speed, AutoPaced);
+
+        public void Resume(PlaybackMark mark)
+        {
+            Speed = mark.Speed;
+            AutoPaced = mark.AutoPaced;
+            IsPaused = mark.Paused;
+
+            if (mark.Tick != Tick)
+            {
+                SeekTo(mark.Tick);
+            }
+        }
+    }
+
+    public readonly struct PlaybackMark
+    {
+        public PlaybackMark(int tick, bool paused, float speed, bool autoPaced = false)
+        {
+            Tick = tick;
+            Paused = paused;
+            Speed = speed;
+            AutoPaced = autoPaced;
+        }
+
+        public bool AutoPaced { get; }
+
+        public int Tick { get; }
+
+        public bool Paused { get; }
+
+        public float Speed { get; }
     }
 }

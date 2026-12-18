@@ -116,7 +116,7 @@ public class MatchTests
         // watch move, and the band docs/roster.md signs is a quarter to a half
         // of the wave -- ten to twenty of forty.
         //
-        // THE COMMITTED MATCH IS UNDER THAT BAND AND IT IS LEFT THERE. Eight of
+        // THE COMMITTED MATCH IS UNDER THAT BAND AND IT IS LEFT THERE. Five of
         // forty leak. What first moved it was the Mage's splash: the row has
         // been priced for three bodies since the roster was signed and it hit
         // one until #256 authored the bubble the price was for, and the
@@ -124,7 +124,8 @@ public class MatchTests
         // count from twelve to three. Then the board became a landscape on 10
         // September 2026 and the merged simulation was neither side's: main
         // alone leaked eighteen, the roster alone three, and the hand-placed
-        // six on the regraded board leak eight. Nothing was retuned to answer
+        // six on the regraded board leaked eight, and five once hills began to
+        // block shots. Nothing was retuned to answer
         // either -- retuning means moving creep numbers docs/roster.md signs, or
         // the committed defense, and both are decisions rather than
         // consequences of this one.
@@ -184,14 +185,13 @@ public class MatchTests
         // docs/roster.md signs or moves the committed defense, and both are
         // decisions rather than consequences of authoring a signed row.
         //
-        //   UNDER THE BAND, five rows, for two opposite reasons. The Mage's
+        //   UNDER THE BAND, two rows. The Mage's
         //   splash lands on everything within a hex of what it hit, so it is
         //   worth most against a dense column -- and a column of one creep for
         //   four hundred gold is the densest thing that can be sent, which is
         //   the Minion at forty bodies and the Shade at fifty. The Bone Golem,
-        //   the Abomination and the Warrior are at the other end: the slowest
-        //   bodies on the roster stand in front of the wall longest and are
-        //   shot for longer.
+        //   the Abomination and the Warrior were under it too, as the slowest
+        //   bodies on the roster, until hills began to block shots.
         //
         //   THE CURSED VILLAGER LEFT THIS LIST WHEN IT LEARNED TO TRANSFORM,
         //   and it is the only reading #267 moved. Thirty-six of them is still
@@ -209,20 +209,16 @@ public class MatchTests
         //   the same reasons it was missed before -- which is why the lists are
         //   what is written down and the readings are not.
         //
-        //   OVER THE BAND, one row, and it is the Necromancer -- by twelve
-        //   times, since #268. Nineteen of them walk together and every one
-        //   pulses a shield worth a quarter of a body's health over the two
-        //   hexes around it, so the column is handed raw pool faster than four
-        //   archers and two mages take it off and every one of the nineteen
-        //   leaks. That alone was the 100 this list carried. What #268 added is
-        //   that each of the nineteen also raises a Minion every hundred and
-        //   fifty ticks for as long as it walks, so 209 bodies nobody sent walk
-        //   the corridor behind them and 209 more leaks are charged on top of
-        //   the nineteen.
+        //   OVER THE BAND, three rows: every Bone Golem and every Black Knight
+        //   reaches the exit since hills began to block shots, and the
+        //   Necromancer is over by ten times. Nineteen of them walk together and each raises a Minion every
+        //   hundred and fifty ticks for as long as it walks, so the bodies
+        //   nobody sent are charged as leaks on top of the nineteen. Its shield
+        //   aura came off on 14 December 2026, which took the reading from 1200
+        //   to 984; the raise alone keeps it over.
         //
-        //   THE PRICE CANNOT SEE ANY OF THE THREE: the creep rule reads health
-        //   and armour, and a granted pool, an aura radius and a raise are all
-        //   outside it. Same silence the tower rule keeps about range and
+        //   THE PRICE CANNOT SEE A RAISE: the creep rule reads health and
+        //   armour, and a raise is outside it. Same silence the tower rule keeps about range and
         //   radius, and the sweep is what is meant to derive a term for it. THE
         //   NUMBER IS NOT SOFTENED AND THE RAISE IS NOT CAPPED: an uncapped
         //   spawner is what docs/roster.md signs, this is what it costs, and the
@@ -239,7 +235,7 @@ public class MatchTests
         // Retiring the band for the sweep's weaker "no row deals zero" claim was
         // declined because this is the one test that says a row is free money,
         // and it is the test that caught the Necromancer. The Necromancer stays
-        // at its derived 21, and its 1200 here and 1399 in the sweep are the
+        // at its derived 21, and its 1000 here and 1399 in the sweep are the
         // acceptance test for the sweep-derived cost when that rule lands.
         // docs/decision-log.md, 11 September 2026.
         //
@@ -286,15 +282,12 @@ public class MatchTests
         Assert.Equal(
             new[]
             {
-                "minion at 37",
-                "skeleton-warrior at 58",
-                "bone-golem at 50",
-                "abomination at 40",
-                "shade at 36",
+                "minion at 40",
+                "shade at 56",
             },
             under);
 
-        Assert.Equal(new[] { "necromancer at 1200" }, over);
+        Assert.Equal(new[] { "necromancer at 1000", "bone-golem at 100", "black-knight at 100" }, over);
     }
 
     [Fact]
@@ -863,6 +856,7 @@ public class MatchTests
                 "CreepOvertook",
                 "CreepRaised",
                 "CreepTransformed",
+                "OrderFired",
                 "ProjectileOrphaned",
                 "TowerFired",
             },

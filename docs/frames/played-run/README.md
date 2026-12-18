@@ -62,7 +62,7 @@ seed's worth of arrival order, a different tick under the pointer — so asking 
 something nobody can produce, and the picture that came back would not be this picture.
 
 What that costs is real and worth stating: **nothing here will notice when these go stale.** A price moving in
-`content/units.txt` makes the palette in `build-phase.png` a picture of a game this repository no longer
+`content/units.txt` makes the prices in `build-phase.png` a picture of a game this repository no longer
 builds, and only a person reading it will see that. It is the same cost, and the same answer, as the roster
 sheets carry.
 

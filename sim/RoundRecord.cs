@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace Sim
@@ -47,13 +48,33 @@ namespace Sim
         /// <summary>The deepest stage the <c>u16</c> stage field can hold.</summary>
         public const int DeepestStage = 65535;
 
-        private RoundRecord(RecordHeader header, int stage, GhostRecord ghost, WaveRecord wave)
+        private static readonly int[] NoPicks = new int[0];
+
+        private static readonly TimedOrder[] NoOrders = new TimedOrder[0];
+
+        private readonly int[] _picks;
+
+        private readonly TimedOrder[] _orders;
+
+        private RoundRecord(
+            RecordHeader header,
+            int stage,
+            GhostRecord ghost,
+            WaveRecord wave,
+            int[] picks,
+            TimedOrder[] orders)
         {
             Header = header;
             Stage = stage;
             Ghost = ghost;
             Wave = wave;
+            _picks = picks;
+            _orders = orders;
         }
+
+        public IReadOnlyList<int> Picks => _picks;
+
+        public IReadOnlyList<TimedOrder> Orders => _orders;
 
         /// <summary>Magic, format version, simulation version, content hash.</summary>
         public RecordHeader Header { get; }
@@ -89,24 +110,75 @@ namespace Sim
             WaveScript wave,
             UnitTypeTable types,
             int stage,
-            int mapHandle)
+            int mapHandle) =>
+            Of(map, defense, wave, types, stage, mapHandle, NoPicks, NoOrders);
+
+        public static RoundRecord Of(
+            HexMap map,
+            TowerLayout defense,
+            WaveScript wave,
+            UnitTypeTable types,
+            int stage,
+            int mapHandle,
+            IReadOnlyList<int> picks,
+            IReadOnlyList<TimedOrder> orders)
         {
             if (types is null)
             {
                 throw new ArgumentNullException(nameof(types));
             }
 
+            if (picks is null)
+            {
+                throw new ArgumentNullException(nameof(picks));
+            }
+
+            if (orders is null)
+            {
+                throw new ArgumentNullException(nameof(orders));
+            }
+
             RequireStage(stage);
+
+            var keptPicks = new int[picks.Count];
+
+            for (int index = 0; index < keptPicks.Length; index++)
+            {
+                RequirePick(picks[index], index == 0 ? 0 : keptPicks[index - 1]);
+                keptPicks[index] = picks[index];
+            }
+
+            var keptOrders = new TimedOrder[orders.Count];
+
+            for (int index = 0; index < keptOrders.Length; index++)
+            {
+                if (index > 0 && orders[index].Tick < keptOrders[index - 1].Tick)
+                {
+                    throw new SimulationException(
+                        "A stored round gives "
+                        + orders[index].ToString()
+                        + " after "
+                        + keptOrders[index - 1].ToString()
+                        + ". Orders are stored in the order their ticks come round.");
+                }
+
+                keptOrders[index] = orders[index];
+            }
 
             return new RoundRecord(
                 RecordHeader.Current(RecordKind.Round, types.ContentHash),
                 stage,
                 GhostRecord.Of(map, defense, types, mapHandle),
-                WaveRecord.Of(wave, types));
+                WaveRecord.Of(wave, types),
+                keptPicks,
+                keptOrders);
         }
 
         /// <summary>Reads a stored round from bytes, naming them in any error message.</summary>
-        public static RoundRecord FromBytes(string record, byte[] bytes)
+        public static RoundRecord FromBytes(string record, byte[] bytes) =>
+            FromBytes(record, bytes, halvesMayBeEmpty: false);
+
+        internal static RoundRecord FromBytes(string record, byte[] bytes, bool halvesMayBeEmpty)
         {
             var cursor = new ByteCursor(record, bytes);
             RecordHeader header = RecordHeader.Read(cursor, RecordKind.Round);
@@ -114,7 +186,10 @@ namespace Sim
             switch (header.FormatVersion)
             {
                 case 0:
-                    return ReadVersion0(cursor, header);
+                    return ReadBody(cursor, header, halvesMayBeEmpty, timed: false);
+
+                case 1:
+                    return ReadBody(cursor, header, halvesMayBeEmpty, timed: true);
 
                 default:
                     throw cursor.Fault(
@@ -126,18 +201,42 @@ namespace Sim
             }
         }
 
-        /// <summary>The bytes. Always the current format version -- there is one writer.</summary>
+        /// <summary>The bytes, in the layout of the format version this record is stamped with -- the current one for every record made here.</summary>
         public byte[] ToBytes()
         {
             byte[] ghost = Ghost.ToBytes();
             byte[] wave = Wave.ToBytes();
+            bool timed = Header.FormatVersion >= RecordFormat.TimedRoundVersion;
+            int tail = timed
+                ? 4 + (_picks.Length * RecordFormat.PickBytes) + (_orders.Length * RecordFormat.TimedOrderBytes)
+                : 0;
 
-            var writer = new ByteWriter(RecordFormat.HeaderBytes + 2 + ghost.Length + wave.Length);
+            var writer = new ByteWriter(RecordFormat.HeaderBytes + 2 + ghost.Length + wave.Length + tail);
 
             Header.Write(writer);
             writer.U16("stage", Stage);
             writer.Raw(ghost);
             writer.Raw(wave);
+
+            if (timed)
+            {
+                writer.U16("pick count", _picks.Length);
+
+                for (int index = 0; index < _picks.Length; index++)
+                {
+                    writer.U16("pick modifier id", _picks[index]);
+                }
+
+                writer.U16("order count", _orders.Length);
+
+                for (int index = 0; index < _orders.Length; index++)
+                {
+                    writer.U16("order id", _orders[index].OrderId);
+                    writer.I16("order column", _orders[index].Column);
+                    writer.I16("order row", _orders[index].Row);
+                    writer.U32("order tick", _orders[index].Tick);
+                }
+            }
 
             return writer.ToArray();
         }
@@ -151,8 +250,43 @@ namespace Sim
         /// neither drops the row -- a stored round read with a tower or an order
         /// missing is an opponent nobody played against.
         /// </remarks>
-        public RoundOrders ToOrders(UnitTypeTable types) =>
-            RoundOrders.Of(Ghost.ToLayout(types), Wave.ToScript(types));
+        public RoundOrders ToOrders(UnitTypeTable types, HexMap map)
+        {
+            if (types is null)
+            {
+                throw new ArgumentNullException(nameof(types));
+            }
+
+            if (map is null)
+            {
+                throw new ArgumentNullException(nameof(map));
+            }
+
+            TowerLayout defense = Ghost.ToLayout(types);
+            WaveScript wave = Wave.ToScript(types);
+
+            try
+            {
+                defense = defense.Giving(types.Orders.Placed(_orders, map));
+            }
+            catch (SimulationException refused)
+            {
+                throw new RecordException(
+                    "stored round",
+                    "holds an order this content and map cannot give. " + refused.Message);
+            }
+
+            try
+            {
+                return RoundOrders.Of(defense, wave, _picks, types);
+            }
+            catch (SimulationException refused)
+            {
+                throw new RecordException(
+                    "stored round",
+                    "holds a pick this content cannot apply. " + refused.Message);
+            }
+        }
 
         public override string ToString() =>
             Header.ToString()
@@ -169,7 +303,8 @@ namespace Sim
         /// Version 0: <c>u16 stage</c>, then a whole defense record and a whole
         /// wave record.
         /// </summary>
-        private static RoundRecord ReadVersion0(ByteCursor cursor, RecordHeader header)
+        private static RoundRecord ReadBody(
+            ByteCursor cursor, RecordHeader header, bool halvesMayBeEmpty, bool timed)
         {
             int stage = cursor.U16("the stage");
 
@@ -182,15 +317,86 @@ namespace Sim
                     + "than the first one.");
             }
 
-            GhostRecord ghost = GhostRecord.ReadFrom(cursor);
-            WaveRecord wave = WaveRecord.ReadFrom(cursor);
+            GhostRecord ghost = GhostRecord.ReadFrom(cursor, halvesMayBeEmpty);
+            WaveRecord wave = WaveRecord.ReadFrom(cursor, halvesMayBeEmpty);
+            int[] picks = NoPicks;
+            TimedOrder[] orders = NoOrders;
+
+            if (timed)
+            {
+                (picks, orders) = ReadPicksAndOrders(cursor);
+            }
 
             cursor.ExpectEnd("stored round");
 
             CrossCheck(cursor, header, ghost.Header, "defense");
             CrossCheck(cursor, header, wave.Header, "wave");
 
-            return new RoundRecord(header, stage, ghost, wave);
+            return new RoundRecord(header, stage, ghost, wave, picks, orders);
+        }
+
+        private static (int[] Picks, TimedOrder[] Orders) ReadPicksAndOrders(ByteCursor cursor)
+        {
+            var picks = new int[cursor.U16("the pick count")];
+
+            for (int index = 0; index < picks.Length; index++)
+            {
+                int modifier = cursor.U16("the modifier id of a pick");
+
+                try
+                {
+                    RequirePick(modifier, index == 0 ? 0 : picks[index - 1]);
+                }
+                catch (SimulationException refused)
+                {
+                    throw cursor.Fault("cannot be read. " + refused.Message);
+                }
+
+                picks[index] = modifier;
+            }
+
+            var orders = new TimedOrder[cursor.U16("the order count")];
+
+            for (int index = 0; index < orders.Length; index++)
+            {
+                int orderId = cursor.U16("the order id of an order");
+                int column = cursor.I16("the column of an order");
+                int row = cursor.I16("the row of an order");
+                long tick = cursor.U32("the tick of an order");
+
+                if (tick > TimedOrder.LatestTick || (index > 0 && tick < orders[index - 1].Tick))
+                {
+                    throw cursor.Fault(
+                        "gives an order on tick "
+                        + tick.ToString(CultureInfo.InvariantCulture)
+                        + ", past the last a run can count to or before the order stored above it.");
+                }
+
+                try
+                {
+                    orders[index] = TimedOrder.Of(orderId, column, row, (int)tick);
+                }
+                catch (SimulationException refused)
+                {
+                    throw cursor.Fault("cannot be read. " + refused.Message);
+                }
+            }
+
+            return (picks, orders);
+        }
+
+        private static void RequirePick(int modifier, int previous)
+        {
+            if (modifier < 1 || modifier > WaveSlot.Largest || modifier <= previous)
+            {
+                throw new SimulationException(
+                    "A stored round holds modifier id "
+                    + modifier.ToString(CultureInfo.InvariantCulture)
+                    + " after "
+                    + previous.ToString(CultureInfo.InvariantCulture)
+                    + ". The picks in force are a set of u16 ids counted from one, stored ascending so one set "
+                    + "has one spelling.");
+            }
         }
 
         /// <summary>

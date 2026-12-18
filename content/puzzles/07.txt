@@ -1,0 +1,9 @@
+layout     1
+puzzle     7 token hold
+map        400
+purse      960
+capstones  1
+par        635
+bronze     795
+content    A72BF21AD2BF69A7
+build    1   47 13 42 2

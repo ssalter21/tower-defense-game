@@ -25,7 +25,7 @@ namespace Sim.Cli;
 /// have the comparison mean something.
 /// </para>
 /// </remarks>
-public static class Program
+public static partial class Program
 {
     private const string TraceFileName = "golden-trace.txt";
 
@@ -107,15 +107,26 @@ public static class Program
     /// </remarks>
     private static readonly string[] RunOptions = RunContentFiles.All
         .Select(file => file.Option)
-        .Concat(new[] { ContentDirectoryOption, PoolDirectoryOption, "waves", "field-size", "no-death" })
+        .Concat(new[]
+        {
+            ContentDirectoryOption,
+            PoolDirectoryOption,
+            "waves",
+            "field-size",
+            "no-death",
+            RunContentFiles.Terrain.Option,
+            GeneratedMapOption,
+        })
         .ToArray();
+
+    private const string GeneratedMapOption = "generated-map";
 
     /// <summary>
     /// The options across every verb that are switches rather than pairs. Named
     /// here rather than beside each verb, because a switch that is a pair on one
     /// verb and a switch on another is an argument nobody can spell twice.
     /// </summary>
-    private static readonly string[] Switches = { "no-death", "per-run", StoreOption };
+    private static readonly string[] Switches = { "no-death", "per-run", StoreOption, GeneratedMapOption };
 
     /// <summary>
     /// The content every run verb takes, as an invocation writes it: a directory
@@ -127,7 +138,9 @@ public static class Program
         + Wrapped(RunContentFiles.All.Select(file => "--" + file.Option + " <file>"));
 
     private const string RunShapeUsage =
-        "[--" + PoolDirectoryOption + " <directory>] [--waves <number>] [--field-size <number>] [--no-death]";
+        "[--" + PoolDirectoryOption + " <directory>] [--waves <number>] [--field-size <number>] [--no-death]\n"
+        + UsageIndent
+        + "[--" + GeneratedMapOption + " [--terrain <file>]]";
 
     private static readonly string[] Usage =
     {
@@ -196,6 +209,17 @@ public static class Program
         "         is the type id it sends; left out, it is the roster's first",
         "         walker.",
         string.Empty,
+        "  modifiers  --modifiers <file> [--seed <n>]",
+        string.Empty,
+        "         Prints every modifier a run can be offered, one per line, and",
+        "         with --seed the three a run on that seed is offered in each of",
+        "         the build phases that offer any.",
+        string.Empty,
+        "  orders     --orders <file>",
+        string.Empty,
+        "         Prints every order a defense can give, one per line, then the",
+        "         limits on giving them and on holding a wave slot back.",
+        string.Empty,
         "  ladder     --units <file> --upgrades <file>",
         string.Empty,
         "         Prints which unit follows which, with the price of each tier,",
@@ -216,6 +240,21 @@ public static class Program
         string.Empty,
         "         The picture is of the PARSED map, so a file that will not load",
         "         produces the refusal and no picture at all.",
+        string.Empty,
+        "  map        --seed <number> (--content <directory> | --terrain <file> --rules <file>)",
+        string.Empty,
+        "         Prints the map a run with that seed is played on under",
+        "         --" + GeneratedMapOption + ", in the format map.txt is written in, so it",
+        "         can be saved, drawn with draw-map or read.",
+        string.Empty,
+        "  A generated map",
+        string.Empty,
+        ProseIndent + "--" + GeneratedMapOption + " plays a run on the map generated from the",
+        ProseIndent + "run's own seed under terrain.txt, in place of map.txt. Every",
+        ProseIndent + "player of a lobby who shares a seed shares the map. The canned",
+        ProseIndent + "field opens behind no wall on it, because defense.txt is drawn",
+        ProseIndent + "on map.txt. A command file does not say which map it was played",
+        ProseIndent + "on, so replaying one needs the same switch it was recorded with.",
         string.Empty,
         "  The shape of a run",
         string.Empty,
@@ -307,13 +346,17 @@ public static class Program
         {
             return Refuse(file.Message, withUsage: false);
         }
+        catch (TimeoutException waited)
+        {
+            return Refuse(waited.Message, withUsage: false);
+        }
     }
 
     private static int Dispatch(string[] args)
     {
         if (args.Length == 0)
         {
-            throw new UsageException("No verb. This program does one of eight things.");
+            throw new UsageException("No verb. This program does one of seventeen things.");
         }
 
         switch (args[0])
@@ -348,6 +391,22 @@ public static class Program
             case "store-run":
                 return StoreRun(RunVerb("store-run", args, "seed", "policy", "creep"));
 
+            case "lobby-run":
+                return LobbyRun(RunVerb(
+                    "lobby-run",
+                    args,
+                    "seed",
+                    "policy",
+                    "creep",
+                    LobbyOption,
+                    NameOption,
+                    SettingsOption,
+                    "players",
+                    "wait-seconds"));
+
+            case "lobby-score":
+                return LobbyScore(RunVerb("lobby-score", args, LobbyOption, NameOption, SettingsOption, "players"));
+
             // Two files and not a RunVerb: a ladder is read against the roster
             // and against nothing else, so asking for a map, a schedule, a
             // defense and a wave to print one would be six arguments nobody's
@@ -355,12 +414,53 @@ public static class Program
             case "ladder":
                 return ShowLadder(Arguments.Parse("ladder", args, 1, new[] { "units", "upgrades" }));
 
+            case "modifiers":
+                return ShowModifiers(Arguments.Parse("modifiers", args, 1, new[] { "modifiers", "seed" }));
+
+            case "orders":
+                return ShowOrders(Arguments.Parse("orders", args, 1, new[] { "orders" }));
+
             // One file in and one file out, for the same reason the ladder
             // takes two: a map is read against nothing at all, so asking for a
             // roster and a ruleset to draw one would be five arguments nobody's
             // picture depends on.
             case "draw-map":
                 return DrawMap(Arguments.Parse("draw-map", args, 1, new[] { "map", "out" }));
+
+            case "puzzle-make":
+                return PuzzleMake(Arguments.Parse(
+                    "puzzle-make",
+                    args,
+                    1,
+                    PuzzleContentOptions.Concat(new[] { "seed", "kind", "step", "id", "label", "tries", "out" }).ToArray()));
+
+            case "puzzle-run":
+                return PuzzleRun(Arguments.Parse(
+                    "puzzle-run",
+                    args,
+                    1,
+                    PuzzleContentOptions.Concat(new[] { "puzzle", "solution", "script" }).ToArray()));
+
+            case "puzzle-list":
+                return PuzzleList(Arguments.Parse(
+                    "puzzle-list",
+                    args,
+                    1,
+                    PuzzleContentOptions.Concat(new[] { PuzzlesOption }).ToArray()));
+
+            case "puzzle-daily":
+                return PuzzleDaily(Arguments.Parse(
+                    "puzzle-daily",
+                    args,
+                    1,
+                    PuzzleContentOptions.Concat(new[] { "date", "out" }).ToArray()));
+
+            case "map":
+                return PrintMap(Arguments.Parse(
+                    "map",
+                    args,
+                    1,
+                    new[] { "seed", ContentDirectoryOption, RunContentFiles.Terrain.Option, RunContentFiles.Rules.Option }));
 
             default:
                 throw new UsageException($"'{args[0]}' is not a verb this program has.");
@@ -448,14 +548,19 @@ public static class Program
     private static int PlayRun(Arguments arguments)
     {
         string path = arguments.Required("commands");
-        RunContent content = ContentOf(arguments, out RoundFolder? folder, out StoredRounds? pool);
+        byte[] bytes = File.ReadAllBytes(path);
+        RunContent content = ContentOf(
+            arguments,
+            arguments.Given(GeneratedMapOption) ? CommandStream.FromBytes(Path.GetFileName(path), bytes).Seed : null,
+            out RoundFolder? folder,
+            out StoredRounds? pool);
 
         // The record's name in any message is the file's name and never its
         // path: the simulation is handed bytes and a label, and a label it
         // could open would be the seam the IL scan exists to keep shut.
         PlayedRun run = PlayedRun.Of(
             Path.GetFileName(path),
-            File.ReadAllBytes(path),
+            bytes,
             content,
             ShapeOf(arguments),
             pool);
@@ -506,7 +611,7 @@ public static class Program
     /// </remarks>
     private static int StoreRun(Arguments arguments)
     {
-        RunContent content = ContentOf(arguments, out RoundFolder? folder, out _);
+        RunContent content = ContentOf(arguments, arguments.RequiredUnsigned("seed"), out RoundFolder? folder, out _);
 
         if (folder is null)
         {
@@ -651,7 +756,7 @@ public static class Program
         (byte[] bytes, PlayedRun proof) = PlayedRun.Recorded(
             Path.GetFileName(script),
             File.ReadAllText(script),
-            ContentOf(arguments),
+            ContentOf(arguments, arguments.RequiredUnsigned("seed")),
             arguments.RequiredUnsigned("seed"),
             ShapeOf(arguments));
 
@@ -681,6 +786,47 @@ public static class Program
         return 0;
     }
 
+    private static int ShowOrders(Arguments arguments)
+    {
+        OrderTable orders = OrderTable.Parse(File.ReadAllText(arguments.Required("orders")));
+
+        Console.Out.Write(orders.ToText());
+        Console.Out.Write(
+            "at most "
+            + OrderTable.MostARound.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + " a round, free, on any hex of the board, on a tick from 0 to "
+            + OrderTable.LatestTick.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + "; a slot may be held back from 0 to "
+            + BuildPhase.LongestDelay.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + " ticks\n");
+
+        return 0;
+    }
+
+    private static int ShowModifiers(Arguments arguments)
+    {
+        ModifierTable modifiers = ModifierTable.Parse(File.ReadAllText(arguments.Required("modifiers")));
+
+        Console.Out.Write(modifiers.ToText());
+
+        if (arguments.Given("seed"))
+        {
+            ulong seed = arguments.RequiredUnsigned("seed");
+
+            foreach (int round in ModifierTable.OfferRounds)
+            {
+                Console.Out.Write(
+                    "offer at round "
+                    + round.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + ": "
+                    + string.Join(", ", modifiers.OfferAt(seed, round).Select(id => modifiers.ById(id).Label))
+                    + "\n");
+            }
+        }
+
+        return 0;
+    }
+
     /// <summary>
     /// Draws a map file as a picture, and says what the loader made of it.
     /// </summary>
@@ -698,6 +844,20 @@ public static class Program
 
         Console.Out.Write(MapPicture.Summary(map));
         Write(arguments.Required("out"), MapPicture.ToSvg(map));
+
+        return 0;
+    }
+
+    private static int PrintMap(Arguments arguments)
+    {
+        ulong seed = arguments.RequiredUnsigned("seed");
+        HexMap map = MapGenerator.ForRun(
+            TerrainRules.Parse(TextOf(arguments, RunContentFiles.Terrain)),
+            Ruleset.Parse(TextOf(arguments, RunContentFiles.Rules)),
+            seed);
+
+        Console.Out.Write(
+            "// The map a run with seed " + seed.ToString(PlainText.Culture) + " is played on.\n" + map.ToText());
 
         return 0;
     }
@@ -735,7 +895,7 @@ public static class Program
             !arguments.Given("no-death"));
 
     /// <summary>
-    /// The seven files every run verb is handed, opened here and parsed there.
+    /// The eight files every run verb is handed, opened here and parsed there.
     /// </summary>
     /// <remarks>
     /// The order is the one <see cref="RunContent.Of"/> layers the content in,
@@ -743,8 +903,8 @@ public static class Program
     /// than by a string spelled here -- so an option this reads is an option the
     /// verb takes and a file the layout tests look for.
     /// </remarks>
-    private static RunContent ContentOf(Arguments arguments) =>
-        ContentOf(arguments, out _, out _);
+    private static RunContent ContentOf(Arguments arguments, ulong? seed) =>
+        ContentOf(arguments, seed, out _, out _);
 
     /// <summary>
     /// The same, with the folder it drew its opponents out of and what that
@@ -760,6 +920,7 @@ public static class Program
     /// </remarks>
     private static RunContent ContentOf(
         Arguments arguments,
+        ulong? seed,
         out RoundFolder? folder,
         out StoredRounds? pool)
     {
@@ -767,9 +928,25 @@ public static class Program
             TextOf(arguments, RunContentFiles.Map),
             TextOf(arguments, RunContentFiles.Units),
             TextOf(arguments, RunContentFiles.Upgrades),
+            TextOf(arguments, RunContentFiles.Modifiers),
+            TextOf(arguments, RunContentFiles.Orders),
             TextOf(arguments, RunContentFiles.Rules),
             TextOf(arguments, RunContentFiles.Defense),
             TextOf(arguments, RunContentFiles.Field));
+
+        if (arguments.Given(GeneratedMapOption))
+        {
+            if (seed is null)
+            {
+                throw new UsageException(
+                    $"'{arguments.Verb}' was asked for --{GeneratedMapOption} and plays no seed of its own. A "
+                    + "generated map is drawn from the run's seed, so a verb without one has no map to draw.");
+            }
+
+            content = content.OnGeneratedMap(
+                TerrainRules.Parse(TextOf(arguments, RunContentFiles.Terrain)),
+                seed.Value);
+        }
 
         folder = FolderOf(arguments);
         pool = ReadPool(folder, content);
@@ -919,7 +1096,7 @@ public static class Program
 
         if (withUsage)
         {
-            Console.Error.Write("\n" + string.Join("\n", Usage) + "\n");
+            Console.Error.Write("\n" + string.Join("\n", Usage.Concat(LobbyUsage).Concat(PuzzleUsage)) + "\n");
         }
 
         return 1;

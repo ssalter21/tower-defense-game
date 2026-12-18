@@ -74,7 +74,19 @@ namespace Tests.EditMode
         {
             AssertColour(MatchSceneBuilder.RoadMaterialPath, SceneFraming.RoadColor);
             AssertColour(MatchSceneBuilder.GrassMaterialPath, SceneFraming.GrassColor);
-            AssertColour(MatchSceneBuilder.LandMaterialPath, SceneFraming.LandColor);
+        }
+
+        [Test]
+        public void TheCommittedWaterIsTheWaterShaderSoTheBuildKeepsIt()
+        {
+            var water = AssetDatabase.LoadAssetAtPath<Material>(MatchSceneBuilder.WaterMaterialPath);
+
+            Assert.That(water, Is.Not.Null, "Run tools/build-match-scene.ps1.");
+            Assert.That(water.shader.name, Is.EqualTo(WaterLook.ShaderName));
+            Assert.That(
+                Vector4.Distance(water.GetColor("_Deep"), WaterLook.Deep),
+                Is.LessThan(1e-4f),
+                "The committed water has drifted from WaterLook. Run tools/build-match-scene.ps1.");
         }
 
         /// <summary>
@@ -114,6 +126,51 @@ namespace Tests.EditMode
                 sky.GetFloat("_AtmosphereThickness"),
                 Is.EqualTo(want.Atmosphere).Within(0.002f),
                 "Sky.mat atmosphere");
+        }
+
+        [Test]
+        public void TheCommittedLookCarriesTheCommittedLookNumbers()
+        {
+            var committed = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.VolumeProfile>(
+                MatchSceneBuilder.LookProfilePath);
+
+            Assert.That(
+                committed,
+                Is.Not.Null,
+                "No profile at " + MatchSceneBuilder.LookProfilePath + ". Run tools/build-match-scene.ps1.");
+
+            Assert.That(
+                committed.components.Where(component => component == null),
+                Is.Empty,
+                "A component in the committed look has lost its script.");
+
+            UnityEngine.Rendering.VolumeProfile want = MatchLook.Profile();
+
+            Assert.That(committed.components.Count, Is.EqualTo(want.components.Count), "component count");
+
+            foreach (UnityEngine.Rendering.VolumeComponent expected in want.components)
+            {
+                Assert.That(
+                    committed.TryGet(expected.GetType(), out UnityEngine.Rendering.VolumeComponent actual),
+                    Is.True,
+                    expected.GetType().Name + " is missing. Run tools/build-match-scene.ps1.");
+
+                for (var index = 0; index < expected.parameters.Count; index++)
+                {
+                    UnityEngine.Rendering.VolumeParameter have = actual.parameters[index];
+                    UnityEngine.Rendering.VolumeParameter need = expected.parameters[index];
+
+                    bool same = have is UnityEngine.Rendering.TextureParameter texture
+                        ? texture.value == ((UnityEngine.Rendering.TextureParameter)need).value
+                        : have.Equals(need);
+
+                    Assert.That(
+                        same && have.overrideState == need.overrideState,
+                        Is.True,
+                        expected.GetType().Name + " parameter " + index
+                        + " has drifted. Run tools/build-match-scene.ps1.");
+                }
+            }
         }
 
         private static void AssertProperty(Material material, string property, Color expected)
@@ -231,6 +288,7 @@ namespace Tests.EditMode
                 // difference would name a drift nobody could act on.
                 SameTilt(made.RightHandTilt, unit.RightHandTilt, "right-hand item for unit " + unit.UnitId);
                 SameTilt(made.LeftHandTilt, unit.LeftHandTilt, "left-hand item for unit " + unit.UnitId);
+                SameOrBothEmpty(made.Portrait, unit.Portrait, "portrait for unit " + unit.UnitId);
 
                 // The anchor, which is two fields and neither is an asset
                 // reference -- so nothing above would have noticed a manifest

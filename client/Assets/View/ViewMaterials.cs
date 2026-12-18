@@ -119,6 +119,17 @@ namespace View
             return material;
         }
 
+        public static void Paint(Material material, Color color)
+        {
+            foreach (string property in ColorProperties)
+            {
+                if (material.HasProperty(property))
+                {
+                    material.SetColor(property, color);
+                }
+            }
+        }
+
         public static Material Shaded(Material source, float shade, string name)
         {
             var material = new Material(source) { name = name };

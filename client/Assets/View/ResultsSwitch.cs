@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -66,29 +67,25 @@ namespace View
         /// <summary>What the button that shows your wave says.</summary>
         public const string OffenceLabel = "Offence";
 
-        /// <summary>
-        /// Under the header, over the playback bar and the board.
-        /// </summary>
-        /// <remarks>
-        /// The same order the wave bar carries, which is allowed and is the rule
-        /// <see cref="RuntimePanel.Settings"/> states: bars that do not overlap
-        /// can share one. These two never do -- the wave bar is build chrome and
-        /// this is watch chrome, and the mode switch takes one down before the
-        /// other goes up.
-        /// </remarks>
+        public const string AgainstLabel = "Against";
+
+        public const string OpponentName = "Opponent";
+
+        private const float OpponentWidth = 200f;
+
+        private readonly List<Button> _opponentButtons = new List<Button>();
+
+        private readonly HashSet<Button> _hovered = new HashSet<Button>();
+
+        private readonly Dictionary<Button, ChromeIcon> _icons = new Dictionary<Button, ChromeIcon>();
+
+        private VisualElement _against;
+
         private const int PanelSortingOrder = 2;
 
-        /// <summary>How tall the row is.</summary>
-        public const float BarHeight = 64f;
+        public const float BarHeight = ChromeTheme.Size.ButtonHeight + ChromeTheme.Space.S * 2f;
 
-        private const float ButtonWidth = 156f;
-
-        private const float ButtonHeight = 44f;
-
-        private const int LabelSize = 22;
-
-        /// <summary>What the view that is on screen is drawn in.</summary>
-        private static readonly Color ShowingColor = new Color(0.36f, 0.46f, 0.6f, 1f);
+        private const float TabHeight = ChromeTheme.Size.ButtonHeight;
 
         private RunLoop _loop;
 
@@ -141,16 +138,88 @@ namespace View
         /// </summary>
         public void Follow()
         {
-            bool watching = _loop.Mode == RunMode.Watching;
+            bool watching = _loop.Mode == RunMode.Watching && _loop.Puzzle == null;
 
             _row.style.display = watching ? DisplayStyle.Flex : DisplayStyle.None;
 
-            Defence.style.backgroundColor =
-                _loop.WatchingAttack ? RuntimePanel.ControlColor : ShowingColor;
+            Paint(Defence, !_loop.WatchingAttack);
+            Paint(Offence, _loop.WatchingAttack);
 
-            Offence.style.backgroundColor =
-                _loop.WatchingAttack ? ShowingColor : RuntimePanel.ControlColor;
+            FollowOpponents(watching);
         }
+
+        private void FollowOpponents(bool watching)
+        {
+            IReadOnlyList<string> opponents = _loop.Opponents;
+            bool choosing = watching && _against != null && opponents.Count > 1;
+
+            if (_against == null)
+            {
+                return;
+            }
+
+            _against.style.display = choosing ? DisplayStyle.Flex : DisplayStyle.None;
+
+            if (!choosing)
+            {
+                return;
+            }
+
+            if (!SameNames(opponents))
+            {
+                RebuildOpponents(opponents);
+            }
+
+            for (int index = 0; index < _opponentButtons.Count; index++)
+            {
+                Paint(_opponentButtons[index], index == _loop.Opponent);
+            }
+        }
+
+        private bool SameNames(IReadOnlyList<string> opponents)
+        {
+            if (opponents.Count != _opponentButtons.Count)
+            {
+                return false;
+            }
+
+            for (int index = 0; index < opponents.Count; index++)
+            {
+                if (_opponentButtons[index].tooltip != opponents[index])
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private void RebuildOpponents(IReadOnlyList<string> opponents)
+        {
+            foreach (Button button in _opponentButtons)
+            {
+                _icons.Remove(button);
+                _hovered.Remove(button);
+                button.parent.RemoveFromHierarchy();
+            }
+
+            _opponentButtons.Clear();
+
+            for (int index = 0; index < opponents.Count; index++)
+            {
+                int opponent = index;
+                Button button = AddButton(_against, OpponentName + index, opponents[index], IconKind.Opponent, () => _loop.Pick(opponent));
+
+                button.tooltip = opponents[index];
+                button.style.maxWidth = OpponentWidth;
+                button.style.overflow = Overflow.Hidden;
+                button.style.textOverflow = TextOverflow.Ellipsis;
+                button.style.whiteSpace = WhiteSpace.NoWrap;
+                _opponentButtons.Add(button);
+            }
+        }
+
+        public IReadOnlyList<Button> OpponentButtons => _opponentButtons;
 
         private void Update() => Follow();
 
@@ -175,51 +244,101 @@ namespace View
             // the health beside it is spent on. The screen's name reads the
             // other way round; the order the player presses them in follows the
             // default rather than the title.
-            Defence = AddButton(_row, DefenceLabel, () => loop.Watch(attacking: false));
-            Offence = AddButton(_row, OffenceLabel, () => loop.Watch(attacking: true));
+            Defence = AddButton(_row, DefenceLabel, DefenceLabel, IconKind.Defence, () => loop.Watch(attacking: false));
+            Offence = AddButton(_row, OffenceLabel, OffenceLabel, IconKind.Offence, () => loop.Watch(attacking: true));
+
+            if (!loop.InLobby)
+            {
+                Follow();
+
+                return;
+            }
+
+            _against = new VisualElement { name = "Against", pickingMode = PickingMode.Ignore };
+            _against.style.flexDirection = FlexDirection.Row;
+            _against.style.alignItems = Align.Center;
+
+            VisualElement divider = ChromeTheme.Divider();
+            divider.style.marginLeft = ChromeTheme.Space.S;
+            divider.style.marginRight = ChromeTheme.Space.L;
+            _against.Add(divider);
+
+            Label against = ChromeTheme.Label(ChromeTheme.Caps(AgainstLabel), TextRole.Caption, "AgainstCaption");
+            against.style.marginRight = ChromeTheme.Space.M;
+            _against.Add(against);
+            _row.Add(_against);
 
             Follow();
         }
 
-        /// <summary>
-        /// The row itself: tucked under the header, as wide as the two buttons
-        /// and no wider, so the board behind it is covered by as little as
-        /// possible.
-        /// </summary>
         private static VisualElement Row()
         {
             var row = new VisualElement { name = "Results" };
 
+            ChromeTheme.Surface(row);
+            ChromeTheme.DropShadow(row, ChromeTheme.Radius.L);
+            ChromeTheme.Pad(row, ChromeTheme.Space.S, ChromeTheme.Space.S);
             row.style.position = Position.Absolute;
-            row.style.left = 0f;
+            row.style.left = RuntimePanel.Margin;
             row.style.top = RunHeader.BarHeight;
             row.style.height = BarHeight;
-            row.style.paddingLeft = RuntimePanel.Margin;
-            row.style.paddingRight = RuntimePanel.Margin;
             row.style.flexDirection = FlexDirection.Row;
             row.style.alignItems = Align.Center;
-            row.style.backgroundColor = RuntimePanel.BarColor;
 
             return row;
         }
 
-        private static Button AddButton(VisualElement row, string label, Action pressed)
+        private Button AddButton(VisualElement row, string name, string label, IconKind kind, Action pressed)
         {
-            var button = new Button(pressed) { name = label, text = label };
+            var button = new Button(pressed) { name = name, text = label };
 
-            button.style.width = ButtonWidth;
-            button.style.height = ButtonHeight;
+            ChromeTheme.NoChrome(button);
+            ChromeTheme.Text(button, TextRole.Label);
+            button.style.height = TabHeight;
             button.style.flexShrink = 0f;
-            button.style.marginLeft = 0f;
-            button.style.marginTop = 0f;
-            button.style.marginBottom = 0f;
-            button.style.marginRight = RuntimePanel.ControlGap;
-            button.style.color = RuntimePanel.LabelColor;
-            button.style.fontSize = LabelSize;
+            button.style.paddingLeft = ChromeTheme.Space.M + ChromeTheme.Size.Icon + ChromeTheme.Space.S;
+            button.style.paddingRight = ChromeTheme.Space.L;
+            button.style.marginRight = ChromeTheme.Space.XS;
+            button.style.unityTextAlign = TextAnchor.MiddleLeft;
+            ChromeTheme.Rounded(button, ChromeTheme.Radius.M);
+            button.style.borderBottomLeftRadius = 0f;
+            button.style.borderBottomRightRadius = 0f;
+            button.style.borderBottomWidth = ChromeTheme.Size.Underline;
+            ChromeMotion.Transitions(button, ChromeTheme.Motion.Fast, "background-color", "color", "border-bottom-color");
 
-            row.Add(button);
+            var tab = new VisualElement { name = name + "Tab", pickingMode = PickingMode.Ignore };
+            tab.style.flexShrink = 0f;
+            tab.style.marginRight = ChromeTheme.Space.XS;
+            button.style.marginRight = 0f;
+            tab.Add(button);
+
+            ChromeIcon icon = ChromeIcons.Of(kind, ChromeTheme.Size.Icon, ChromeTheme.Palette.TextMuted);
+            icon.style.position = Position.Absolute;
+            icon.style.left = ChromeTheme.Space.M;
+            icon.style.top = (TabHeight - ChromeTheme.Size.Underline - ChromeTheme.Size.Icon) * 0.5f;
+            tab.Add(icon);
+            _icons[button] = icon;
+
+            button.RegisterCallback<PointerEnterEvent>(_ => _hovered.Add(button));
+            button.RegisterCallback<PointerLeaveEvent>(_ => _hovered.Remove(button));
+
+            row.Add(tab);
 
             return button;
+        }
+
+        private void Paint(Button tab, bool lit)
+        {
+            tab.style.backgroundColor = lit
+                ? ChromeTheme.Palette.Raised
+                : _hovered.Contains(tab) ? ChromeTheme.Palette.Highlight : ChromeTheme.Palette.Clear;
+            tab.style.color = lit ? ChromeTheme.Palette.Text : ChromeTheme.Palette.TextMuted;
+            tab.style.borderBottomColor = lit ? ChromeTheme.Palette.Mine : ChromeTheme.Palette.Clear;
+
+            if (_icons.TryGetValue(tab, out ChromeIcon icon))
+            {
+                icon.Tint = lit ? ChromeTheme.Palette.Mine : ChromeTheme.Palette.TextMuted;
+            }
         }
     }
 }

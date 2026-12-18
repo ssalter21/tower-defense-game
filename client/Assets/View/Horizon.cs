@@ -3,67 +3,21 @@ using UnityEngine;
 
 namespace View
 {
-    /// <summary>
-    /// The world the board sits in: a sky to clear to, a plain of land running
-    /// out to the horizon, and the haze that joins the two.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>This exists because the board was floating.</b> The camera cleared to
-    /// a flat dark colour, so every frame was a slab of hexes hanging in a void
-    /// with a hard silhouette all the way round it. Nothing about the terrain
-    /// was wrong; there was simply nothing behind it, and a landscape with
-    /// nothing behind it reads as a game piece rather than as country.
-    /// </para>
-    /// <para>
-    /// <b>The land is a disc and not a box.</b> It is one flat fan of triangles
-    /// laid at the height the board's rim falls to, wide enough that its edge is
-    /// never on screen and far enough down that the cliff columns bury
-    /// themselves in it. That last part is the whole trick: the board is not
-    /// resting on the plain, it is cut out of it, which is what every diorama
-    /// render in the pack's own gallery actually shows.
-    /// </para>
-    /// <para>
-    /// <b>The haze is what makes the disc stop being a disc.</b> A flat plane
-    /// of one colour meeting a sky of another draws a hard line across the
-    /// frame — the same silhouette problem one step further out. Linear fog to
-    /// the sky's own horizon colour dissolves it, and the numbers are in
-    /// <see cref="SceneFraming"/> beside everything else that decides what the
-    /// playfield looks like.
-    /// </para>
-    /// <para>
-    /// <b>Nothing here reaches the simulation, and nothing here can be built
-    /// on.</b> The plain carries no collider and is not a tile: it is never
-    /// returned by <see cref="HexFloor.TileAt"/>, never picked and never
-    /// counted, for the reason <see cref="HexFloor"/> gives about its cliff
-    /// columns. A thing a player can click is a thing the simulation has to
-    /// have an opinion about, and the simulation has no idea this exists.
-    /// </para>
-    /// <para>
-    /// <b>The sky is global state and that is Unity's fault, not a
-    /// choice.</b> <c>RenderSettings</c> is per-scene and there is no
-    /// per-camera skybox short of a second camera stack, so building a horizon
-    /// writes the scene's environment. One playfield is built at a time, so in
-    /// practice this is the same lifetime as the root object it hangs off.
-    /// </para>
-    /// </remarks>
     [DisallowMultipleComponent]
     public sealed class Horizon : MonoBehaviour
     {
         /// <summary>The skybox this horizon put on the scene, or null.</summary>
         public Material Sky { get; private set; }
 
-        /// <summary>The plain of land, or null where no material was available.</summary>
-        public MeshRenderer Land { get; private set; }
+        public MeshRenderer Water { get; private set; }
 
-        /// <summary>How high the plain stands, in metres.</summary>
-        public float LandHeight { get; private set; }
+        public float WaterHeight { get; private set; }
 
-        /// <summary>How far the plain reaches from the middle of the board.</summary>
         public float Radius { get; private set; }
 
-        /// <summary>The middle of the board, which is what the plain is laid around.</summary>
         public Vector3 Middle { get; private set; }
+
+        private Material _paintedWater;
 
         /// <summary>
         /// Builds a horizon under <paramref name="parent"/> and hangs it around
@@ -81,14 +35,19 @@ namespace View
             Bounds board,
             DressingSettings settings,
             Material sky = null,
-            Material land = null,
-            SkySettings look = default)
+            Material water = null,
+            SkySettings look = default,
+            SceneryModels scenery = null)
         {
             var host = new GameObject("Horizon");
             host.transform.SetParent(parent, worldPositionStays: false);
 
+            AmbientClock.Write(0f);
+            host.AddComponent<AmbientClock>();
+
             var horizon = host.AddComponent<Horizon>();
-            horizon.Raise(map, board, settings, sky, land, look.OrDefault());
+            horizon.Raise(map, board, settings, sky, water, look.OrDefault());
+            horizon.SetPieces(scenery, board);
 
             return horizon;
         }
@@ -128,6 +87,9 @@ namespace View
             // otherwise leave the last one's air over the next one's board.
             RenderSettings.fog = false;
 
+            Discard(_paintedWater);
+            _paintedWater = null;
+
             if (Sky == null)
             {
                 return;
@@ -138,19 +100,25 @@ namespace View
                 RenderSettings.skybox = null;
             }
 
-            // DestroyImmediate is an error inside OnDestroy while playing and
-            // the only thing that works outside it, so which one is asked for
-            // depends on which the object is living through.
+            Discard(Sky);
+            Sky = null;
+        }
+
+        private static void Discard(Object made)
+        {
+            if (made == null)
+            {
+                return;
+            }
+
             if (Application.isPlaying)
             {
-                Destroy(Sky);
+                Destroy(made);
             }
             else
             {
-                DestroyImmediate(Sky);
+                DestroyImmediate(made);
             }
-
-            Sky = null;
         }
 
         private void Raise(
@@ -158,7 +126,7 @@ namespace View
             Bounds board,
             DressingSettings settings,
             Material sky,
-            Material land,
+            Material water,
             SkySettings look)
         {
             DressingSettings dressing = settings ?? DressingSettings.Default;
@@ -170,15 +138,25 @@ namespace View
             // is still the board the plain is meant to be laid around.
             Middle = new Vector3(board.center.x, 0f, board.center.z);
 
-            LandHeight = (Floor(map) * HexGeometry.LevelStep) - dressing.RimDrop;
+            WaterHeight = WaterLook.SurfaceHeight(Floor(map), dressing.RimDrop);
             Radius = Mathf.Min(
                 Reach(map) * SceneFraming.HorizonReachFactor,
                 SceneFraming.CameraFarClip * SceneFraming.HorizonFarClipShare);
 
             Sky = Dome(sky, look);
-            Land = Plain(land, look);
+            Water = Sea(water, look);
 
             Haze(map, look);
+            Ambient(look);
+        }
+
+        private static void Ambient(SkySettings look)
+        {
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = look.Zenith * SceneFraming.AmbientSkyShare;
+            RenderSettings.ambientEquatorColor = look.Haze * SceneFraming.AmbientHazeShare;
+            RenderSettings.ambientGroundColor = look.Land * SceneFraming.AmbientLandShare;
+            RenderSettings.ambientIntensity = 1f;
         }
 
         /// <summary>
@@ -217,39 +195,87 @@ namespace View
             return tinted;
         }
 
-        /// <summary>The flat land, laid at the height the board's rim reaches.</summary>
-        private MeshRenderer Plain(Material supplied, SkySettings look)
+        private static readonly (SceneryGroup Group, int Variant, float Bearing, float Reach, float Scale, float Turn, float Sink)[] Islets =
+        {
+            (SceneryGroup.Peak, 6, 296f, 24f, 2.6f, 20f, 0.4f),
+            (SceneryGroup.RimProp, 1, 292f, 6f, 9f, 140f, 0.05f),
+            (SceneryGroup.Peak, 7, 28f, 28f, 2.8f, 200f, 0.4f),
+            (SceneryGroup.Peak, 0, 66f, 16f, 1.6f, 75f, 0.45f),
+            (SceneryGroup.RimProp, 0, 82f, 6f, 10f, 10f, 0.05f),
+            (SceneryGroup.RimProp, 3, 104f, 11f, 7f, 260f, 0.05f),
+            (SceneryGroup.Peak, 5, 128f, 20f, 2.4f, 95f, 0.4f),
+            (SceneryGroup.RimProp, 2, 238f, 7f, 9f, 300f, 0.05f),
+            (SceneryGroup.Peak, 1, 262f, 14f, 1.5f, 160f, 0.45f),
+            (SceneryGroup.Peak, 3, 352f, 40f, 3.4f, 45f, 0.4f),
+            (SceneryGroup.RimProp, 4, 166f, 5f, 6f, 30f, 0.05f),
+        };
+
+        public Transform Islands { get; private set; }
+
+        private void SetPieces(SceneryModels scenery, Bounds board)
+        {
+            if (scenery == null || scenery.Surface == null)
+            {
+                return;
+            }
+
+            var host = new GameObject("Islands");
+            host.transform.SetParent(transform, worldPositionStays: false);
+            Islands = host.transform;
+
+            foreach (var islet in Islets)
+            {
+                Mesh mesh = scenery.MeshFor(islet.Group, islet.Variant);
+
+                if (mesh == null)
+                {
+                    continue;
+                }
+
+                Vector3 bearing = Quaternion.Euler(0f, islet.Bearing, 0f) * Vector3.forward;
+                var at = new Vector3(
+                    Middle.x + (bearing.x * (board.extents.x + islet.Reach)),
+                    WaterHeight - (islet.Sink * islet.Scale),
+                    Middle.z + (bearing.z * (board.extents.z + islet.Reach)));
+
+                var piece = new GameObject(mesh.name);
+                piece.transform.SetParent(host.transform, worldPositionStays: false);
+                piece.transform.localPosition = at;
+                piece.transform.localRotation = Quaternion.Euler(0f, islet.Turn, 0f);
+                piece.transform.localScale = Vector3.one * islet.Scale;
+                piece.AddComponent<MeshFilter>().sharedMesh = mesh;
+
+                var renderer = piece.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = scenery.Surface;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                renderer.receiveShadows = true;
+            }
+        }
+
+        private MeshRenderer Sea(Material supplied, SkySettings look)
         {
             Material material = supplied != null
-                ? supplied
-                : ViewMaterials.Matte("Land", look.Land);
+                ? new Material(supplied) { name = supplied.name + " (painted)" }
+                : WaterLook.Fallback();
 
             if (material == null)
             {
                 return null;
             }
 
-            var plain = new GameObject("Land");
-            plain.transform.SetParent(transform, worldPositionStays: false);
-            plain.transform.localPosition = Middle + (Vector3.up * LandHeight);
+            WaterLook.Paint(material, look);
+            _paintedWater = material;
 
-            plain.AddComponent<MeshFilter>().sharedMesh = Disc(Radius);
+            var sea = new GameObject("Water");
+            sea.transform.SetParent(transform, worldPositionStays: false);
+            sea.transform.localPosition = Middle + (Vector3.up * WaterHeight);
 
-            var renderer = plain.AddComponent<MeshRenderer>();
+            sea.AddComponent<MeshFilter>().sharedMesh = Disc(Radius);
 
-            // Casts and receives, like everything else drawn in this project
-            // -- there is no exemption and a play-mode test refuses to let one
-            // be invented. The first cut of this had casting off, on the
-            // argument that a flat plane's own shadow is the plane and so costs
-            // fill for nothing. True, and not the point: the rule is that every
-            // shadow here is thrown by real geometry at a real light, and a
-            // surface that quietly opts out of it is the first step to a
-            // painted one.
+            var renderer = sea.AddComponent<MeshRenderer>();
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             renderer.receiveShadows = true;
             renderer.sharedMaterial = material;
-
-            Land = renderer;
 
             return renderer;
         }
@@ -306,50 +332,80 @@ namespace View
                     map.Width * HexGeometry.AcrossFlats,
                     map.Height * HexGeometry.PointToPoint * 0.75f).magnitude);
 
-        /// <summary>
-        /// A flat fan of triangles, facing up.
-        /// </summary>
-        /// <remarks>
-        /// A disc rather than the quad it could have been: a square's corners
-        /// reach half again as far as its sides, so the haze that hides one
-        /// edge leaves the other showing, and the fix is either a much bigger
-        /// square or a shape whose edge is all the same distance away. This is
-        /// the second one.
-        /// </remarks>
         private static Mesh Disc(float radius)
         {
-            const int Segments = 72;
+            const int Segments = 160;
+            const float FirstRing = 1.2f;
+            const float Growth = 1.045f;
 
-            var vertices = new Vector3[Segments + 1];
-            var normals = new Vector3[Segments + 1];
-            var uv = new Vector2[Segments + 1];
-            var triangles = new int[Segments * 3];
+            var rings = new System.Collections.Generic.List<float> { 0f };
+            float step = FirstRing;
 
-            vertices[0] = Vector3.zero;
-            normals[0] = Vector3.up;
-            uv[0] = new Vector2(0.5f, 0.5f);
-
-            for (int step = 0; step < Segments; step++)
+            for (float reach = FirstRing; reach < radius; reach += step, step *= Growth)
             {
-                float angle = step * Mathf.PI * 2f / Segments;
-                float x = Mathf.Cos(angle);
-                float z = Mathf.Sin(angle);
-
-                vertices[step + 1] = new Vector3(x * radius, 0f, z * radius);
-                normals[step + 1] = Vector3.up;
-                uv[step + 1] = new Vector2((x + 1f) * 0.5f, (z + 1f) * 0.5f);
-
-                // Wound clockwise seen from below, which is anticlockwise seen
-                // from above -- the way round Unity draws a front face.
-                triangles[step * 3] = 0;
-                triangles[(step * 3) + 1] = ((step + 1) % Segments) + 1;
-                triangles[(step * 3) + 2] = step + 1;
+                rings.Add(reach);
             }
 
-            var mesh = new Mesh { name = "Land" };
+            rings.Add(radius);
+
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var triangles = new System.Collections.Generic.List<int>();
+
+            vertices.Add(Vector3.zero);
+
+            for (int ring = 1; ring < rings.Count; ring++)
+            {
+                float twist = (ring % 2) * 0.5f;
+
+                for (int segment = 0; segment < Segments; segment++)
+                {
+                    float angle = (segment + twist) * Mathf.PI * 2f / Segments;
+                    vertices.Add(new Vector3(Mathf.Cos(angle) * rings[ring], 0f, Mathf.Sin(angle) * rings[ring]));
+                }
+            }
+
+            for (int segment = 0; segment < Segments; segment++)
+            {
+                triangles.Add(0);
+                triangles.Add(1 + ((segment + 1) % Segments));
+                triangles.Add(1 + segment);
+            }
+
+            for (int ring = 1; ring < rings.Count - 1; ring++)
+            {
+                int inner = 1 + ((ring - 1) * Segments);
+                int outer = inner + Segments;
+                bool twisted = ring % 2 == 1;
+
+                for (int segment = 0; segment < Segments; segment++)
+                {
+                    int next = (segment + 1) % Segments;
+                    int a = inner + segment;
+                    int b = inner + next;
+                    int c = outer + segment;
+                    int d = outer + next;
+
+                    if (twisted)
+                    {
+                        triangles.AddRange(new[] { a, b, d, a, d, c });
+                    }
+                    else
+                    {
+                        triangles.AddRange(new[] { a, b, c, b, d, c });
+                    }
+                }
+            }
+
+            var normals = new Vector3[vertices.Count];
+
+            for (int index = 0; index < normals.Length; index++)
+            {
+                normals[index] = Vector3.up;
+            }
+
+            var mesh = new Mesh { name = "Water", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             mesh.SetVertices(vertices);
             mesh.SetNormals(normals);
-            mesh.SetUVs(0, uv);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateBounds();
 

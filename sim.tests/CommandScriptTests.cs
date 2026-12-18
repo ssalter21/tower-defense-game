@@ -96,13 +96,13 @@ public class CommandScriptTests
         // never decides, which is a shorter run that still produces an outcome.
         //
         // OBSERVED: replace the keyword comparison with a `continue`. The
-        // 'order' row is skipped, the script parses to one command, and this
+        // 'rally' row is skipped, the script parses to one command, and this
         // goes red having caught nothing -- a file half of which was ignored.
         ContentException thrown = Assert.Throws<ContentException>(
-            () => CommandScript.Parse("build 1 5 2\norder 0 1 4 0\n"));
+            () => CommandScript.Parse("build 1 5 2\nrally 0 1 4 0\n"));
 
         Assert.Equal(2, thrown.Line);
-        Assert.Contains("starts with 'order'", thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("starts with 'rally'", thrown.Message, StringComparison.Ordinal);
         Assert.Contains(
             "the rows this file has: build, place, upgrade",
             thrown.Message,

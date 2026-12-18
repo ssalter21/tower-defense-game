@@ -93,6 +93,10 @@ namespace View
         [Tooltip("This row's own death. Null for a creep drawn with MatchArt's shared pair.")]
         private AnimationClip deathClip;
 
+        [SerializeField]
+        [Tooltip("Baked by tools/bake-portraits.ps1 into Assets/Art/Portraits. Null for a row not baked yet.")]
+        private Texture2D portrait;
+
         /// <summary>A unit that stands there and holds nothing.</summary>
         public static UnitArt Of(int unitId, GameObject model, float scale) =>
             new UnitArt { unitId = unitId, model = model, scale = scale };
@@ -235,6 +239,16 @@ namespace View
 
             return copy;
         }
+
+        public UnitArt WithPortrait(Texture2D baked)
+        {
+            var copy = (UnitArt)MemberwiseClone();
+            copy.portrait = baked;
+
+            return copy;
+        }
+
+        public Texture2D Portrait => portrait;
 
         /// <summary>The row in <c>content/units.txt</c> this stands for.</summary>
         public int UnitId => unitId;
@@ -463,6 +477,12 @@ namespace View
         [Tooltip("Death_A. Played across exactly the tick duration the simulation gave the Dying state.")]
         private AnimationClip creepDeathClip;
 
+        [SerializeField]
+        private List<TowerScore> scores = new List<TowerScore>();
+
+        [SerializeField]
+        private Material glow;
+
         /// <summary>
         /// A bundle built in memory, for a caller that already has the assets
         /// in hand.
@@ -477,13 +497,37 @@ namespace View
         public static MatchArt Of(
             IEnumerable<UnitArt> units,
             AnimationClip walk,
-            AnimationClip death) =>
+            AnimationClip death,
+            IEnumerable<TowerScore> scores = null,
+            Material glow = null) =>
             new MatchArt
             {
                 units = new List<UnitArt>(units ?? throw new ArgumentNullException(nameof(units))),
                 creepWalkClip = walk,
                 creepDeathClip = death,
+                scores = new List<TowerScore>(scores ?? Array.Empty<TowerScore>()),
+                glow = glow,
             };
+
+        public IReadOnlyList<TowerScore> Scores => scores;
+
+        public Material Glow => glow;
+
+        public TowerScore ScoreFor(int unitId)
+        {
+            if (scores != null)
+            {
+                foreach (TowerScore score in scores)
+                {
+                    if (score != null && score.UnitId == unitId)
+                    {
+                        return score;
+                    }
+                }
+            }
+
+            return null;
+        }
 
         /// <summary>Every unit type that has art, in the order it was wired.</summary>
         public IReadOnlyList<UnitArt> Units => units;

@@ -1,0 +1,17 @@
+{
+  "outDir": "docs/chrome/wheel",
+  "width": 1600,
+  "shots": [
+    { "id": "empty", "label": "An empty hex: the nine roots, what the purse cannot cover in red and greyed, the first wedge under the pointer", "state": "build-wheel", "hover": 0,
+      "notes": "The opening purse, nothing placed. The wheel opens on the free cell nearest the middle of the screen." },
+
+    { "id": "occupied", "label": "An archer's wheel: the ranger it climbs to, and the capstone's wordless place above that", "state": "build-offer", "place": "Archer", "hover": 0,
+      "notes": "Every edge from the archer's rung; content/upgrades.txt authors one." },
+
+    { "id": "edge", "label": "An archer down, then a hex low on the left: the wheel shifts on screen, clear of the wave bar, a line points back to its hex, and the Mage it cannot afford is red and greyed", "state": "build-wheel", "place": "Archer", "cell": "edge",
+      "notes": "The openable cell nearest the bottom-left corner above the wave bar, at 60 gold." },
+
+    { "id": "capstone-refused", "label": "Wave 2, no token yet: a Bishop's wheel shows the Consecration at 1 capstone, red and greyed", "state": "build-offer", "wave": 2, "place": "Cleric", "upgrade": "Bishop",
+      "notes": "A capstone edge shows its cost and refuses while no token is banked." }
+  ]
+}

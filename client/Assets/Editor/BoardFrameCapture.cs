@@ -13,6 +13,8 @@ namespace View.Editor
 
         public const string WidthArgument = "-boardWidth";
 
+        public const string SeedArgument = "-boardSeed";
+
         public const string MatchFrameName = "board-match.png";
 
         public const string PlanFrameName = "board-plan.png";
@@ -32,6 +34,9 @@ namespace View.Editor
 
         public static void Run()
         {
+            using var motion = ChromeMotion.Stop();
+            AmbientClock.Pin(0f);
+
             string root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
             string outDir = BatchArguments.Value(OutDirArgument) ?? Path.Combine(root, "docs", "frames", "board");
             int width = ParseInt(BatchArguments.Value(WidthArgument), 1600);
@@ -39,7 +44,15 @@ namespace View.Editor
 
             Directory.CreateDirectory(outDir);
 
-            HexMap map = StreamingContent.ReadMap();
+            string seedText = BatchArguments.Value(SeedArgument);
+            bool generated = !string.IsNullOrWhiteSpace(seedText);
+            HexMap map = generated
+                ? StreamingContent.GeneratedMap(ulong.Parse(seedText, CultureInfo.InvariantCulture))
+                : StreamingContent.ReadMap();
+            string prefix = generated ? "board-seed-" + seedText.Trim() + "-" : "board-";
+            string matchName = generated ? prefix + "match.png" : MatchFrameName;
+            string planName = generated ? prefix + "plan.png" : PlanFrameName;
+            string checkName = generated ? prefix + "check.png" : CheckName;
             (int column, int row) steepest = SteepestCorridorCell(map);
             Vector3 steepestPoint = HexGeometry.ToWorld(steepest.column, steepest.row, map.LevelAt(steepest.column, steepest.row));
 
@@ -52,7 +65,12 @@ namespace View.Editor
             try
             {
                 var scene = host.AddComponent<MatchRoot>();
-                scene.Build(map, MatchSceneBuilder.Tiles(), MatchSceneBuilder.Scenery(), MatchSceneBuilder.Dressing());
+                scene.Build(
+                    map,
+                    MatchSceneBuilder.Tiles(),
+                    MatchSceneBuilder.Scenery(),
+                    MatchSceneBuilder.Dressing(),
+                    generated ? BoardDressing.Empty : null);
 
                 Camera camera = scene.CameraRig.Camera;
                 camera.backgroundColor = SceneFraming.BackgroundColor;
@@ -80,9 +98,9 @@ namespace View.Editor
 
                 check = SideBySide(matchCrop, planCrop);
 
-                Save(match, Path.Combine(outDir, MatchFrameName));
-                Save(plan, Path.Combine(outDir, PlanFrameName));
-                Save(check, Path.Combine(outDir, CheckName));
+                Save(match, Path.Combine(outDir, matchName));
+                Save(plan, Path.Combine(outDir, planName));
+                Save(check, Path.Combine(outDir, checkName));
             }
             finally
             {
@@ -98,7 +116,7 @@ namespace View.Editor
             }
 
             Debug.Log(
-                "BoardFrameCapture: wrote " + MatchFrameName + ", " + PlanFrameName + " and " + CheckName + " to " + outDir
+                "BoardFrameCapture: wrote " + matchName + ", " + planName + " and " + checkName + " to " + outDir
                 + "; the check crops corridor cell " + steepest.column.ToString(CultureInfo.InvariantCulture)
                 + "," + steepest.row.ToString(CultureInfo.InvariantCulture)
                 + " (level " + map.LevelAt(steepest.column, steepest.row).ToString(CultureInfo.InvariantCulture)
@@ -114,7 +132,7 @@ namespace View.Editor
             {
                 for (int column = 0; column < map.Width; column++)
                 {
-                    if (map.CellAt(column, row) == MapCell.Ground)
+                    if (!MapCells.IsCorridor(map.CellAt(column, row)))
                     {
                         continue;
                     }

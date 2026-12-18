@@ -1,0 +1,42 @@
+# What each picture in this directory was drawn from: one line per
+# picture, and a digest over content/map.txt, content/units.txt,
+# content/upgrades.txt and content/dressing.txt as they stood when it
+# was captured.
+#
+# WRITTEN BY THE CAPTURE AND NEVER BY HAND. It says a picture was drawn,
+# and only the thing that drew it knows that. tools/check-docs.ps1 reads
+# it where a commit date cannot answer -- a re-render that came out
+# pixel-identical leaves git nothing to date.
+#
+#       picture                        drawn from
+
+picture  board-seed-1-check.png          F32F6D6C8A8AF65E
+picture  board-seed-1-match.png          F32F6D6C8A8AF65E
+picture  board-seed-1-plan.png           F32F6D6C8A8AF65E
+picture  board-seed-2-check.png          F32F6D6C8A8AF65E
+picture  board-seed-2-match.png          F32F6D6C8A8AF65E
+picture  board-seed-2-plan.png           F32F6D6C8A8AF65E
+picture  board-seed-3-check.png          F32F6D6C8A8AF65E
+picture  board-seed-3-match.png          F32F6D6C8A8AF65E
+picture  board-seed-3-plan.png           F32F6D6C8A8AF65E
+picture  bonus-damage.png                F32F6D6C8A8AF65E
+picture  bonus-range.png                 F32F6D6C8A8AF65E
+picture  capstone-celebration.png        F32F6D6C8A8AF65E
+picture  creep-card-box.png              F32F6D6C8A8AF65E
+picture  creep-card-fiend.png            F32F6D6C8A8AF65E
+picture  creep-card-list.png             F32F6D6C8A8AF65E
+picture  creep-card-tallest.png          F32F6D6C8A8AF65E
+picture  effect-blessing.png             F32F6D6C8A8AF65E
+picture  effect-overgrowth.png           F32F6D6C8A8AF65E
+picture  effect-shield-wall.png          F32F6D6C8A8AF65E
+picture  hover-damage.png                F32F6D6C8A8AF65E
+picture  hover-range.png                 F32F6D6C8A8AF65E
+picture  hover-tower.png                 F32F6D6C8A8AF65E
+picture  replay-resumed.png              F32F6D6C8A8AF65E
+picture  sell-choice.png                 F32F6D6C8A8AF65E
+picture  sight-cut.png                   F32F6D6C8A8AF65E
+picture  steppers.png                    F32F6D6C8A8AF65E
+picture  tower-card-druid.png            F32F6D6C8A8AF65E
+picture  tower-card-paladin.png          F32F6D6C8A8AF65E
+picture  tower-review-earlier.png        F32F6D6C8A8AF65E
+picture  tower-review.png                F32F6D6C8A8AF65E

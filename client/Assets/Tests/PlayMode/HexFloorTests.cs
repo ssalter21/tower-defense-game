@@ -554,7 +554,11 @@ namespace Tests.PlayMode
 
             Assert.That(
                 producers.Select(m => m.DeclaringType.Name + "." + m.Name),
-                Is.EqualTo(new[] { nameof(StreamingContent) + "." + nameof(StreamingContent.ReadMap) }),
+                Is.EquivalentTo(new[]
+                {
+                    nameof(StreamingContent) + "." + nameof(StreamingContent.ReadMap),
+                    nameof(StreamingContent) + "." + nameof(StreamingContent.GeneratedMap),
+                }),
                 "Something in the view is producing a map other than by handing bytes to the "
                 + "simulation's parser.");
         }

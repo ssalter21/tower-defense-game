@@ -85,6 +85,7 @@ namespace View.Editor
 
         public static void Run()
         {
+            using var motion = ChromeMotion.Stop();
             string root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
 
             string outDir = BatchArguments.Value(OutDirArgument)

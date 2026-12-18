@@ -43,4 +43,4 @@ that has not moved).
 
 Lives in `sim/UpgradeLadder.cs`, `Run.CapstoneTokens*`, `BuildPhase.Applied`, `CommandStream.Check`,
 `CoverThenUpgradeBot.BestCapstone`, `simcli/Ladder.cs`, `client/Assets/View/ComposedRound.cs`,
-`TowerPalette.PriceOfRung`, `RosterNames.cs`.
+`HexWheelChoices.Upgrades`, `RosterNames.cs`.

@@ -344,6 +344,8 @@ public class DerivationTests
         // than quietly recomputed. Repeating the observation on this build gives
         // a different pair and the same answer.
         (14u, 0xDB1DD323BF7FC763UL),
+        (15u, 0x7AF27D7112DBB725UL),
+        (16u, 0x6C0A59082A397B9DUL),
     };
 
     /// <summary>
@@ -398,6 +400,7 @@ public class DerivationTests
         bonus 25
         health 800
         snapshot 10 25
+        vantage 1000 25
         """;
 
     private const string FingerprintWave = "order  0  1  3  0";
@@ -885,7 +888,7 @@ public class DerivationTests
     public void No_single_hex_of_the_committed_map_can_be_changed_without_something_noticing()
     {
         // The exhaustive form. Every cell of the committed grid, changed to each
-        // of the other three kinds, and every one of them either refused by the
+        // of the other kinds, and every one of them either refused by the
         // corridor assertion or landing on a different map hash. Nothing is
         // allowed to load quietly with the hash it had.
         HexMap committed = HexMap.Parse(File.ReadAllText(RepoLayout.MapFile));
@@ -897,7 +900,7 @@ public class DerivationTests
 
         for (int index = 0; index < cells.Length; index++)
         {
-            for (byte kind = 0; kind <= (byte)MapCell.Exit; kind++)
+            for (byte kind = 0; kind <= (byte)MapCell.Rock; kind++)
             {
                 if (cells[index] == kind)
                 {
@@ -921,7 +924,7 @@ public class DerivationTests
             }
         }
 
-        Assert.Equal(cells.Length * 3, refused + rehashed);
+        Assert.Equal(cells.Length * (byte)MapCell.Rock, refused + rehashed);
         Assert.True(refused > 0, "The corridor assertion caught none of them, which cannot be right.");
     }
 
@@ -1054,7 +1057,7 @@ public class DerivationTests
         WaveScript wave = WaveScript.Parse("fingerprint wave", FingerprintWave, types);
 
         var match = new Match(map, TheRuleset.Committed(), layout, wave, FingerprintSeed);
-        Hash64 fingerprint = Hash64.Start("rule-fingerprint/11").Add(unchecked((long)match.StateHash.Value));
+        Hash64 fingerprint = Hash64.Start("rule-fingerprint/12").Add(unchecked((long)match.StateHash.Value));
 
         for (int tick = 0; tick < FingerprintTicks && !match.IsFinished; tick++)
         {
@@ -1069,9 +1072,52 @@ public class DerivationTests
             .Add(result.FinalTick)
             .Add(unchecked((long)result.RollingStateHash.Value));
 
-        return PaidForKillingIntoFingerprint(
-            ShapedIntoFingerprint(
-                FoughtIntoFingerprint(PaidIntoFingerprint(ComposedIntoFingerprint(fingerprint)))));
+        return SightedIntoFingerprint(
+            PaidForKillingIntoFingerprint(
+                ShapedIntoFingerprint(
+                    FoughtIntoFingerprint(PaidIntoFingerprint(ComposedIntoFingerprint(fingerprint))))));
+    }
+
+    private const string FingerprintSightMap = """
+        S####E
+        ......
+        ......
+
+        aaaaaa
+        aaecaa
+        aaaaaa
+        """;
+
+    private const string FingerprintSightDefense = """
+        tower  3  1  2
+        tower  4  2  2
+        tower  5  4  2
+        """;
+
+    private static Hash64 SightedIntoFingerprint(Hash64 fingerprint)
+    {
+        UnitTypeTable types = UnitTypeTable.Parse("fingerprint shot units", FingerprintShotUnits);
+        HexMap map = HexMap.Parse("fingerprint sight map", FingerprintSightMap);
+
+        var match = new Match(
+            map,
+            TheRuleset.Committed(),
+            TowerLayout.Parse("fingerprint sight defense", FingerprintSightDefense, types),
+            WaveScript.Parse("fingerprint shot wave", FingerprintShotWave, types),
+            FingerprintSeed);
+
+        for (int tick = 0; tick < FingerprintTicks && !match.IsFinished; tick++)
+        {
+            match.Advance(1);
+            fingerprint = fingerprint.Add(unchecked((long)match.StateHash.Value));
+        }
+
+        MatchResult result = match.Result();
+
+        return fingerprint
+            .Add(result.Leaked, result.Total)
+            .Add(result.FinalTick)
+            .Add(unchecked((long)result.RollingStateHash.Value));
     }
 
     /// <summary>
@@ -1375,6 +1421,7 @@ public class DerivationTests
                 CostTable.From(rules, types),
                 types,
                 map,
+                rules,
                 Board.Empty);
 
         fingerprint = fingerprint.Add(composed.Wave.Count, composed.Wave.TotalUnits);
@@ -1411,6 +1458,7 @@ public class DerivationTests
                 CostTable.From(rules, types),
                 types,
                 map,
+                rules,
                 Board.Empty);
 
         return fingerprint.Add(carried.Spent, carried.Wave.TotalUnits);

@@ -1,0 +1,14 @@
+{
+  "outDir": "docs/chrome",
+  "width": 1600,
+  "shots": [
+    { "id": "as-built-build", "label": "The opening build phase", "state": "build",
+      "notes": "A hundred gold, nothing placed, nothing sent." },
+    { "id": "as-built-placed", "label": "A tower down and a wave started", "state": "build-placed",
+      "notes": "One soldier and two creeps." },
+    { "id": "as-built-offer", "label": "The wheel open on an archer", "state": "build-offer", "place": "Archer",
+      "notes": "The one edge content/upgrades.txt authors from it: archer into ranger." },
+    { "id": "chosen-hex-wheel", "label": "The wheel as chosen: open on an empty hex with every root", "state": "build-wheel",
+      "notes": "Candidates 1a, 2, 3a and 4b of docs/chrome/hex-wheel, built." }
+  ]
+}

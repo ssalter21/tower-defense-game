@@ -105,6 +105,32 @@ namespace Sim
                 {
                     Row(text, Action(command.Wave, command.Actions[action]));
                 }
+
+                for (int slot = 0; slot < command.Slots.Count; slot++)
+                {
+                    if (command.Slots[slot].Delay != 0)
+                    {
+                        Row(text, Opens(CommandScript.DelayWord, command.Wave)
+                            .Append(Column(Number(slot + 1), TypeIdWidth))
+                            .Append(Number(command.Slots[slot].Delay)));
+                    }
+                }
+
+                for (int pick = 0; pick < command.Picks.Count; pick++)
+                {
+                    Row(text, Opens(CommandScript.PickWord, command.Wave).Append(Number(command.Picks[pick])));
+                }
+
+                for (int order = 0; order < command.Orders.Count; order++)
+                {
+                    TimedOrder given = command.Orders[order];
+
+                    Row(text, Opens(CommandScript.OrderWord, command.Wave)
+                        .Append(Column(Number(given.OrderId), TypeIdWidth))
+                        .Append(Column(Number(given.Column), ColumnWidth))
+                        .Append(Column(Number(given.Row), ColumnWidth))
+                        .Append(Number(given.Tick)));
+                }
             }
 
             return text.ToString();
@@ -134,7 +160,11 @@ namespace Sim
             Opens(CommandScript.WordFor(action.Kind), wave)
                 .Append(Column(Number(action.TypeId), TypeIdWidth))
                 .Append(Column(Number(action.Column), ColumnWidth))
-                .Append(Number(action.Row));
+                .Append(action.Kind == ActionKind.Merge
+                    ? Column(Number(action.Row), ColumnWidth)
+                        + Column(Number(action.OtherColumn), ColumnWidth)
+                        + Number(action.OtherRow)
+                    : Number(action.Row));
 
         /// <summary>The keyword and the wave every row of either kind opens with.</summary>
         private static StringBuilder Opens(string word, int wave) =>

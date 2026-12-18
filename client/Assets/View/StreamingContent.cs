@@ -67,6 +67,10 @@ namespace View
         /// </remarks>
         public const string UpgradesFileName = "upgrades.txt";
 
+        public const string ModifiersFileName = "modifiers.txt";
+
+        public const string OrdersFileName = "orders.txt";
+
         /// <summary>The six towers the match is fought by.</summary>
         public const string DefenseFileName = "defense.txt";
 
@@ -142,6 +146,8 @@ namespace View
         /// </remarks>
         public const string DressingFileName = "dressing.txt";
 
+        public const string TerrainFileName = "terrain.txt";
+
         /// <summary>
         /// Every content file the player has to be able to read, in the order a
         /// match needs them: the types first, because the defense and the wave
@@ -181,6 +187,7 @@ namespace View
             WaveFileName,
             FieldFileName,
             ReplayFileName,
+            TerrainFileName,
         };
 
         /// <summary>
@@ -305,6 +312,11 @@ namespace View
             return types.WithLadder(ReadUpgrades(types));
         }
 
+        public static UnitTypeTable ReadRunTypes() =>
+            ReadUnitTypes()
+                .WithModifiers(ModifierTable.ParseUtf8(ModifiersFileName, Read(ModifiersFileName)))
+                .WithOrders(OrderTable.ParseUtf8(OrdersFileName, Read(OrdersFileName)));
+
         /// <summary>
         /// The upgrade ladder itself, parsed against
         /// <paramref name="types"/>.
@@ -330,6 +342,12 @@ namespace View
             Ruleset.ParseUtf8(RulesetFileName, Read(RulesetFileName));
 
         /// <summary>The defense, parsed against <paramref name="types"/>.</summary>
+        public static HexMap GeneratedMap(ulong seed) =>
+            MapGenerator.ForRun(ReadTerrain(), ReadRuleset(), seed);
+
+        public static TerrainRules ReadTerrain() =>
+            TerrainRules.ParseUtf8(TerrainFileName, Read(TerrainFileName));
+
         public static TowerLayout ReadDefense(UnitTypeTable types) =>
             TowerLayout.ParseUtf8(DefenseFileName, Read(DefenseFileName), types);
 

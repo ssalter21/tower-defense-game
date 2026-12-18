@@ -229,9 +229,8 @@ namespace Tests.PlayMode
 
             Assert.That(
                 Wording(root.Wave.Boxes[0]),
-                Does.Not.Contain("gold"),
-                "A box is a creep and a count. What it costs is said where the buying is decided, which "
-                + "is the box's own list.");
+                Does.Contain("62 gold"),
+                "A box carries its own plus and minus, so what that many cost is said beside the count.");
 
             foreach (VisualElement box in root.Wave.Boxes)
             {
@@ -312,8 +311,8 @@ namespace Tests.PlayMode
         /// <b>The whole wave is bought from the same purse as the towers.</b> A
         /// phase whose towers ate its wave is not composable, so what a box
         /// offers is priced against what the board has already spent — and the
-        /// other way round, a hex stops lighting once the wave has eaten the
-        /// gold.
+        /// other way round, the wheel refuses a tower once the wave has eaten
+        /// the gold.
         /// </summary>
         [Test]
         public void TheWaveAndTheTowersSpendOnePurse()
@@ -326,8 +325,7 @@ namespace Tests.PlayMode
                 "Thirteen of the seventeen walking rows, at 50 gold — the Frost Wight at 53 is the first "
                 + "the purse does not reach.");
 
-            Select(root, ArcherId);
-            root.Pointer.Click(ScreenPointOf(root, FreeColumn, FreeRow));
+            Place(root, ArcherId, FreeColumn, FreeRow);
 
             Assert.That(root.Composing.Gold, Is.EqualTo(10), "Fifty, less an Archer.");
             Assert.That(
@@ -341,7 +339,7 @@ namespace Tests.PlayMode
             Assert.That(
                 root.Composing.Allows(BuildAction.Of(ActionKind.Place, ArcherId, 5, 0)),
                 Is.False,
-                "And a wave that has eaten the purse is a hex that no longer lights.");
+                "And a wave that has eaten the purse is a tower the wheel refuses.");
         }
 
         /// <summary>
@@ -618,11 +616,12 @@ namespace Tests.PlayMode
                 Has.Member(SkeletonWarriorId),
                 "A Skeleton Warrior is 31 out of 60.");
 
-            Select(root, ArcherId);
-
-            Assert.That(root.Pointer.Click(ScreenPointOf(root, FreeColumn, FreeRow)), Is.True);
+            Assert.That(root.Pointer.Click(ScreenPointOf(root, FreeColumn, FreeRow)), Is.False);
+            Assert.That(root.Wheel.IsOpen, Is.True, "The click opens the wheel on the hex.");
+            Assert.That(root.Wave.IsListing, Is.False, "And the list went with it, before anything was bought.");
+            Assert.That(root.Pointer.Choose(IndexInPalette(root, ArcherId)), Is.True);
             Assert.That(root.Composing.Gold, Is.EqualTo(20), "Sixty, less an Archer.");
-            Assert.That(root.Wave.IsListing, Is.False, "And the list it priced went with it.");
+            Assert.That(root.Wave.IsListing, Is.False);
 
             // Which is also the whole of the dismissal: there is no other way to
             // put a box's list away without taking something out of it.
@@ -640,17 +639,15 @@ namespace Tests.PlayMode
         {
             MatchRoot root = Building(Opening(gold: 120));
 
-            Select(root, ArcherId);
-            root.Pointer.Click(ScreenPointOf(root, FreeColumn, FreeRow));
+            Place(root, ArcherId, FreeColumn, FreeRow);
             root.Pointer.Click(ScreenPointOf(root, FreeColumn, FreeRow));
 
-            Assert.That(root.Palette.IsOffering, Is.True);
+            Assert.That(root.Wheel.IsOpen, Is.True);
 
             root.Wave.Open(0);
 
             Assert.That(root.Wave.IsListing, Is.True);
-
-            root.Palette.Take(Types().ById(RangerId));
+            Assert.That(root.Pointer.Choose(WedgeOf(root, RangerId)), Is.True);
 
             Assert.That(root.Composing.Gold, Is.EqualTo(40), "A hundred and twenty, less 40 and 40.");
             Assert.That(root.Wave.IsListing, Is.False);
@@ -840,8 +837,7 @@ namespace Tests.PlayMode
         /// <remarks>
         /// Both ends are asserted, because an assertion only that the top of the
         /// screen is clear passes just as well when the panel was never laid out
-        /// at all. This row sits above the palette, so it pins a different band
-        /// of the screen than <see cref="BuildingTests"/> does.
+        /// at all.
         /// </remarks>
         [UnityTest]
         public IEnumerator TheWaveRowSwallowsTheClicksThatLandOnIt()
@@ -851,24 +847,22 @@ namespace Tests.PlayMode
             yield return null;
             yield return null;
 
-            // The wave row sits directly on the palette, which sits on the
-            // bottom edge, on a panel laid out 1080 high and scaled to the
-            // window's height.
+            // The wave row sits on the bottom edge, on a panel laid out 1080
+            // high and scaled to the window's height.
             float scale = Screen.height / 1080f;
-            float middle = TowerPalette.BarHeight + (WaveBar.BarHeight * 0.5f);
+            float middle = WaveBar.BarHeight * 0.5f;
             var onTheRow = new Vector2(Screen.width * 0.5f, middle * scale);
             var overTheBoard = new Vector2(Screen.width * 0.5f, Screen.height * 0.8f);
 
             Assert.That(root.Wave.Covers(onTheRow), Is.True, "A point on the wave row.");
             Assert.That(root.Wave.Covers(overTheBoard), Is.False, "A point well above it.");
 
-            Select(root, ArcherId);
-
             Assert.That(root.Pointer.Click(onTheRow), Is.False);
             Assert.That(
                 root.Composing.Phase.Actions.Count,
                 Is.EqualTo(0),
                 "A click on the row must not also land on the board behind it.");
+            Assert.That(root.Wheel.IsOpen, Is.False, "Nor open the wheel on the hex behind it.");
 
             root.Pointer.Point(onTheRow);
 
@@ -906,7 +900,8 @@ namespace Tests.PlayMode
                 CostTable.From(rules, types),
                 types,
                 StreamingContent.ReadMap(),
-                Board.Empty);
+                Board.Empty,
+                rules);
         }
 
         private static UnitTypeTable Types() => StreamingContent.ReadUnitTypes();
@@ -951,6 +946,7 @@ namespace Tests.PlayMode
                 CostTable.From(StreamingContent.ReadRuleset(), types),
                 types,
                 StreamingContent.ReadMap(),
+                StreamingContent.ReadRuleset(),
                 Board.Empty);
         }
 
@@ -978,19 +974,46 @@ namespace Tests.PlayMode
             Assert.Fail("Box " + index + " does not offer type id " + typeId);
         }
 
-        private static void Select(MatchRoot root, int typeId)
+        private static void Place(MatchRoot root, int typeId, int column, int row)
+        {
+            root.Pointer.Click(ScreenPointOf(root, column, row));
+
+            Assert.That(
+                root.Pointer.Choose(IndexInPalette(root, typeId)),
+                Is.True,
+                "The wheel did not stand type id " + typeId + " at " + column + ", " + row);
+        }
+
+        private static int IndexInPalette(MatchRoot root, int typeId)
         {
             for (int index = 0; index < root.Composing.Palette.Count; index++)
             {
                 if (root.Composing.Palette[index].Id == typeId)
                 {
-                    root.Pointer.Shortcut(index);
-
-                    return;
+                    return index;
                 }
             }
 
-            Assert.Fail("No palette entry for type id " + typeId);
+            Assert.Fail("No root on the wheel for type id " + typeId);
+
+            return -1;
+        }
+
+        private static int WedgeOf(MatchRoot root, int typeId)
+        {
+            for (int index = 0; index < root.Wheel.Wedges.Count; index++)
+            {
+                HexWheelWedge wedge = root.Wheel.Wedges[index];
+
+                if (!wedge.Undesigned && wedge.Type.Id == typeId)
+                {
+                    return index;
+                }
+            }
+
+            Assert.Fail("The wheel does not carry type id " + typeId);
+
+            return -1;
         }
 
         private static Vector2 ScreenPointOf(MatchRoot root, int column, int row) =>

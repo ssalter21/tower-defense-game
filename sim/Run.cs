@@ -87,7 +87,7 @@ namespace Sim
     /// </para>
     /// <para>
     /// <b>Health is denominated in gold and cannot be repaired.</b> A leaked
-    /// creep costs its price one for one, so underbuilding a defense to fund an
+    /// creep costs its price scaled by the health it has left, so underbuilding a defense to fund an
     /// offense <i>is</i> spending health, and the exchange rate is legible
     /// without a table. What a round costs is the field's <b>average</b> rather
     /// than its sum, so ten opponents' leaks do not kill everybody at once. The
@@ -116,7 +116,7 @@ namespace Sim
     /// round alone.
     /// </para>
     /// </remarks>
-    public sealed class Run
+    public sealed partial class Run
     {
         /// <summary>How many waves a run lasts unless the caller says otherwise.</summary>
         public const int DefaultWaves = 10;
@@ -187,6 +187,8 @@ namespace Sim
 
         private readonly List<RoundOrders> _sent = new List<RoundOrders>();
 
+        private readonly List<LobbyField?> _lobbies = new List<LobbyField?>();
+
         private RunOutcome _outcome;
 
         private PerformanceField? _field;
@@ -198,6 +200,10 @@ namespace Sim
         /// disagree with the rounds that were played.
         /// </summary>
         private int _capstoneTokensSpent;
+
+        private int[] _held = new int[0];
+
+        private readonly int _capstoneTokensHanded;
 
         /// <summary>
         /// Builds a run. Everything it will ever know arrives here: nothing in
@@ -275,6 +281,25 @@ namespace Sim
             _outcome = Folded(_rounds);
         }
 
+        internal Run(
+            HexMap map,
+            Ruleset rules,
+            UnitTypeTable types,
+            UpgradeLadder ladder,
+            RoundOrders opponent,
+            ulong seed,
+            Board board,
+            int gold,
+            int capstoneTokens,
+            IReadOnlyList<int> picks)
+            : this(map, rules, types, ladder, FieldPool.Of(new[] { opponent }), seed, 1, 1, false)
+        {
+            Board = board ?? throw new ArgumentNullException(nameof(board));
+            Purse = Purse.Holding(gold);
+            _capstoneTokensHanded = capstoneTokens;
+            _held = ModifierTable.Ascending(picks);
+        }
+
         /// <summary>The seed every draw in this run is derived from.</summary>
         public ulong Seed { get; }
 
@@ -300,6 +325,101 @@ namespace Sim
         /// run reads the tables the run is actually playing.
         /// </summary>
         public Ruleset Rules { get; }
+
+        public ModifierTable Modifiers => Types.Modifiers;
+
+        public IReadOnlyList<int> Picks => _held;
+
+        public UnitTypeTable TypesInForce => Types.Under(_held);
+
+        public Ruleset RulesInForce => Modifiers.Under(Rules, _held);
+
+        public int ForecastsHeld => Modifiers.ForecastsIn(_held);
+
+        public IReadOnlyList<int> Offer => OfferAt(Round + 1);
+
+        public IReadOnlyList<int> OfferAt(int round) => Modifiers.OfferAt(Seed, round);
+
+        internal int[] PicksAfter(int round, IReadOnlyList<int> held, IReadOnlyList<int> picks)
+        {
+            if (picks.Count == 0)
+            {
+                return ToArray(held);
+            }
+
+            string phase = "The build phase of round " + round.ToString(CultureInfo.InvariantCulture);
+
+            if (picks.Count > 1)
+            {
+                throw new SimulationException(
+                    phase
+                    + " picks "
+                    + picks.Count.ToString(CultureInfo.InvariantCulture)
+                    + " modifiers. An offer is taken once: one of its three, or none.");
+            }
+
+            int pick = picks[0];
+            IReadOnlyList<int> offer = OfferAt(round);
+
+            if (offer.Count == 0)
+            {
+                throw new SimulationException(
+                    phase
+                    + " picks modifier id "
+                    + pick.ToString(CultureInfo.InvariantCulture)
+                    + ", and round "
+                    + round.ToString(CultureInfo.InvariantCulture)
+                    + " has no offer. Modifiers are offered in the build phases of rounds "
+                    + ModifierTable.OfferRoundsInWords()
+                    + (Modifiers.Count == 0 ? ", and this run's content carries no modifier table." : "."));
+            }
+
+            bool offered = false;
+
+            for (int index = 0; index < offer.Count; index++)
+            {
+                offered |= offer[index] == pick;
+            }
+
+            if (!offered)
+            {
+                throw new SimulationException(
+                    phase
+                    + " picks modifier id "
+                    + pick.ToString(CultureInfo.InvariantCulture)
+                    + ", which is not in its offer of "
+                    + string.Join(", ", Array.ConvertAll(ToArray(offer), id => id.ToString(CultureInfo.InvariantCulture)))
+                    + ". A pick is one of the three the round offers, which every player of the run's seed is "
+                    + "offered alike.");
+            }
+
+            var kept = new List<int>(held);
+
+            if (kept.Contains(pick))
+            {
+                throw new SimulationException(
+                    phase
+                    + " picks modifier id "
+                    + pick.ToString(CultureInfo.InvariantCulture)
+                    + ", which this run already holds. A modifier is held once, for the rest of the run.");
+            }
+
+            kept.Add(pick);
+
+            return ModifierTable.Ascending(kept);
+        }
+
+        private static int[] ToArray(IReadOnlyList<int> values)
+        {
+            var array = new int[values.Count];
+
+            for (int index = 0; index < array.Length; index++)
+            {
+                array[index] = values[index];
+            }
+
+            return array;
+        }
 
         /// <summary>The unit table every creep and every cost in this run is read out of.</summary>
         public UnitTypeTable Types { get; }
@@ -373,7 +493,7 @@ namespace Sim
         /// priced in it.
         /// </remarks>
         public int CapstoneTokens =>
-            CapstoneTokensGrantedThrough(Round + 1) - _capstoneTokensSpent;
+            CapstoneTokensGrantedThrough(Round + 1) + _capstoneTokensHanded - _capstoneTokensSpent;
 
         /// <summary>
         /// How many capstone tokens a run has been granted by the time round
@@ -527,7 +647,7 @@ namespace Sim
         /// <para>
         /// The decision is checked against this run's upgrade ladder, this run's
         /// board and map, and this run's purse -- by
-        /// <see cref="BuildPhase.Resolve(int, WaveScript, UpgradeLadder, Purse, int, CostTable, UnitTypeTable, HexMap, Board)"/>,
+        /// <see cref="BuildPhase.Resolve(int, WaveScript, UpgradeLadder, Purse, int, CostTable, UnitTypeTable, HexMap, Ruleset, Board)"/>,
         /// which is the surface a stored command stream is validated against
         /// too, so there is one implementation of the rules and not two.
         /// </para>
@@ -578,14 +698,15 @@ namespace Sim
                 throw new ArgumentNullException(nameof(phase));
             }
 
+            int[] held = PicksAfter(Round + 1, _held, phase.Picks);
             Build build = phase.Resolve(
-                Round + 1, Carrying, Ladder, Purse, CapstoneTokens, Costs, Types, Map, Board);
-            RoundOrders orders = RoundOrders.Of(build.Board.Layout(), build.Wave);
+                Round + 1, Carrying, Ladder, Purse, CapstoneTokens, Costs, Types, Map, Rules, Board);
+            RoundOrders orders = RoundOrders.Of(build.Layout, build.Wave, held, Types);
 
             RequireUnfinished();
 
             (RoundOutcome outcome, WavePayment payment, FieldDraw field) = Play(
-                orders, build.Purse, build.CapstoneTokensSpent, build.Board);
+                orders, build.Purse, build.CapstoneTokensSpent, build.Board, lobby: null);
 
             return new RoundReport(outcome, build, payment, field);
         }
@@ -672,6 +793,11 @@ namespace Sim
                     + "zero.");
             }
 
+            if (_lobbies[round] is LobbyField lobby)
+            {
+                return LobbyMatchAt(lobby, round, opponent, attacking);
+            }
+
             if (opponent < 0 || opponent >= FieldSize)
             {
                 throw new SimulationException(
@@ -721,7 +847,25 @@ namespace Sim
             RoundOrders orders,
             Purse purse,
             int tokensSpent,
-            Board board)
+            Board board,
+            LobbyField? lobby)
+        {
+            (RoundOutcome outcome, FieldDraw drawn) = lobby is null ? Resolved(orders) : LobbyResolved(orders, lobby);
+
+            // Interest, the flat base, a share of what this round's offense got
+            // past, and what its defense was paid for killing. Nothing is taken
+            // off anybody to pay any of it: the wave is paid for the damage it
+            // dealt and not against whichever opponent it was drawn against, and
+            // a bounty comes out of nowhere rather than out of the sender.
+            WavePayment payment = purse.CloseWave(
+                Modifiers.Under(Rules, orders.Picks), outcome.LeakCostDealt, outcome.BountyEarned);
+
+            Commit(orders, outcome, payment.Purse, tokensSpent, board, FoldedWith(outcome), lobby);
+
+            return (outcome, payment, drawn);
+        }
+
+        private (RoundOutcome Outcome, FieldDraw Field) Resolved(RoundOrders orders)
         {
             int round = _rounds.Count;
             FieldDraw drawn = FieldFor(round);
@@ -754,16 +898,7 @@ namespace Sim
                 (int)(taken / against.Count),
                 (int)(earned / against.Count));
 
-            // Interest, the flat base, a share of what this round's offense got
-            // past, and what its defense was paid for killing. Nothing is taken
-            // off anybody to pay any of it: the wave is paid for the damage it
-            // dealt and not against whichever opponent it was drawn against, and
-            // a bounty comes out of nowhere rather than out of the sender.
-            WavePayment payment = purse.CloseWave(Rules, outcome.LeakCostDealt, outcome.BountyEarned);
-
-            Commit(orders, outcome, payment.Purse, tokensSpent, board, FoldedWith(outcome));
-
-            return (outcome, payment, drawn);
+            return (outcome, drawn);
         }
 
         /// <summary>
@@ -782,12 +917,16 @@ namespace Sim
             Purse purse,
             int tokensSpent,
             Board board,
-            RunOutcome folded)
+            RunOutcome folded,
+            LobbyField? lobby)
         {
             _rounds.Add(outcome);
             _sent.Add(orders);
+            _lobbies.Add(lobby);
+            _boards.Add(board);
             Purse = purse;
             _capstoneTokensSpent += tokensSpent;
+            _held = ToArray(orders.Picks);
             Board = board;
             _outcome = folded;
         }
@@ -971,7 +1110,9 @@ namespace Sim
         /// for them separately would mean playing the pairing twice.
         /// </para>
         /// <para>
-        /// <b>A leaked creep costs what it cost to send, one for one</b>, so
+        /// <b>A leaked creep costs what it cost to send, scaled by the share of
+        /// its health it still had at the exit and rounded up</b> (see
+        /// <c>docs/adr/0080-a-wounded-leak-costs-its-remaining-share.md</c>), so
         /// what got past is the wave's own orders read off the cost table -- and
         /// <b>a body nobody sent is charged at the price of the row it was
         /// raised as</b>. A spawner puts bodies on the corridor that no order
@@ -996,25 +1137,24 @@ namespace Sim
             RoundOrders against,
             int round,
             int opponent,
-            Side side)
-        {
-            Match match = MatchFor(sent, against, round, opponent, side);
-            MatchResult result = match.Resolve();
+            Side side) =>
+            Scored(MatchFor(sent, against, round, opponent, side), Walking(sent, against, side), Costs);
 
-            WaveScript wave = Walking(sent, against, side);
-            IReadOnlyList<int> leaked = match.LeakedByOrder;
-            IReadOnlyList<int> raised = match.LeakedRaisedByOrder;
+        internal static (int LeakCost, int Bounty) Scored(Match match, WaveScript wave, CostTable costs)
+        {
+            MatchResult result = match.Resolve();
+            IReadOnlyList<LeakedBody> leaked = match.LeakedBodies;
             long cost = 0;
 
             for (int index = 0; index < leaked.Count; index++)
             {
-                UnitType type = wave.Orders[index].Type;
+                LeakedBody body = leaked[index];
+                UnitType type = wave.Orders[body.OrderIndex].Type;
+                UnitType? priced = body.Raised ? type.Raises : type;
 
-                cost += Costs.PriceOf(Purchase.Unit(type.Id), leaked[index]);
-
-                if (type.Raises is UnitType puts)
+                if (priced is not null)
                 {
-                    cost += Costs.PriceOf(Purchase.Unit(puts.Id), raised[index]);
+                    cost += body.CostAt(costs.PriceOf(Purchase.Unit(priced.Id)));
                 }
             }
 
@@ -1110,11 +1250,11 @@ namespace Sim
         /// two walks is the side and nothing else.
         /// </summary>
         private static WaveScript Walking(RoundOrders sent, RoundOrders against, Side side) =>
-            side == Side.Defending ? against.Wave : sent.Wave;
+            side == Side.Defending ? against.FieldedWave : sent.FieldedWave;
 
         /// <summary>Whose defense stands in one side of a pairing: the other one's.</summary>
         private static TowerLayout Standing(RoundOrders sent, RoundOrders against, Side side) =>
-            side == Side.Defending ? sent.Defense : against.Defense;
+            side == Side.Defending ? sent.FieldedDefense : against.FieldedDefense;
 
         /// <summary>
         /// A stream position derived from the run's seed and from where in the

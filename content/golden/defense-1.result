@@ -1,10 +1,10 @@
-restaged   Restaged, not replayed: recorded under simulation version 14, content 3F3AFA6D24444F75 and ruleset D01EB9595248D3C9, run under simulation version 14, content 3F3AFA6D24444F75 and ruleset D01EB9595248D3C9. The outcome is what this defense and this wave do today, and it is not this record's result.
-replay bundle format 2, simulation version 14, content 3F3AFA6D24444F75
+restaged   Restaged, not replayed: recorded under simulation version 16, content 9F0C0798480D0E20 and ruleset B0E92BFFEA46B11E, run under simulation version 16, content 9F0C0798480D0E20 and ruleset B0E92BFFEA46B11E. The outcome is what this defense and this wave do today, and it is not this record's result.
+replay bundle format 2, simulation version 16, content 9F0C0798480D0E20
 seed       20260801
-defense    7A95A0A4A4891F61, read at defense record format 1
-wave       5F99F057D70612FE
-result     8 of 40 leaked, tick 5439 (181 seconds at 30 ticks a second), state 15B8B69BA91E40B8
-landmark  first-overtake           1096     22     17
-landmark  projectile-orphaned       890     28      0
-landmark  first-leak               1778     27      0
-landmark  last-creep-dies          5403    109      0
+defense    8916A754339D2C9C, read at defense record format 1
+wave       BE3F149CEFBE74E7
+result     5 of 40 leaked, tick 5531 (184 seconds at 30 ticks a second), state 27E6793193BE9C04
+landmark  first-overtake           1096     18     16
+landmark  projectile-orphaned       824     21      0
+landmark  first-leak               1868     28      0
+landmark  last-creep-dies          5495    102      0

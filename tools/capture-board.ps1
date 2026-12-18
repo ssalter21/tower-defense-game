@@ -23,6 +23,7 @@ param(
     [string]$Unity = "C:\Program Files\Unity\Hub\Editor\6000.5.6f1\Editor\Unity.exe",
     [string]$OutDir,
     [int]$Width = 1600,
+    [string]$Seed,
     [string]$LogFile = "$PSScriptRoot\..\capture-board.log"
 )
 
@@ -55,6 +56,8 @@ $unityArgs = @(
 # Start-Process plus an explicit WaitForExit is what actually blocks on a
 # GUI-subsystem executable and what actually yields its exit code. `& $Unity`
 # returns in milliseconds and reports whatever ran before it.
+if ($Seed) { $unityArgs += @('-boardSeed', $Seed) }
+
 Write-Host "capturing the board from $project into $OutDir"
 $proc = Start-Process -FilePath $Unity -ArgumentList ($unityArgs -join ' ') -PassThru
 $null = $proc.Handle

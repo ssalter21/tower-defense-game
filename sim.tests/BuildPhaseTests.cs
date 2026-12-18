@@ -1214,7 +1214,7 @@ public class BuildPhaseTests
         // goes red on the round below, and a soldier two hexes from the corridor
         // stops being a bad decision and becomes an illegal one.
         Run run = TheBuild.Fresh();
-        Footing footing = Footing.Of(run.Map, run.Types.ById(Soldier), FreeColumn, FreeRow);
+        Footing footing = Footing.Of(run.Map, run.Rules, run.Types.ById(Soldier), FreeColumn, FreeRow);
 
         Assert.True(footing.Possible);
         Assert.False(footing.ReachesRoute);
@@ -1335,5 +1335,6 @@ public class BuildPhaseTests
             run.Costs,
             run.Types,
             run.Map,
+            run.Rules,
             board ?? run.Board);
 }

@@ -86,10 +86,10 @@ public class RunTests
         // round. The wall it puts up is the same wall every round, so the four
         // scenarios still differ in nothing but their arguments.
         //
-        // This player runs out of health in its fourth round, so the death flag
-        // is live: the no-death row plays ten rounds and the rest play four.
+        // This player runs out of health in its seventh round, so the death flag
+        // is live: the no-death row plays ten rounds and the rest play seven.
         // What makes the flag an argument rather than a different lifecycle is
-        // that the four they share are identical, gold for gold -- the flag
+        // that the seven they share are identical, gold for gold -- the flag
         // stops the loop and touches nothing inside it.
         //
         // OBSERVED: give the flag a lifecycle of its own -- when death is off,
@@ -145,7 +145,7 @@ public class RunTests
         Assert.Equal(expected.Count, run.Sent.Count);
 
         // A wave survived is a wave the pool outlasted, and the pool empties in
-        // the fourth round of both shapes. So both say three, however many
+        // the seventh round of both shapes. So both say six, however many
         // rounds the flag let them go on to resolve -- which is the same claim
         // as the shared vector above, read off a single number.
         Assert.Equal(TheRun.TheCommittedRun.Count - 1, actual.WavesSurvived);
@@ -407,7 +407,7 @@ public class RunTests
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToArray();
 
-        Assert.Equal(new[] { "Advance", "MatchAt" }, members);
+        Assert.Equal(new[] { "Advance", "Forecast", "MatchAt", "OfferAt" }, members);
         Assert.Null(typeof(Run).GetProperty("Health")!.SetMethod);
         Assert.Null(typeof(RunOutcome).GetProperty("HealthRemaining")!.SetMethod);
 
@@ -580,7 +580,7 @@ public class RunTests
         //
         // OBSERVED: leave the spend out of the fold -- drop the Purse.Holding
         // line below, which is the shape this test had while the run it folded
-        // over bought nothing. It goes red by the 8750 gold of creeps it spent,
+        // over bought nothing. It goes red by the 7470 gold of creeps it spent,
         // and the interest a bank that never paid for them would have
         // compounded on top.
         Run run = TheRun.Wealthy(2000);
@@ -615,8 +615,8 @@ public class RunTests
 
         // And all three are money rather than columns of zeroes: the run bought
         // waves, attacking paid its sender, and turning up paid on top.
-        Assert.Equal(8750, spent);
-        Assert.Equal(9096, bonus);
+        Assert.Equal(7470, spent);
+        Assert.Equal(6791, bonus);
         Assert.Equal(10, rounds.Count(round => round.Payment.Bonus > 0));
         Assert.Equal(1680, rules.IncomeBasePerWave * run.Round);
     }
@@ -1637,17 +1637,32 @@ public class RunTests
         return hashes.ToArray();
     }
 
-    /// <summary>What one match let past, priced the way a run prices a leak.</summary>
+    /// <summary>
+    /// What one match let past, priced the way a run prices a leak: each body
+    /// at its row's price times the health it reached the exit with over its
+    /// pool, rounded up. Worked out here by hand rather than through
+    /// <see cref="LeakedBody.CostAt"/>, so the arithmetic is checked twice.
+    /// </summary>
     private static int Priced(Run run, WaveScript wave, Match match)
     {
-        int cost = 0;
+        long cost = 0;
 
-        for (int index = 0; index < match.LeakedByOrder.Count; index++)
+        foreach (LeakedBody body in match.LeakedBodies)
         {
-            cost += run.Costs.PriceOf(Purchase.Unit(wave.Orders[index].TypeId), match.LeakedByOrder[index]);
+            UnitType sent = wave.Orders[body.OrderIndex].Type;
+            UnitType? row = body.Raised ? sent.Raises : sent;
+
+            if (row is null)
+            {
+                continue;
+            }
+
+            long price = run.Costs.PriceOf(Purchase.Unit(row.Id));
+
+            cost += ((price * body.Health) + body.MaxHealth - 1) / body.MaxHealth;
         }
 
-        return cost;
+        return (int)cost;
     }
 
     /// <summary>A one-round run on the committed content against a population written out here.</summary>

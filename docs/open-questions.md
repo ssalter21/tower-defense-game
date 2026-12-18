@@ -39,27 +39,6 @@ opening pair of two slots and ten count, and the 2/4/6/8 and 10/20/30/40 steps. 
 playtest — the playtestable build — and not on a run played on a branch, which would be thrown out with
 it.
 
-**Whether the wave is always on screen, or behind a control.** Reopened by the wheel. The
-[chosen build-phase arrangement](build-order.md#7--the-interface) keeps what you are sending permanently
-visible as a rail, and the wheel keeps the rail; but once a hex opens a wheel, the natural home for the wave
-is a wheel of its own on the entrance hex, which is exactly behind a click. Sam's remark on choosing the rail
-was that the sending is not the most important part, and that it may end up behind a UI element — which is a
-real option and worth stating rather than drifting into. **What it costs is stated too, because it cuts against a finding this project keeps making:**
-[the sending survey](research/design-surveys-digest.md) and the first played run both land on the
-attacking half being the underweighted one, and a surface that is behind a click is a surface that gets used
-less. The honest test is a sheet either way and a played round, not an argument.
-
-**What a thumbnail is.** `RosterThumbnails` returns null and says so
-deliberately — no per-unit image is committed anywhere, and both ways to close it are art decisions. The
-chosen arrangement puts portraits at the centre of the build phase, so the seam is load-bearing. **The
-wheel's MVP is wedges with words on them, so the seam stays load-bearing and stops blocking**: the wheel is
-played before a portrait exists, and the portrait is signed after. The
-mockups borrowed `tools/capture-armed-roster.ps1`'s framing — a three-quarter front at 215°, chosen to show
-both hands — keyed and cropped square, which is a stand-in and not a decision. The two answers on file are a
-committed image per live row, addressed by type id, or a bake with a camera, a pose and a framing chosen per
-unit and a static entry point under `tools/`. Either way it is a look, and looks are signed off; each unit's
-art direction is written on its **Looks** line in [the roster](roster.md).
-
 **Co-operative play.** Wanted, and deliberately unstructured. Every other mode fits the submit-wait-resolve
 loop; co-op may or may not, and it needs authored escalating content rather than player-composed waves, which
 is a different content problem from anything else here. Revisit once seams 1 and 2 have resolved.
@@ -92,11 +71,6 @@ step 6, since nothing before it reads a pool. **The rotation carries more than t
 choice sets how long a *preparation* problem stays learnable as well as how long a map does. Both want the same
 answer — long enough to learn — which is a mild argument for slow.
 
-**Whether a run carries a modifier, and what one would be.** A per-run mutator drawn at run start, changing one
-rule for the whole run. Deliberately not opened: the field of ten is already the primary replay engine, since
-your ten opponents differ every run, and a modifier pool is a whole system — balance interactions with
-everything else, and a sweep that gains a dimension per modifier.
-
 **How big the map archive has to be, and whether a map may ever repeat.** Whether the archive is large enough
 that no player sees a map twice, or small enough that maps become known quantities with a metagame, is a design
 choice and not a capacity one — and it is the cadence question viewed from the other end.
@@ -128,7 +102,7 @@ contemplates.
 
 **Whether a true stun is ever wanted.** A creep never drops below 10% of its authored speed, which is what
 makes a match that cannot end unreachable by arithmetic rather than by careful authoring. It also means nothing
-ever fully stops. Taking the floor out later is one comparison and no format version, but it puts back a hang
+ever fully stops, a slow given by an order included. Taking the floor out later is one comparison and no format version, but it puts back a hang
 that any authored combination can reach, so it would want a stall cap of its own to replace what the floor was
 doing.
 
@@ -152,8 +126,9 @@ circles should be.
 
 **A damage payload has no name, so the schema is narrower than the signed column table.** An author **can**
 spread the attack's own roll over a sphere, apply a percentage to speed, cooldown or armour, and grant a
-shield. An author **cannot** write a bubble dealing a flat amount, and cannot write a damage buff or debuff of
-any kind — the "+x% damage to nearby towers" shape the Cleric's Zeal wants. Two ADRs each close one half: a
+shield. An author **cannot** write a bubble dealing a flat amount — a timed order can, because it draws no roll
+([ADR-0089](adr/0089-a-defense-gives-timed-orders-and-a-sender-holds-slots-back.md)) — and cannot write a damage
+buff or debuff of any kind — the "+x% damage to nearby towers" shape the Cleric's Zeal wants. Two ADRs each close one half: a
 bubble is one shot drawing one roll, so a flat amount beside a `damage` payload would be a second damage
 source with a draw of its own ([ADR-0055](adr/0055-a-sweep-a-blast-and-an-aura-are-one-bubble.md)); and the
 keyword `damage` means "the attack's own roll, spread", so a damage *modifier* has no name left to be authored
@@ -244,13 +219,6 @@ swing on which the shot leaves the hand.
 - **Whether a player sees the other boards before committing.** §3 calls this scouting in the lobby: the
   opponent's defense as of the end of the previous round, stale, never live. The folder makes it free; whether
   it is shown is a design choice.
-- **What the wheel holds on an empty hex.** The nine roots, only the ones the purse affords, or the roots with
-  the ladder reachable from each. Nine wedges with names fit; nine with ladders do not.
-- **Where the wave is composed.** On the bar as today, in a wheel on the entrance hex, or both. One sheet
-  either way. A wave behind a click is a wave composed less carefully, and the attacking half is already the
-  underweighted one.
-- **Whether the wheel opens on hover or on click.** Hover is what lights a cell today; a wheel that opens on
-  hover covers the neighbours a player is about to look at.
 - **Which two tower lines are animated first.** The recommendation is one melee line and one ranged line.
 - **Whether the release frame sets the windup number, or the signed number picks the clip speed.** The first
   keeps the clip honest and moves sixteen content numbers again, with the golden and every dated picture. The

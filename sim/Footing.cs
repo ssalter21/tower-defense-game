@@ -56,7 +56,7 @@ namespace Sim
 
         /// <summary>
         /// Whether anything could stand here at all: on the grid, and on ground
-        /// rather than corridor. False is a position that could not have
+        /// rather than corridor, water, forest or rock. False is a position that could not have
         /// happened, and every caller refuses it.
         /// </summary>
         public bool Possible { get; }
@@ -79,11 +79,16 @@ namespace Sim
         public string Fault => _fault ?? string.Empty;
 
         /// <summary>What a map says about one cell, for one type of tower.</summary>
-        public static Footing Of(HexMap map, UnitType type, int column, int row)
+        public static Footing Of(HexMap map, Ruleset rules, UnitType type, int column, int row)
         {
             if (map is null)
             {
                 throw new ArgumentNullException(nameof(map));
+            }
+
+            if (rules is null)
+            {
+                throw new ArgumentNullException(nameof(rules));
             }
 
             if (type is null)
@@ -108,7 +113,19 @@ namespace Sim
                     + " map.");
             }
 
-            if (map.CellAt(column, row) != MapCell.Ground)
+            MapCell cell = map.CellAt(column, row);
+
+            if (!MapCells.IsCorridor(cell) && !MapCells.IsBuildable(cell))
+            {
+                return new Footing(
+                    false,
+                    false,
+                    "which is a "
+                    + UnbuildableName(cell)
+                    + " hex. Water, forest and rock are ground the map says no tower can stand on.");
+            }
+
+            if (!MapCells.IsBuildable(cell))
             {
                 return new Footing(
                     false,
@@ -119,10 +136,11 @@ namespace Sim
             }
 
             Hex hex = Hex.FromOddRowOffset(column, row);
+            int range = RangeOf(map, rules, type, column, row);
 
             for (int step = 0; step < map.Route.Count; step++)
             {
-                if (Reaches(map, hex, type.RangeMilliHex, map.Route[step]))
+                if (Reaches(map, hex, range, map.Route[step]))
                 {
                     return new Footing(true, true, null);
                 }
@@ -132,15 +150,16 @@ namespace Sim
                 true,
                 false,
                 "which cannot reach any part of the route: its range is "
-                + type.RangeMilliHex.ToString(CultureInfo.InvariantCulture)
+                + range.ToString(CultureInfo.InvariantCulture)
                 + " thousandths of a hex, and no corridor cell is that close once the climb to it "
-                + "is counted. A tower that can never fire is what a mistyped coordinate looks "
+                + "is counted and the hills that hide it are. A tower that can never fire is what a mistyped coordinate looks "
                 + "like, and it would otherwise present as a balance problem.");
         }
 
         /// <summary>
         /// Whether a tower standing on one cell of a map can shoot another.
-        /// This is the range test, and there is one of it.
+        /// This is the range test, and there is one of it: in range by
+        /// <see cref="Reach.Shoots"/>, and seen by <see cref="Sight.Clear"/>.
         /// </summary>
         /// <remarks>
         /// <para>
@@ -151,14 +170,45 @@ namespace Sim
         /// walk above uses it to answer whether there are any.
         /// </para>
         /// <para>
-        /// The arithmetic is <see cref="Reach.Shoots"/> -- whole-hex integer
-        /// arithmetic on cube coordinates with a signed level term, so no
-        /// division and no rounding rule is involved, and the answer cannot
+        /// The range arithmetic is <see cref="Reach.Shoots"/> -- whole-hex
+        /// integer arithmetic on cube coordinates with a signed level term, so
+        /// no division and no rounding rule is involved, and the answer cannot
         /// depend on how anything is drawn.
         /// </para>
         /// </remarks>
         internal static bool Reaches(HexMap map, Hex from, int rangeMilliHex, Hex cell) =>
-            Reach.Shoots(from, map.LevelAt(from), rangeMilliHex, cell, map.LevelAt(cell));
+            Reach.Shoots(from, map.LevelAt(from), rangeMilliHex, cell, map.LevelAt(cell))
+            && Sight.Clear(map, from, cell);
+
+        public static int RangeOf(HexMap map, Ruleset rules, UnitType type, int column, int row)
+        {
+            if (map is null)
+            {
+                throw new ArgumentNullException(nameof(map));
+            }
+
+            if (rules is null)
+            {
+                throw new ArgumentNullException(nameof(rules));
+            }
+
+            if (type is null)
+            {
+                throw new ArgumentNullException(nameof(type));
+            }
+
+            return map.CellAt(column, row) == MapCell.RangeBonus
+                ? type.RangeMilliHex + rules.RangeBonusMilliHex
+                : type.RangeMilliHex;
+        }
+
+        private static string UnbuildableName(MapCell cell) => cell switch
+        {
+            MapCell.Water => "water",
+            MapCell.Forest => "forest",
+            MapCell.Rock => "rock",
+            _ => "unbuildable",
+        };
 
         public override string ToString() => Sound ? "stands and reaches the route" : Fault;
     }

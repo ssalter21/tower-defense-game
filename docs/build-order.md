@@ -277,19 +277,30 @@ in [the chrome sheets](chrome/README.md). What was chosen is
   else to live, and putting it there is what stops anything appearing twice.
 
 **Two consequences, and neither is free.** The rail's portraits make
-[the thumbnail seam](#3--the-roster) load-bearing rather than optional — `RosterThumbnails` returns null today
-and the mockups borrowed the armed roster's framing, which is a stand-in and not an answer. And the hex menu
+[the thumbnail seam](#3--the-roster) load-bearing rather than optional — `RosterThumbnails` now returns a baked
+portrait per row ([0070](adr/0070-a-portrait-is-a-baked-render-of-the-unit-at-215-degrees.md)), taken
+unattended and awaiting sign-off. And the hex menu
 comfortably holds three towers against a roster that is meant to get deeper, so **the menu is the surface that
 has to survive seam 3**, and it wants a sheet of its own against a padded-out roster before any of this is
 built.
 
-**The wheel supersedes the menu's placement and keeps the rest.** The build phase is: select a hex, and the
-options for that hex open in a wheel around it — the nine roots on an empty cell, the ladder on an occupied
-one. That is the chosen arrangement with the menu wrapped round the cell instead of beside it; the one-line
-header and the wave rail stand. The MVP is wedges with a name and a price on them,
-not portraits, so the thumbnail seam stays load-bearing and stops blocking. What the wheel holds, and whether
-the wave moves onto a wheel of its own on the entrance hex, are decided from a sheet — see
-[open questions](open-questions.md#what-the-playtest-rebaseline-leaves-for-a-sitting).
+**The wheel replaces the menu's placement and keeps the header.** Click a hex and its options open in an
+opaque wheel around it; hover goes on lighting the cell a click would open. On open ground the wheel holds all
+nine roots: one the purse cannot cover keeps its wedge, greyed with its price in red, and refuses the click,
+and one the rules refuse there for another reason is greyed with its price in the normal colour. On a tower it
+holds every upgrade edge from that tower's rung, each refused where the rules refuse it; a capstone edge reads
+*1 capstone* and is refused while no token is banked, and a capstone further up the ladder keeps a wordless
+outlined place. A click outside the wheel or on its hub, a right-click or Escape closes it, and Escape closes
+the wheel before it opens the pause menu. Keys 1–9 take wedges 1–9, each digit drawn small by its wedge's
+inner edge. The wave is composed on the wave bar along the bottom edge, always on screen; there is no wave
+wheel, and no tower palette. Each wedge carries its unit's portrait over its name and price, and a hovered
+wedge shows the unit's numbers on a card beside the wheel. Chosen as candidates 1a, 2, 3a and 4b of
+[the rendered set](chrome/README.md) and drawn as
+[`chosen-hex-wheel.png`](chrome/chosen-hex-wheel.png); taken for an unattended run and awaiting Sam's
+confirmation, as are four details the build chose for itself — the wheel follows its hex as the camera moves
+and closes only when the hex goes behind it; near a screen edge it shifts to stay clear of the header and the
+wave bar, with a dot and line back to its hex; it opens with a 0.14-second scale and fade; and the wedge under
+the pointer lights.
 
 ### 8 · The presentation
 
@@ -326,7 +337,8 @@ generation and rotation are deferred behind the first hand-authored map.**
 - **The single path** — a map folds but never branches, and the player never alters the route by building, so
   `HexMap`'s load-time trace is the whole of it: one hex wide, asserted, no search in the hot loop. A corridor
   cell may not have three corridor neighbours, so two legs of a fold are never adjacent and a longer path comes
-  from a bigger board rather than a tighter one. **No pathfinder and no line of sight**, both permanently.
+  from a bigger board rather than a tighter one. **No pathfinder**, permanently. A hill does block a shot,
+  since [ADR-0077](adr/0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md).
 - **The record** — elevation is a third coordinate and the **map** carries it; `TowerLayout` does not, because
   a tower stands on a hex and the hex knows its level. A format version and a hash-layout bump for the map,
   while `RecordFormat.TowerBytes` and `GhostRecord` are untouched. Cheap now, expensive later, and the reason
@@ -335,6 +347,9 @@ generation and rotation are deferred behind the first hand-authored map.**
   function, a `simcli` mode to invoke it, the   sweep-scored archive, and the schedule that draws from it, all downstream of one map that is demonstrably
   good to score candidates against. What the survey found is in
   [open questions](research/design-surveys-digest.md).
+  The first two now exist: `MapGenerator` draws a map from a seed under `content/terrain.txt`, and
+  `simcli map` prints it ([ADR-0077](adr/0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md)).
+  The archive and the schedule do not, and nothing sweeps a candidate.
 - **Smoothing** — shipped as the skin: one mesh over the grid, a flat top per cell and a planar slope between
   levels, met to the road pieces at their own edges, each level's ground a shade of the grass's green.
   Chosen over a piece per neighbour case under the legibility veto from [seam 8](#8--the-presentation), over

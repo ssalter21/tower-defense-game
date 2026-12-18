@@ -90,6 +90,8 @@ namespace View
 
         private UnitTypeTable _types;
 
+        private readonly Dictionary<int, UnitType> _walking = new Dictionary<int, UnitType>();
+
         private Ruleset _rules;
 
         private Material _projectileMaterial;
@@ -129,6 +131,10 @@ namespace View
 
         /// <summary>The effects the event stream drives, and the only thing it drives.</summary>
         public MatchDecorations Decorations { get; private set; }
+
+        public OrderMarks OrderMarks { get; private set; }
+
+        public MatchSounds Sounds { get; } = new MatchSounds();
 
         /// <summary>The creep views, live and idle.</summary>
         public EntityViewPool<CreepView> Creeps => _creepPool;
@@ -196,6 +202,7 @@ namespace View
             if (wave is null) throw new ArgumentNullException(nameof(wave));
 
             _types = types ?? throw new ArgumentNullException(nameof(types));
+            Walking(wave);
             _art = art ?? throw new ArgumentNullException(nameof(art));
             _look = look ?? EffectLook.Shipped;
 
@@ -230,11 +237,19 @@ namespace View
                 TowerSignatureOf,
                 CreepSignatureOf,
                 board,
-                _look);
+                _look,
+                TowerReleaseOf,
+                _art.Glow,
+                TowerScoreOf,
+                TowerFlashOf);
+            Decorations.Sounds = Sounds;
+            SoundDirector.Attend(Sounds);
 
             // Instant-resolve, and it is the same call as everything else:
             // construct, run, and never pull a snapshot.
             FinalTick = new Match(map, rules, layout, wave, seed).Resolve().FinalTick;
+            OrderMarks = new OrderMarks(transform, map, layout.Orders, FinalTick);
+            Decorations.Orders = OrderMarks;
 
             // Starting a match and seeking to its first tick are the same
             // thing, so they are the same code. Nothing about a seek is a
@@ -263,8 +278,10 @@ namespace View
 
             // Events go to the decorations and nowhere else. Nothing the
             // simulation says here changes where anything is drawn.
+            Sounds.Hear(Current.Tick + 1);
             Match.Advance(1, Decorations);
             Current = Match.PullSnapshot();
+            Settle();
 
             // Decoration ages on the tick, not on a wall clock. This is the one
             // place that cannot forget to do it, so a view driven a tick at a
@@ -293,9 +310,132 @@ namespace View
 
             float blend = Mathf.Clamp01(alpha);
 
+            _presence = Presence;
+            Decorations.Presence = _presence;
+
             DrawCreeps(blend);
             DrawTowers(blend);
             DrawProjectiles(blend);
+            Decorations.Pose(blend);
+            OrderMarks?.Pose(Previous == null ? Current.Tick : Previous.Tick + blend);
+        }
+
+        private readonly Dictionary<int, Vector3> _settledCreepPositions = new Dictionary<int, Vector3>();
+
+        private readonly Dictionary<int, int> _settledCreepTypes = new Dictionary<int, int>();
+
+        private void Settle()
+        {
+            _settledCreepPositions.Clear();
+            _settledCreepTypes.Clear();
+
+            foreach (CreepSnapshot creep in Current.Creeps)
+            {
+                _settledCreepPositions[creep.Id] = _route.PointAt(
+                    SimUnits.ToFloat(creep.DistanceAlongPath), SimUnits.ToFloat(creep.LateralOffset));
+                _settledCreepTypes[creep.Id] = creep.TypeId;
+            }
+        }
+
+        private TowerScore TowerScoreOf(int towerId) =>
+            _towers.TryGetValue(towerId, out TowerView view) ? view.Score : null;
+
+        private Func<float> _cameraDistance;
+
+        private float _presence = 1f;
+
+        public void PresenceFrom(Func<float> cameraDistance) => _cameraDistance = cameraDistance;
+
+        public float Presence => _cameraDistance == null ? 1f : VfxTuning.PresenceAt(_cameraDistance());
+
+        private readonly Dictionary<int, (int Tick, Vector3 Origin)> _shotOrigins = new Dictionary<int, (int, Vector3)>();
+
+        public Vector3? ShotOriginOf(int towerId) =>
+            Current != null && _shotOrigins.TryGetValue(towerId, out (int Tick, Vector3 Origin) shot) && shot.Tick == Current.Tick - 1
+                ? shot.Origin
+                : (Vector3?)null;
+
+        private Vector3 AimOf(TowerView view, int targetId) =>
+            _settledCreepPositions.TryGetValue(targetId, out Vector3 target)
+                ? target
+                : view.transform.position + (view.transform.forward * 4f);
+
+        private readonly Dictionary<int, (int Tick, int Target)> _lastAims = new Dictionary<int, (int, int)>();
+
+        private int LastAimOf(int towerId)
+        {
+            if (!_lastAims.TryGetValue(towerId, out (int Tick, int Target) aim))
+            {
+                return 0;
+            }
+
+            int since = Current.Tick - 1 - aim.Tick;
+
+            return since >= 0 && since < VfxTuning.DecorationMemory ? aim.Target : 0;
+        }
+
+        private Vector3? TowerReleaseOf(int towerId, int targetId)
+        {
+            if (!_towers.TryGetValue(towerId, out TowerView view))
+            {
+                return null;
+            }
+
+            if (_shotOrigins.TryGetValue(towerId, out (int Tick, Vector3 Origin) released) && released.Tick == Match.Tick)
+            {
+                return released.Origin;
+            }
+
+            _lastAims[towerId] = (Match.Tick, targetId);
+
+            Vector3 origin = view.ReleasePoint(AimOf(view, targetId));
+
+            if (_settledCreepPositions.ContainsKey(targetId))
+            {
+                _shotOrigins[towerId] = (Match.Tick, origin);
+            }
+
+            return origin;
+        }
+
+        private Vector3? TowerFlashOf(int towerId, int targetId) =>
+            _towers.TryGetValue(towerId, out TowerView view)
+                ? view.FlashPoint(AimOf(view, targetId))
+                : (Vector3?)null;
+
+        private TowerView EmitterOf(ProjectileSnapshot shell, Vector3 target)
+        {
+            TowerView nearest = null;
+            float best = float.MaxValue;
+
+            foreach (TowerSnapshot tower in Current.Towers)
+            {
+                if (!_towers.TryGetValue(tower.Id, out TowerView view) || view.Type.Id != shell.TypeId)
+                {
+                    continue;
+                }
+
+                int since = tower.State == TowerState.Backswing
+                    ? tower.TicksInState
+                    : tower.State == TowerState.Idle
+                        ? view.Type.BackswingTicks + tower.TicksInState
+                        : -1;
+
+                if (since >= 0 && Mathf.Abs(since - shell.TicksInFlight) <= 1)
+                {
+                    return view;
+                }
+
+                float distance = (view.transform.position - target).sqrMagnitude;
+
+                if (distance < best)
+                {
+                    best = distance;
+                    nearest = view;
+                }
+            }
+
+            return nearest;
         }
 
         /// <summary>
@@ -319,6 +459,8 @@ namespace View
         /// </remarks>
         private void OnDestroy()
         {
+            SoundDirector.Leave(Sounds);
+
             if (_projectileMaterial != null)
             {
                 Destroy(_projectileMaterial);
@@ -335,6 +477,7 @@ namespace View
             }
 
             Decorations?.DestroyAssets();
+            OrderMarks?.Destroy();
         }
 
         /// <summary>
@@ -396,16 +539,33 @@ namespace View
             }
 
             Match = new Match(_map, _rules, _layout, _wave, _seed);
-            Match.Advance(tick);
+
+            int unheard = Mathf.Max(0, tick - Decorations.Memory);
+            Match.Advance(unheard);
+
+            Previous = null;
+            Current = Match.PullSnapshot();
+            RememberPrevious(Current);
+            Settle();
+
+            Decorations.Clear();
+            Sounds.Clear();
+            _lastAims.Clear();
+            _shotOrigins.Clear();
+            Sounds.Hushed = true;
+
+            for (int replayed = unheard; replayed < tick; replayed++)
+            {
+                StepOneTick();
+            }
+
+            Sounds.Hushed = false;
 
             // No previous snapshot, because the tick before this one was not
             // watched. Interpolating across a discontinuity would draw a frame
             // belonging to neither side of it.
             Previous = null;
-            Current = Match.PullSnapshot();
             RememberPrevious(Current);
-
-            Decorations.Clear();
 
             Draw(0f);
         }
@@ -448,10 +608,11 @@ namespace View
 
                 // The pool it is carrying, straight off the same row and
                 // never interpolated: a pool a creep half has is a pool nothing
-                // could spend. What a payload is doing to it is not drawn on
-                // the body at all -- the aura's circle on the floor is the
-                // whole of what says so.
-                view.Marks.Show(creep.Hp, _types.ById(creep.TypeId).MaxHp, creep.Shield);
+                // could spend.
+                view.Marks.Show(creep.Hp, RowOf(creep.TypeId).MaxHp, creep.Shield);
+                view.Marks.Afflictions(creep.SpeedMagnitude, creep.ArmourMagnitude, creep.State == CreepState.Dying, Decorations.Glow);
+                view.Struck(Decorations.HitAge(creep.Id, alpha), Decorations.Glow);
+                view.Dissolve(DyingFraction(creep, before, paired, alpha), RowOf(creep.TypeId).DyingTicks, Decorations.Glow);
             }
 
             _creepPool.EndSync();
@@ -470,7 +631,7 @@ namespace View
                 return 0f;
             }
 
-            int dyingTicks = _types.ById(creep.TypeId).DyingTicks;
+            int dyingTicks = RowOf(creep.TypeId).DyingTicks;
 
             if (dyingTicks <= 0)
             {
@@ -495,15 +656,17 @@ namespace View
 
                 bool paired = _previousTowers.TryGetValue(tower.Id, out TowerSnapshot before);
 
-                int ticksInState = paired && before.State == tower.State
-                    ? Mathf.RoundToInt(Mathf.Lerp(before.TicksInState, tower.TicksInState, alpha))
+                float ticksInState = paired && before.State == tower.State
+                    ? Mathf.Lerp(before.TicksInState, tower.TicksInState, alpha)
                     : tower.TicksInState;
 
-                Vector3? target = tower.TargetId > 0 && _drawnCreepPositions.TryGetValue(tower.TargetId, out Vector3 at)
+                int aimedAt = tower.TargetId > 0 ? tower.TargetId : LastAimOf(tower.Id);
+
+                Vector3? target = aimedAt > 0 && _drawnCreepPositions.TryGetValue(aimedAt, out Vector3 at)
                     ? at
                     : (Vector3?)null;
 
-                view.Pose(tower.State, ticksInState, target);
+                view.Pose(tower.State, ticksInState, target, Current.Tick, tower.TicksInState);
             }
         }
 
@@ -524,7 +687,8 @@ namespace View
                     continue;
                 }
 
-                ProjectileView view = _projectilePool.Claim(shell.Id);
+                ProjectileView view = _projectilePool.Claim(shell.Id, shell.TypeId);
+                view.Presence = _presence;
 
                 bool paired = _previousProjectiles.TryGetValue(shell.Id, out ProjectileSnapshot before);
 
@@ -539,6 +703,24 @@ namespace View
                 // The corridor's direction at the target, so the shell comes
                 // down the line of the path rather than from a fixed compass
                 // bearing.
+                TowerView emitter = EmitterOf(shell, target);
+                Vector3 aim = target + (Vector3.up * _look.HitSparkHeight);
+
+                if (emitter != null && emitter.Score != null)
+                {
+                    Vector3 origin = emitter.ReleasePoint(target);
+
+                    if (shell.TicksInFlight <= 1
+                        && _shotOrigins.TryGetValue(emitter.Id, out (int Tick, Vector3 Origin) fired)
+                        && fired.Tick == Current.Tick - 1)
+                    {
+                        _shotOrigins[emitter.Id] = (fired.Tick, origin);
+                    }
+
+                    view.Pose(origin, aim, fraction, emitter.Score.Arc);
+                    continue;
+                }
+
                 Vector3 tangent = _route.TangentAt(TargetDistance(shell.Target.Id));
 
                 view.Pose(ProjectileView.OriginFor(target, tangent), target, fraction);
@@ -605,7 +787,7 @@ namespace View
 
                 if (art.IsPosed)
                 {
-                    view.BuildAnimated(id, placed.Type, art, resting);
+                    view.BuildAnimated(id, placed.Type, art, resting, _art.ScoreFor(placed.Type.Id));
                 }
                 else
                 {
@@ -618,6 +800,24 @@ namespace View
                 _towers.Add(id, view);
             }
         }
+
+        private void Walking(WaveScript wave)
+        {
+            _walking.Clear();
+
+            foreach (UnitOrder order in wave.Orders)
+            {
+                _walking[order.Type.Id] = order.Type;
+
+                for (UnitType raised = order.Type.Raises; raised != null && !_walking.ContainsKey(raised.Id); raised = raised.Raises)
+                {
+                    _walking[raised.Id] = raised;
+                }
+            }
+        }
+
+        private UnitType RowOf(int typeId) =>
+            _walking.TryGetValue(typeId, out UnitType row) ? row : _types.ById(typeId);
 
         /// <summary>
         /// One creep view, built for one unit type. The pool asks for a type
@@ -641,13 +841,13 @@ namespace View
             return view;
         }
 
-        private ProjectileView MakeProjectileView()
+        private ProjectileView MakeProjectileView(int typeId)
         {
             var host = new GameObject("Shell");
             host.transform.SetParent(_projectileParent, worldPositionStays: false);
 
             var view = host.AddComponent<ProjectileView>();
-            view.Build(_projectileMaterial, _look.ProjectileRadius);
+            view.Build(_projectileMaterial, _look.ProjectileRadius, _art.ScoreFor(typeId), Decorations.Glow);
 
             return view;
         }
@@ -707,7 +907,7 @@ namespace View
         /// at a given tick.
         /// </remarks>
         private Vector3? CreepPositionOf(int creepId) =>
-            _drawnCreepPositions.TryGetValue(creepId, out Vector3 at) ? at : (Vector3?)null;
+            _settledCreepPositions.TryGetValue(creepId, out Vector3 at) ? at : (Vector3?)null;
 
         private Vector3? TowerMuzzleOf(int towerId) =>
             _towers.TryGetValue(towerId, out TowerView view) ? view.Muzzle : (Vector3?)null;
@@ -774,7 +974,7 @@ namespace View
         /// </para>
         /// </remarks>
         private RowSignature? CreepSignatureOf(int entityId) =>
-            _drawnCreepTypes.TryGetValue(entityId, out int typeId)
+            _settledCreepTypes.TryGetValue(entityId, out int typeId)
                 ? _art.ArtFor(typeId).Signature
                 : (RowSignature?)null;
 

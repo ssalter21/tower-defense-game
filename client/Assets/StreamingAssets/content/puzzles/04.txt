@@ -1,0 +1,17 @@
+layout     1
+puzzle     4 dodge break
+map        200
+purse      200
+capstones  0
+par        180
+bronze     135
+content    20C37589CA1A1394
+sends      13 43 46
+build    1
+place    1  35  13 3
+place    1  35  4  7
+place    1  28  15 8
+place    1  20  0  3
+place    1  20  10 7
+order    1  1   7  6  333
+order    1  2   11 1  392

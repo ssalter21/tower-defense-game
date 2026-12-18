@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Sim;
 using UnityEngine;
 
@@ -16,6 +17,10 @@ namespace View
 
         /// <summary>The run has stopped and its last frame is up.</summary>
         Over = 2,
+
+        Waiting = 3,
+
+        Scoring = 4,
     }
 
     /// <summary>
@@ -101,6 +106,14 @@ namespace View
 
         public const string BackToMenuLabel = "Back to menu";
 
+        public const string ScoresLabel = "Scores";
+
+        public const float PollSeconds = 1f;
+
+        public const double SettleMillisecondsPerFrame = 8.0;
+
+        public const int SettleTicksPerStep = 100;
+
         /// <summary>
         /// The value of <see cref="WatchingAttack"/> that means this round's own
         /// towers are the ones on screen. What a committed round opens on.
@@ -125,6 +138,109 @@ namespace View
 
         private string _directory;
 
+        private readonly List<string> _opponents = new List<string>();
+
+        private readonly Dictionary<(int Opponent, bool Attacking), PlaybackMark> _marks =
+            new Dictionary<(int Opponent, bool Attacking), PlaybackMark>();
+
+        private Task<LobbyReading> _reading;
+
+        private float _nextPoll;
+
+        private int _composedGold;
+
+        private int _composedTokens;
+
+        public LobbySession Lobby { get; private set; }
+
+        public bool InLobby => Lobby != null;
+
+        public int Opponent { get; private set; }
+
+        public IReadOnlyList<string> Opponents => _opponents;
+
+        public LobbyScore Score { get; private set; }
+
+        public string ScoreProblem { get; private set; }
+
+        public string LobbyEnding { get; private set; } = string.Empty;
+
+        public LobbyWait Wait { get; private set; }
+
+        public ScoreSheet Sheet { get; private set; }
+
+        public PicksChrome Picks { get; private set; }
+
+        public OrdersChrome Orders { get; private set; }
+
+        public MatchRoot Root => _root;
+
+        public int ForecastsSpent { get; private set; }
+
+        public RoundForecast LastForecast { get; private set; }
+
+        public IReadOnlyList<string> ForecastNames { get; private set; } = Array.Empty<string>();
+
+        public bool ForecastAgainstLastRound { get; private set; }
+
+        private int _forecastVersion;
+
+        public int ForecastsHeld =>
+            Mode == RunMode.Building && _root.Composing != null
+                ? Run.Modifiers.ForecastsIn(_root.Composing.PicksInForce)
+                : Run.ForecastsHeld;
+
+        public bool CanForecast => Mode == RunMode.Building && _root.Composing != null && ForecastsHeld > ForecastsSpent;
+
+        public bool ForecastIsStale =>
+            LastForecast != null && (_root.Composing == null || _root.Composing.Version != _forecastVersion);
+
+        public RoundForecast Forecast()
+        {
+            if (!CanForecast)
+            {
+                throw new InvalidOperationException(
+                    "A forecast was asked for with none left to spend, or outside a build phase. The button "
+                    + "that asks for one is shown only while one is held and unspent.");
+            }
+
+            ComposedRound composing = _root.Composing;
+            var names = new List<string>();
+            RoundForecast forecast;
+
+            if (InLobby)
+            {
+                foreach (LobbyMember other in Lobby.Lobby.FieldAt(Run.Round).Others)
+                {
+                    names.Add(other.Player);
+                }
+
+                forecast = Lobby.Lobby.Forecast(composing.Phase);
+            }
+            else
+            {
+                forecast = Run.Forecast(composing.Phase);
+
+                for (int index = 0; index < forecast.Pairings.Count; index++)
+                {
+                    names.Add(ForecastWords.Opponent(index));
+                }
+            }
+
+            if (Run.ForecastsHeld <= ForecastsSpent)
+            {
+                composing.LockPick();
+            }
+
+            ForecastsSpent++;
+            LastForecast = forecast;
+            ForecastNames = names;
+            ForecastAgainstLastRound = InLobby;
+            _forecastVersion = composing.Version;
+
+            return forecast;
+        }
+
         /// <summary>The run every round of the session is played into.</summary>
         public Run Run { get; private set; }
 
@@ -133,6 +249,8 @@ namespace View
 
         /// <summary>The header. Built once, up in every mode.</summary>
         public RunHeader Header { get; private set; }
+
+        public ComposedRound Composing => _root.Composing;
 
         /// <summary>
         /// The results screen's two views and the control between them. Built
@@ -157,7 +275,7 @@ namespace View
         /// watched. They are the same number either side of a commit, which is
         /// what lets the header carry one field for both.
         /// </summary>
-        public int Wave => Mode == RunMode.Building ? Run.Round + 1 : Run.Round;
+        public int Wave => Mode == RunMode.Building || Mode == RunMode.Waiting ? Run.Round + 1 : Run.Round;
 
         /// <summary>
         /// What there is to spend: what the composed round would leave while one
@@ -170,7 +288,9 @@ namespace View
         /// over what has already been decided.
         /// </remarks>
         public int Gold =>
-            Mode == RunMode.Building && _root.Composing != null
+            Puzzle != null && Verdict != null && Mode != RunMode.Building ? Verdict.Report.Build.Purse.Gold
+            : Mode == RunMode.Waiting ? _composedGold
+            : Mode == RunMode.Building && _root.Composing != null
                 ? _root.Composing.Gold
                 : Run.Purse.Gold;
 
@@ -188,15 +308,18 @@ namespace View
         /// watching wave two has not been handed wave three's token yet.
         /// </remarks>
         public int CapstoneTokensHeld =>
-            Mode == RunMode.Building && _root.Composing != null
+            Mode == RunMode.Waiting ? _composedTokens
+            : Mode == RunMode.Building && _root.Composing != null
                 ? _root.Composing.CapstoneTokens
                 : Run.CapstoneTokensGrantedThrough(Wave) - CapstoneTokensSpentByRoundsPlayed;
+
+        public int CapstoneTokensGranted => Run.CapstoneTokensGrantedThrough(Wave);
 
         /// <summary>Capstone tokens the run has spent, this round's included while one is composed.</summary>
         public int CapstoneTokensSpent => Run.CapstoneTokensGrantedThrough(Wave) - CapstoneTokensHeld;
 
         /// <summary>Capstone tokens the schedule has still to grant after the wave on screen.</summary>
-        public int CapstoneTokensToCome => Run.CapstoneTokenRounds.Count - Run.CapstoneTokensGrantedThrough(Wave);
+        public int CapstoneTokensToCome => Puzzle != null ? 0 : Run.CapstoneTokenRounds.Count - Run.CapstoneTokensGrantedThrough(Wave);
 
         /// <summary>
         /// What the rounds already played spent, read back out of the run's
@@ -210,10 +333,19 @@ namespace View
         {
             get
             {
+                if (Puzzle != null)
+                {
+                    return Mode == RunMode.Building ? PuzzleWords.TryIt
+                        : Mode == RunMode.Watching ? PuzzleWords.SeeResult
+                        : Mode == RunMode.Scoring ? PuzzleWords.Retry
+                        : string.Empty;
+                }
+
                 switch (Mode)
                 {
                     case RunMode.Building: return CommitLabel;
-                    case RunMode.Watching: return GoOnLabel;
+                    case RunMode.Watching: return !Run.IsOver ? ScoresLabel : GoOnLabel;
+                    case RunMode.Scoring: return GoOnLabel;
                     case RunMode.Over: return BackToMenuLabel;
                     default: return string.Empty;
                 }
@@ -271,7 +403,25 @@ namespace View
         /// cannot be the first.
         /// </param>
         /// <param name="directory">Where an agreeing session's script is written.</param>
-        public static RunLoop Build(MatchRoot root, MatchArt art, Func<Run> afresh, string directory)
+        public static RunLoop Build(MatchRoot root, MatchArt art, Func<Run> afresh, string directory) =>
+            Build(root, art, afresh, directory, seat: null);
+
+        public static RunLoop Build(MatchRoot root, MatchArt art, Func<Run> afresh, string directory, LobbySeat seat) =>
+            Build(root, art, afresh, directory, seat, puzzle: null);
+
+        public static RunLoop BuildPuzzle(MatchRoot root, MatchArt art, PuzzleEntry puzzle)
+        {
+            if (puzzle == null) throw new ArgumentNullException(nameof(puzzle));
+
+            if (!puzzle.IsPlayable)
+            {
+                throw new InvalidOperationException("Puzzle " + puzzle.Puzzle + " cannot be played: " + puzzle.Problem);
+            }
+
+            return Build(root, art, puzzle.Round.Fresh, puzzle.Folder, seat: null, puzzle);
+        }
+
+        private static RunLoop Build(MatchRoot root, MatchArt art, Func<Run> afresh, string directory, LobbySeat seat, PuzzleEntry puzzle)
         {
             if (root == null) throw new ArgumentNullException(nameof(root));
             if (art == null) throw new ArgumentNullException(nameof(art));
@@ -287,9 +437,35 @@ namespace View
             loop._art = art;
             loop._afresh = afresh;
             loop._directory = directory;
+            loop.Puzzle = puzzle;
             loop.Run = afresh();
+
+            if (seat != null)
+            {
+                loop.Lobby = new LobbySession(
+                    new Lobby(loop.Run, seat.PlayerName, seat.Players),
+                    new LobbyDirectory(seat.Folder));
+                Application.runInBackground = true;
+            }
+
             loop.Header = RunHeader.Build(root.transform, loop);
             loop.Switch = ResultsSwitch.Build(root.transform, loop);
+
+            if (seat != null)
+            {
+                loop.Wait = LobbyWait.Build(root.transform, loop);
+            }
+
+            loop.Sheet = ScoreSheet.Build(root.transform, loop);
+            if (puzzle == null)
+            {
+                loop.Picks = PicksChrome.Build(loop.Header, loop);
+            }
+
+            if (puzzle == null || puzzle.Puzzle.Kind == PuzzleKind.Hold)
+            {
+                loop.Orders = OrdersChrome.Build(loop.Header, loop);
+            }
 
             loop.OpenBuildPhase();
 
@@ -297,10 +473,19 @@ namespace View
             // screen, so it is written once whatever it names is actually up.
             loop.Mode = RunMode.Building;
 
-            loop.Header.Follow();
-            loop.Switch.Follow();
+            loop.FollowAll();
 
             return loop;
+        }
+
+        private void FollowAll()
+        {
+            Header.Follow();
+            Switch.Follow();
+
+            if (Wait != null) Wait.Follow();
+            if (Sheet != null) Sheet.Follow();
+            if (Picks != null) Picks.Follow();
         }
 
         public void Press()
@@ -313,6 +498,7 @@ namespace View
                     break;
 
                 case RunMode.Watching:
+                case RunMode.Scoring:
                     GoOn();
 
                     break;
@@ -349,12 +535,29 @@ namespace View
             }
 
             BuildPhase phase = _root.Composing.Phase;
+
+            if (Puzzle != null)
+            {
+                CommitPuzzle(phase);
+
+                return;
+            }
+
+            if (InLobby)
+            {
+                CommitToTheLobby(phase);
+
+                return;
+            }
+
             RoundReport report = Run.Advance(phase);
+            SoundDirector.Play(Sound.Commit);
 
             _decisions.Add(phase);
             _rounds.Add(report);
 
             _root.EndBuilding();
+            _marks.Clear();
             Show(TheDefence);
 
             // Last, so that anything above throwing leaves the loop saying what
@@ -391,6 +594,208 @@ namespace View
         /// True for the offence - this round's wave against an opponent's
         /// defence. False for the defence, which is what a round opens on.
         /// </param>
+        private void CommitToTheLobby(BuildPhase phase)
+        {
+            _composedGold = _root.Composing.Gold;
+            _composedTokens = _root.Composing.CapstoneTokens;
+
+            Lobby.Commit(phase);
+            SoundDirector.Play(Sound.Commit);
+
+            _root.EndBuilding();
+            _nextPoll = 0f;
+
+            Mode = RunMode.Waiting;
+
+            FollowAll();
+        }
+
+        private void Update()
+        {
+            if (Mode != RunMode.Waiting || Lobby == null)
+            {
+                return;
+            }
+
+            if (Lobby.Step == LobbyStep.Writing || Lobby.Step == LobbyStep.Waiting)
+            {
+                Poll();
+            }
+
+            if (Lobby.Step == LobbyStep.Settling)
+            {
+                SettleForAFrame();
+            }
+
+            if (Lobby.Step == LobbyStep.Ready)
+            {
+                Resolve();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            _reading = null;
+        }
+
+        private void Poll()
+        {
+            if (_reading != null)
+            {
+                if (!_reading.IsCompleted)
+                {
+                    return;
+                }
+
+                Task<LobbyReading> done = _reading;
+                _reading = null;
+                _nextPoll = Time.realtimeSinceStartup + PollSeconds;
+
+                if (done.Status == TaskStatus.RanToCompletion)
+                {
+                    Lobby.Take(done.Result);
+                }
+
+                return;
+            }
+
+            if (Time.realtimeSinceStartup < _nextPoll)
+            {
+                return;
+            }
+
+            LobbyDirectory folder = Lobby.Folder;
+            int stage = Lobby.Stage;
+
+            _reading = Task.Run(() => folder.Read(stage));
+        }
+
+        public void LeaveTheLobby()
+        {
+            _reading = null;
+            enabled = false;
+            _root.ReturnToMenu();
+        }
+
+        public void PollNow()
+        {
+            if (Mode != RunMode.Waiting || Lobby == null)
+            {
+                return;
+            }
+
+            if (Lobby.Step == LobbyStep.Writing || Lobby.Step == LobbyStep.Waiting)
+            {
+                _reading = null;
+                Lobby.Take(Lobby.Folder.Read(Lobby.Stage));
+            }
+
+            while (Lobby.Step == LobbyStep.Settling)
+            {
+                Lobby.Settle(int.MaxValue);
+            }
+
+            if (Lobby.Step == LobbyStep.Ready)
+            {
+                Resolve();
+            }
+
+            FollowAll();
+        }
+
+        private void SettleForAFrame()
+        {
+            System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+
+            while (Lobby.Step == LobbyStep.Settling && clock.Elapsed.TotalMilliseconds < SettleMillisecondsPerFrame)
+            {
+                Lobby.Settle(SettleTicksPerStep);
+            }
+        }
+
+        private void Resolve()
+        {
+            BuildPhase phase = Lobby.Phase;
+            RoundReport report;
+
+            try
+            {
+                report = Lobby.Advance();
+            }
+            catch (Exception fault) when (!(fault is OutOfMemoryException))
+            {
+                Lobby.Fail(fault);
+
+                return;
+            }
+
+            _decisions.Add(phase);
+            _rounds.Add(report);
+
+            _opponents.Clear();
+
+            foreach (LobbyMember other in Lobby.Lobby.FieldAt(Run.Round).Others)
+            {
+                _opponents.Add(other.Player);
+            }
+
+            Opponent = 0;
+            _marks.Clear();
+
+            if (_opponents.Count > 0)
+            {
+                Show(TheDefence);
+
+                Mode = RunMode.Watching;
+            }
+            else if (Run.IsOver)
+            {
+                Finish();
+            }
+            else
+            {
+                Scored();
+            }
+
+            FollowAll();
+        }
+
+        private void Scored()
+        {
+            TakeScore();
+
+            Mode = RunMode.Scoring;
+        }
+
+        private void TakeScore()
+        {
+            try
+            {
+                Score = Lobby.Lobby.Score();
+                ScoreProblem = null;
+            }
+            catch (Exception fault) when (!(fault is OutOfMemoryException))
+            {
+                Score = null;
+                ScoreProblem = LobbySession.WentWrong + fault.Message;
+            }
+        }
+
+        public void Pick(int opponent)
+        {
+            if (Mode != RunMode.Watching || opponent < 0 || opponent >= _opponents.Count || opponent == Opponent)
+            {
+                return;
+            }
+
+            Remember();
+            _root.EndMatch();
+            Opponent = opponent;
+            Show(WatchingAttack);
+
+            Switch.Follow();
+        }
+
         public void Watch(bool attacking)
         {
             if (Mode != RunMode.Watching || attacking == WatchingAttack)
@@ -398,11 +803,81 @@ namespace View
                 return;
             }
 
+            Remember();
             _root.EndMatch();
             Show(attacking);
 
             Switch.Follow();
         }
+
+        private void Remember()
+        {
+            if (_root.Playback != null)
+            {
+                _marks[(ShownOpponent, WatchingAttack)] = _root.Playback.Mark();
+            }
+        }
+
+        private int ShownOpponent => InLobby ? Opponent : WatchedOpponent;
+
+        private WatchPlan WatchedDefence =>
+            Mode == RunMode.Watching && !WatchingAttack && Run.Round > 0 && _root.Playback != null
+                ? _root.Playback.Plan
+                : null;
+
+        public int HealthBeforeTheRound
+        {
+            get
+            {
+                IReadOnlyList<RoundOutcome> rounds = Run.Outcome.Rounds;
+                long taken = 0;
+
+                for (int round = 0; round < rounds.Count - 1; round++)
+                {
+                    taken += rounds[round].LeakCostTaken;
+                }
+
+                int pool = Run.Outcome.HealthPoolGold;
+
+                return taken >= pool ? 0 : pool - (int)taken;
+            }
+        }
+
+        public int HealthOnScreen
+        {
+            get
+            {
+                WatchPlan plan = WatchedDefence;
+
+                if (plan == null)
+                {
+                    return Run.Health;
+                }
+
+                int before = HealthBeforeTheRound;
+                int after = Run.Health;
+                int tick = _root.Playback.Tick;
+
+                if (plan.Leaks == 0)
+                {
+                    return tick >= plan.FinalTick ? after : before;
+                }
+
+                return before - (int)((long)(before - after) * plan.LeakedBy(tick) / plan.Leaks);
+            }
+        }
+
+        public float LeakPulse
+        {
+            get
+            {
+                WatchPlan plan = WatchedDefence;
+
+                return plan == null ? 0f : plan.PulseAt(_root.Playback.Tick, _root.Playback.Alpha);
+            }
+        }
+
+        public bool Remembers(bool attacking) => _marks.ContainsKey((ShownOpponent, attacking));
 
         /// <summary>
         /// Puts one direction of the round just resolved on screen. The one
@@ -413,9 +888,13 @@ namespace View
         private void Show(bool attacking)
         {
             _root.BeginWatching(
-                Run.MatchAt(Run.Round - 1, WatchedOpponent, attacking),
+                Run.MatchAt(Run.Round - 1, ShownOpponent, attacking),
                 Run.Types,
-                _art);
+                _art,
+                _marks.TryGetValue((ShownOpponent, attacking), out PlaybackMark mark) ? mark : (PlaybackMark?)null);
+            _root.MatchView.Sounds.Attacking = attacking;
+            _root.Meter.Title = attacking ? DamageMeter.TheirTowers : DamageMeter.YourTowers;
+            _root.Director.Shakes = !attacking;
 
             // Last, for the reason the mode is written last: a refusal above
             // this has to leave the loop naming the direction that is actually
@@ -429,12 +908,40 @@ namespace View
         /// </summary>
         public void GoOn()
         {
-            if (Mode != RunMode.Watching)
+            if (Puzzle != null)
+            {
+                GoOnInPuzzle();
+
+                return;
+            }
+            if (Mode == RunMode.Watching && !Run.IsOver)
+            {
+                _root.EndMatch();
+                WatchingAttack = TheDefence;
+
+                if (InLobby)
+                {
+                    Scored();
+                }
+                else
+                {
+                    Mode = RunMode.Scoring;
+                }
+
+                FollowAll();
+
+                return;
+            }
+
+            if (Mode != RunMode.Watching && Mode != RunMode.Scoring)
             {
                 return;
             }
 
-            _root.EndMatch();
+            if (Mode == RunMode.Watching)
+            {
+                _root.EndMatch();
+            }
 
             // The next round opens on its defence whatever this one was left
             // showing, so switching is a decision about one round rather than a
@@ -452,12 +959,161 @@ namespace View
                 Mode = RunMode.Building;
             }
 
-            Header.Follow();
-            Switch.Follow();
+            FollowAll();
         }
 
-        private void OpenBuildPhase() =>
-            _root.BeginBuilding(ComposedRound.For(Run), _art, Header == null ? null : Header.Document);
+        private void OpenBuildPhase() => OpenBuildPhase(null);
+
+        private void OpenBuildPhase(BuildPhase answer)
+        {
+            ComposedRound round = ComposedRound.For(Run);
+            ComposedRound shown = null;
+
+            if (Puzzle != null)
+            {
+                if (Puzzle.Puzzle.Kind == PuzzleKind.Hold)
+                {
+                    round.HoldAgainst(Puzzle.Setup);
+                    shown = ComposedRound.Showing(Run, Puzzle.Setup);
+                }
+                else
+                {
+                    round.BreakAgainst(Puzzle.DefenseBoard, Puzzle.Setup.Orders, Puzzle.Puzzle.Sends);
+                }
+
+                if (answer != null)
+                {
+                    round.Adopt(answer);
+                }
+
+                if (Verdict != null)
+                {
+                    round.Review(Verdict.Run);
+                }
+            }
+
+            _ = round.LastRound;
+            LastForecast = null;
+            ForecastNames = Array.Empty<string>();
+            _root.BeginBuilding(round, _art, Header == null ? null : Header.Document, shown);
+        }
+
+        public PuzzleEntry Puzzle { get; private set; }
+
+        public PuzzleVerdict Verdict { get; private set; }
+
+        public BuildPhase Tried { get; private set; }
+
+        public bool SavedBest { get; private set; }
+
+        public string SaveProblem { get; private set; }
+
+        public PuzzleScores Scores { get; private set; }
+
+        private void CommitPuzzle(BuildPhase phase)
+        {
+            PuzzleVerdict verdict = Puzzle.Round.Judge(phase);
+            SoundDirector.Play(Sound.Commit);
+
+            Verdict = verdict;
+            Tried = phase;
+            Run = verdict.Run;
+            Scores = null;
+            _decisions.Clear();
+            _rounds.Clear();
+            _decisions.Add(phase);
+            _rounds.Add(verdict.Report);
+            SaveBest(verdict);
+
+            _root.EndBuilding();
+            _marks.Clear();
+            Show(Puzzle.Puzzle.Kind == PuzzleKind.Break);
+
+            Mode = RunMode.Watching;
+
+            FollowAll();
+        }
+
+        private void SaveBest(PuzzleVerdict verdict)
+        {
+            try
+            {
+                SavedBest = Puzzle.Record(verdict);
+                SaveProblem = null;
+            }
+            catch (Exception fault) when (fault is System.IO.IOException || fault is UnauthorizedAccessException)
+            {
+                SavedBest = false;
+                SaveProblem = fault.Message;
+            }
+        }
+
+        private void GoOnInPuzzle()
+        {
+            if (Mode == RunMode.Watching)
+            {
+                _root.EndMatch();
+                WatchingAttack = TheDefence;
+                Scores = ReadScores();
+                Mode = RunMode.Scoring;
+                FollowAll();
+            }
+            else if (Mode == RunMode.Scoring)
+            {
+                Retry();
+            }
+        }
+
+        private PuzzleScores ReadScores()
+        {
+            try
+            {
+                return Puzzle.Scores();
+            }
+            catch (Exception fault) when (fault is System.IO.IOException || fault is UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
+        public void Retry() => Again(Tried);
+
+        public void Reset() => Again(null);
+
+        public void ShowPar()
+        {
+            if (Puzzle != null && Puzzle.ShowsPar)
+            {
+                Again(Puzzle.ParAnswer);
+            }
+        }
+
+        public void BackToList()
+        {
+            MainMenu.OpenPuzzlesNext = true;
+            _root.ReturnToMenu();
+        }
+
+        private void Again(BuildPhase answer)
+        {
+            if (Puzzle == null || (Mode != RunMode.Scoring && Mode != RunMode.Watching))
+            {
+                return;
+            }
+
+            if (Mode == RunMode.Watching)
+            {
+                _root.EndMatch();
+            }
+
+            WatchingAttack = TheDefence;
+            Run = _afresh();
+            OpenBuildPhase(answer);
+
+            Mode = RunMode.Building;
+
+            FollowAll();
+        }
 
         /// <summary>
         /// The end of the run: what it came to, and the session proved and
@@ -484,8 +1140,17 @@ namespace View
         private void Finish()
         {
             Mode = RunMode.Over;
+
+            if (InLobby)
+            {
+                TakeScore();
+                LobbyEnding = Run.Outcome.ToString();
+
+                return;
+            }
+
             Proved = ProvedSession.Of(_decisions, _rounds, Run, _afresh);
-            ScriptPath = WrittenRun.Written(Proved, _directory);
+            ScriptPath = WrittenRun.Written(Proved, Run, _directory);
 
             Stored = ScriptPath == null
                 ? new string[0]

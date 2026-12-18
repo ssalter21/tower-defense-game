@@ -20,19 +20,21 @@ namespace Sim
     /// <para>
     /// The id is the ordinal of the <c>place</c> that made it, counted from
     /// one. No format carries it and nothing stores it -- it is the placement's
-    /// position among the places a run has made, and <see cref="Board"/> is
-    /// what works it out. See
+    /// position among the places a run has made, sold ones included, and
+    /// <see cref="Board"/> is what works it out. See
     /// <c>docs/adr/0049-a-placement-identity-is-derived.md</c>.
     /// </para>
     /// </remarks>
     public readonly struct Placement
     {
-        internal Placement(int id, UnitType type, int column, int row)
+        internal Placement(int id, UnitType type, int column, int row, int gold, int capstoneTokens)
         {
             Id = id;
             Type = type;
             Column = column;
             Row = row;
+            Gold = gold;
+            CapstoneTokens = capstoneTokens;
         }
 
         /// <summary>Which placement of the run this is, counted from one.</summary>
@@ -46,6 +48,10 @@ namespace Sim
 
         /// <summary>The row.</summary>
         public int Row { get; }
+
+        public int Gold { get; }
+
+        public int CapstoneTokens { get; }
 
         public override string ToString() =>
             "placement "
@@ -83,15 +89,15 @@ namespace Sim
     /// file with no towers is a rule about a <i>file</i> and stays one.
     /// </para>
     /// <para>
-    /// <b>A value, like the purse and the unlocks.</b> <see cref="Place"/> and
-    /// <see cref="Upgrade"/> return a new board rather than moving this one, so
+    /// <b>A value, like the purse and the unlocks.</b> <see cref="Place"/>,
+    /// <see cref="Upgrade"/> and <see cref="Sell"/> return a new board rather than moving this one, so
     /// a run's board is a fold over its build phases and a test can assert on
     /// any intermediate without replaying anything.
     /// </para>
     /// </remarks>
     public sealed class Board
     {
-        private static readonly Board Nothing = new Board(new Placement[0]);
+        private static readonly Board Nothing = new Board(new Placement[0], 0);
 
         /// <summary>
         /// The line a derived tower carries. Zero is what
@@ -123,9 +129,12 @@ namespace Sim
 
         private readonly Placement[] _placements;
 
-        private Board(Placement[] placements)
+        private readonly int _issued;
+
+        private Board(Placement[] placements, int issued)
         {
             _placements = placements;
+            _issued = issued;
         }
 
         /// <summary>A run that has built nothing yet. Every run opens here.</summary>
@@ -134,7 +143,7 @@ namespace Sim
         /// <summary>Every placement, in the order the run placed them.</summary>
         public IReadOnlyList<Placement> Placements => _placements;
 
-        /// <summary>How many placements stand. One per <c>place</c> the run has made.</summary>
+        /// <summary>How many placements stand. One per <c>place</c> the run has made and not sold.</summary>
         public int Count => _placements.Length;
 
         /// <summary>
@@ -164,16 +173,27 @@ namespace Sim
             return standing < 0 ? null : _placements[standing].Type;
         }
 
+        public Placement? PlacementOn(int column, int row)
+        {
+            int standing = IndexOn(column, row);
+
+            return standing < 0 ? (Placement?)null : _placements[standing];
+        }
+
         /// <summary>
         /// This board plus one more placement, which takes the next ordinal.
         /// </summary>
         /// <remarks>
-        /// The ordinal is the count of placements already standing plus one,
-        /// which is the count of <c>place</c> actions because an upgrade adds
-        /// none and nothing removes one.
+        /// The ordinal is the count of <c>place</c> actions this board has ever
+        /// taken plus one. A sold placement's ordinal is never issued again, so
+        /// it is not the count of placements standing.
         /// </remarks>
-        public Board Place(UnitType type, int column, int row)
+        public Board Place(UnitType type, int column, int row) => Place(type, column, row, 0);
+
+        public Board Place(UnitType type, int column, int row, int gold)
         {
+            RequireCost(gold, 0);
+
             if (type is null)
             {
                 throw new ArgumentNullException(nameof(type));
@@ -200,9 +220,9 @@ namespace Sim
                 grown[index] = _placements[index];
             }
 
-            grown[_placements.Length] = new Placement(_placements.Length + 1, type, column, row);
+            grown[_placements.Length] = new Placement(_issued + 1, type, column, row, gold, 0);
 
-            return new Board(grown);
+            return new Board(grown, _issued + 1);
         }
 
         /// <summary>
@@ -214,8 +234,12 @@ namespace Sim
         /// full price of the row it names, so one that swaps a type for itself
         /// is a purchase that changes nothing.
         /// </remarks>
-        public Board Upgrade(UnitType type, int column, int row)
+        public Board Upgrade(UnitType type, int column, int row) => Upgrade(type, column, row, 0, 0);
+
+        public Board Upgrade(UnitType type, int column, int row, int gold, int capstoneTokens)
         {
+            RequireCost(gold, capstoneTokens);
+
             if (type is null)
             {
                 throw new ArgumentNullException(nameof(type));
@@ -256,9 +280,152 @@ namespace Sim
                 swapped[index] = _placements[index];
             }
 
-            swapped[standing] = new Placement(_placements[standing].Id, type, column, row);
+            Placement before = _placements[standing];
 
-            return new Board(swapped);
+            swapped[standing] = new Placement(
+                before.Id, type, column, row, before.Gold + gold, before.CapstoneTokens + capstoneTokens);
+
+            return new Board(swapped, _issued);
+        }
+
+        public Board Sell(UnitType type, int column, int row)
+        {
+            if (type is null)
+            {
+                throw new ArgumentNullException(nameof(type));
+            }
+
+            int standing = IndexOn(column, row);
+
+            if (standing < 0)
+            {
+                throw new SimulationException(
+                    "A sell names "
+                    + CellOf(column, row)
+                    + ", where nothing stands. "
+                    + ToString()
+                    + ". A sell takes a placement off the board, so a cell with nothing on it names none "
+                    + "to take.");
+            }
+
+            if (_placements[standing].Type.Id != type.Id)
+            {
+                throw new SimulationException(
+                    "A sell names "
+                    + type.ToString()
+                    + " on "
+                    + CellOf(column, row)
+                    + ", where "
+                    + _placements[standing].ToString()
+                    + " stands. A sell names the type it expects to find, so a script that has lost track "
+                    + "of what stands where is refused rather than refunded for a tower it did not mean.");
+            }
+
+            var shrunk = new Placement[_placements.Length - 1];
+
+            for (int index = 0, kept = 0; index < _placements.Length; index++)
+            {
+                if (index != standing)
+                {
+                    shrunk[kept++] = _placements[index];
+                }
+            }
+
+            return new Board(shrunk, _issued);
+        }
+
+        internal Board Unpaid()
+        {
+            var given = new Placement[_placements.Length];
+
+            for (int index = 0; index < _placements.Length; index++)
+            {
+                Placement placement = _placements[index];
+                given[index] = new Placement(placement.Id, placement.Type, placement.Column, placement.Row, 0, 0);
+            }
+
+            return new Board(given, _issued);
+        }
+
+        public static bool AreAdjacent(int column, int row, int otherColumn, int otherRow)
+        {
+            long q = column - (long)((row - (row & 1)) / 2);
+            long otherQ = otherColumn - (long)((otherRow - (otherRow & 1)) / 2);
+            long dq = q - otherQ;
+            long dr = (long)row - otherRow;
+            long ds = -dq - dr;
+
+            return (Magnitude(dq) + Magnitude(dr) + Magnitude(ds)) == 2;
+        }
+
+        private static long Magnitude(long value) => value < 0 ? -value : value;
+
+        public Board Merge(UnitType result, int column, int row, int otherColumn, int otherRow, int capstoneTokens)
+        {
+            RequireCost(0, capstoneTokens);
+
+            if (result is null)
+            {
+                throw new ArgumentNullException(nameof(result));
+            }
+
+            if (column == otherColumn && row == otherRow)
+            {
+                throw new SimulationException(
+                    "A merge names "
+                    + CellOf(column, row)
+                    + " twice. A merge joins two towers standing side by side, so one cell named twice is one "
+                    + "tower and nothing to join it to.");
+            }
+
+            int first = IndexOn(column, row);
+            int second = IndexOn(otherColumn, otherRow);
+
+            if (first < 0 || second < 0)
+            {
+                throw new SimulationException(
+                    "A merge names "
+                    + CellOf(first < 0 ? column : otherColumn, first < 0 ? row : otherRow)
+                    + ", where none of your towers stands. "
+                    + ToString()
+                    + ". A merge joins two of your own standing towers, so a cell with nothing of yours on it "
+                    + "has nothing to give.");
+            }
+
+            if (!AreAdjacent(column, row, otherColumn, otherRow))
+            {
+                throw new SimulationException(
+                    "A merge names "
+                    + CellOf(column, row)
+                    + " and "
+                    + CellOf(otherColumn, otherRow)
+                    + ", which are not neighbours. A merge joins two towers on touching hexes, so two towers "
+                    + "apart are two towers and not a pair.");
+            }
+
+            Placement kept = _placements[first];
+            Placement joined = _placements[second];
+            var merged = new Placement[_placements.Length - 1];
+
+            for (int index = 0, at = 0; index < _placements.Length; index++)
+            {
+                if (index == second)
+                {
+                    continue;
+                }
+
+                merged[at++] = index == first
+                    ? new Placement(
+                        kept.Id,
+                        result,
+                        column,
+                        row,
+                        kept.Gold + joined.Gold,
+                        kept.CapstoneTokens + joined.CapstoneTokens + capstoneTokens)
+                    : _placements[index];
+            }
+
+            return new Board(merged, _issued);
         }
 
         /// <summary>
@@ -380,6 +547,20 @@ namespace Sim
             }
 
             return ordered;
+        }
+
+        private static void RequireCost(int gold, int capstoneTokens)
+        {
+            if (gold < 0 || capstoneTokens < 0)
+            {
+                throw new SimulationException(
+                    "A placement was charged "
+                    + gold.ToString(CultureInfo.InvariantCulture)
+                    + " gold and "
+                    + capstoneTokens.ToString(CultureInfo.InvariantCulture)
+                    + " capstone tokens. What a placement cost is what a sell refunds, so a negative cost "
+                    + "would be a sell that takes gold away.");
+            }
         }
 
         /// <summary>Where the placement on that cell sits in placement order, or -1 where the cell is free.</summary>

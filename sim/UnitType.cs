@@ -60,10 +60,14 @@ namespace Sim
             int targets,
             Bubble bubble,
             int raisePeriodTicks,
-            int bounty)
+            int bounty,
+            bool immuneToSlow,
+            int sightingPercent)
         {
             RaisePeriodTicks = raisePeriodTicks;
             Bounty = bounty;
+            ImmuneToSlow = immuneToSlow;
+            SightingPercent = sightingPercent;
             Cost = cost;
             AttackType = attackType;
             ArmourType = armourType;
@@ -86,6 +90,41 @@ namespace Sim
             ProjectileFlightTicks = projectileFlightTicks;
             DyingTicks = dyingTicks;
         }
+
+        internal UnitType With(
+            int maxHp,
+            int speedMilliHexPerTick,
+            int rangeMilliHex,
+            int cooldownTicks,
+            int damageMin,
+            int damageMax,
+            int armour) =>
+            new UnitType(
+                Id,
+                Label,
+                Role,
+                maxHp,
+                speedMilliHexPerTick,
+                rangeMilliHex,
+                cooldownTicks,
+                WindupTicks,
+                BackswingTicks,
+                damageMin,
+                damageMax,
+                Delivery,
+                ProjectileFlightTicks,
+                DyingTicks,
+                Cost,
+                AttackType,
+                ArmourType,
+                armour,
+                Shield,
+                Targets,
+                Bubble,
+                RaisePeriodTicks,
+                Bounty,
+                ImmuneToSlow,
+                SightingPercent);
 
         public int Id { get; }
 
@@ -291,6 +330,10 @@ namespace Sim
         /// </remarks>
         public int Bounty { get; }
 
+        public bool ImmuneToSlow { get; }
+
+        public int SightingPercent { get; }
+
         public override string ToString() =>
             Label + " (#" + Id.ToString(CultureInfo.InvariantCulture) + ")";
 
@@ -335,6 +378,12 @@ namespace Sim
 
                 case 6:
                     return RaisingFold(hash).Add(Bounty);
+
+                case 7:
+                    return RaisingFold(hash)
+                        .Add(Bounty)
+                        .Add(ImmuneToSlow ? 1 : 0)
+                        .Add(SightingPercent);
 
                 default:
                     throw new ArgumentOutOfRangeException(

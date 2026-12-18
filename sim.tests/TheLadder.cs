@@ -38,6 +38,13 @@ public static class TheLadder
     public static string CommittedText() =>
         System.IO.File.ReadAllText(RepoLayout.UpgradesFile);
 
+    public static string CommittedTextWithoutMerges() =>
+        string.Join(
+            "\n",
+            CommittedText()
+                .Split('\n')
+                .Where(line => !line.StartsWith("merge", System.StringComparison.Ordinal)));
+
     /// <summary>A ladder out of text the caller composed, against a roster.</summary>
     public static UpgradeLadder Of(string text, UnitTypeTable? types = null) =>
         UpgradeLadder.Parse(text, types ?? TheMatch.Types());

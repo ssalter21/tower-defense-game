@@ -1,0 +1,5 @@
+# Who is playing, and the folder every machine in the lobby can reach.
+# One setting to a line: its name, a space, and its value. A line this build does
+# not know is kept as it is written.
+name
+folder

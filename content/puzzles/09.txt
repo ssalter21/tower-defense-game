@@ -1,0 +1,9 @@
+layout     1
+puzzle     9 orders hold
+map        502
+purse      360
+capstones  0
+par        240
+bronze     300
+content    C3D38D18432F3EF1
+build    1   41 6

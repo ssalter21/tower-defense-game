@@ -60,8 +60,9 @@ namespace Sim
     /// <para>
     /// <b>The order of work inside a tick is part of the rules.</b> Whatever has
     /// run out expires, then creeps move, then dying creeps age, then
-    /// projectiles fly and land, then towers act, then auras pulse, then the
-    /// dead are cleared away, then the tick number advances, whatever raises
+    /// projectiles fly and land, then towers act, then auras pulse, then
+    /// orders fire, then the dead are cleared away, then the tick number
+    /// advances, whatever raises
     /// raises and the wave releases whatever is due. Changing that
     /// order changes replays even
     /// though no number in any file moved, which is exactly what the simulation
@@ -77,7 +78,7 @@ namespace Sim
     /// modifier is held and where that arithmetic lives.
     /// </para>
     /// </remarks>
-    public sealed class Match
+    public sealed partial class Match
     {
         /// <summary>
         /// How many ticks a second is worth. The simulation counts ticks and
@@ -147,6 +148,8 @@ namespace Sim
         /// <summary>Thousandths of a hex. Speeds are authored in them.</summary>
         private const int MilliHexPerHex = 1000;
 
+        private const int PercentOfARoll = 100;
+
         /// <summary>Tenths of a hex, for the lateral offsets below.</summary>
         private const int LateralDenominator = 10;
 
@@ -168,6 +171,10 @@ namespace Sim
         private readonly Ruleset _rules;
 
         private readonly TowerCoverage _coverage;
+
+        private readonly int[] _sightings;
+
+        private readonly TowerCoverage[] _sightedCoverages;
 
         private readonly Pcg32 _dice;
 
@@ -210,9 +217,10 @@ namespace Sim
 
         /// <summary>
         /// One entry per wave order: how many of its units reached the exit. A
-        /// total is not enough to price a leak, because what a leak costs is
-        /// what the thing that leaked cost -- so what is counted is which order
-        /// walked past, and the order is what carries the type.
+        /// total is not enough to price a leak, because what a leak costs starts
+        /// from what the thing that leaked cost -- so what is counted is which
+        /// order walked past, and the order is what carries the type. The share
+        /// of health each body kept is on <see cref="LeakedBodies"/>.
         /// </summary>
         private readonly int[] _leakedByOrder;
 
@@ -221,8 +229,8 @@ namespace Sim
         /// units reached the exit.
         /// </summary>
         /// <remarks>
-        /// <b>Counted apart because it is priced apart.</b> A leak charges what
-        /// the thing that leaked cost, and nobody sent a raised body -- what it
+        /// <b>Counted apart because it is priced apart.</b> A leak charges from
+        /// what the thing that leaked cost, and nobody sent a raised body -- what it
         /// is worth is the price of the row that was raised, which the order's
         /// own type does not carry. The order still says which row that is: a
         /// raised body's lineage is the order that released the body that raised
@@ -230,7 +238,11 @@ namespace Sim
         /// </remarks>
         private readonly int[] _leakedRaisedByOrder;
 
+        private readonly List<LeakedBody> _leakedBodies = new List<LeakedBody>();
+
         private readonly Tower[] _towers;
+
+        private readonly int[] _shotPercentByTower;
 
         private Creep[] _creeps;
 
@@ -278,6 +290,30 @@ namespace Sim
         private int _projectileCount;
 
         private int _nextEntityId;
+
+        private const int NoTower = -1;
+
+        private long[] _damageByTower = new long[0];
+
+        private int[] _killsByTower = new int[0];
+
+        private int[] _effectsByTower = new int[0];
+
+        private int _credited = NoTower;
+
+        private const int NoOrder = -1;
+
+        private readonly PlacedOrder[] _orders;
+
+        private int _nextOrder;
+
+        private int _firing = NoOrder;
+
+        private readonly long[] _damageByOrder;
+
+        private readonly int[] _killsByOrder;
+
+        private readonly int[] _effectsByOrder;
 
         private int _spawnOrdinal;
 
@@ -368,7 +404,7 @@ namespace Sim
             _layout = layout ?? throw new ArgumentNullException(nameof(layout));
             _wave = wave ?? throw new ArgumentNullException(nameof(wave));
 
-            _coverage = TowerCoverage.For(map, layout);
+            _coverage = TowerCoverage.For(map, rules, layout);
             _dice = new Pcg32(seed);
             Map = map;
             Seed = seed;
@@ -385,9 +421,13 @@ namespace Sim
             _released = new int[wave.Count];
             _leakedByOrder = new int[wave.Count];
             _leakedRaisedByOrder = new int[wave.Count];
+            _travelledByOrder = new Fix64[wave.Count];
+            _furthestByOrder = new Fix64[wave.Count];
+            _endedByOrder = new int[wave.Count];
 
             bool walkersPulse = false;
             bool walkersRaise = false;
+            var sightings = new List<int>();
             var rows = new UnitType[RowsPerOrder];
 
             for (int index = 0; index < wave.Count; index++)
@@ -408,6 +448,13 @@ namespace Sim
 
                     walkersPulse = walkersPulse || rows[row].Bubble.IsAnAura;
                     walkersRaise = walkersRaise || rows[row].Raises is not null;
+
+                    int sighting = rows[row].SightingPercent;
+
+                    if (sighting != UnitTypeTable.OrdinarySightingPercent && !sightings.Contains(sighting))
+                    {
+                        sightings.Add(sighting);
+                    }
                 }
 
                 RequireItArrives(order);
@@ -419,9 +466,18 @@ namespace Sim
             }
 
             _walkersPulse = walkersPulse;
+            _sightings = sightings.ToArray();
+            _sightedCoverages = new TowerCoverage[_sightings.Length];
+
+            for (int index = 0; index < _sightings.Length; index++)
+            {
+                _sightedCoverages[index] = TowerCoverage.For(map, rules, layout, _sightings[index]);
+            }
+
             _walkersRaise = walkersRaise;
 
             _towers = new Tower[layout.Count];
+            _shotPercentByTower = new int[layout.Count];
             _targetsPerTower = 1;
 
             bool towersPulse = false;
@@ -434,6 +490,11 @@ namespace Sim
 
                 towersPulse = towersPulse || standing.Bubble.IsAnAura;
 
+                PlacedTower placed = layout.Towers[index];
+                _shotPercentByTower[index] = map.CellAt(placed.Column, placed.Row) == MapCell.DamageBonus
+                    ? PercentOfARoll + rules.DamageBonusPercent
+                    : PercentOfARoll;
+
                 if (standing.Targets > _targetsPerTower)
                 {
                     _targetsPerTower = standing.Targets;
@@ -442,7 +503,31 @@ namespace Sim
 
             _towersPulse = towersPulse;
 
+            _orders = new PlacedOrder[layout.Orders.Count];
+
+            for (int index = 0; index < _orders.Length; index++)
+            {
+                PlacedOrder order = layout.Orders[index];
+
+                if (!map.IsOnTheGrid(order.Column, order.Row))
+                {
+                    throw new SimulationException(
+                        "The defense gives "
+                        + order.ToString()
+                        + ", which is off the map. An order lands on a hex of the board.");
+                }
+
+                _orders[index] = order;
+            }
+
+            _damageByOrder = new long[_orders.Length];
+            _killsByOrder = new int[_orders.Length];
+            _effectsByOrder = new int[_orders.Length];
+
             _towerTargets = new int[layout.Count * _targetsPerTower];
+            _damageByTower = new long[layout.Count];
+            _killsByTower = new int[layout.Count];
+            _effectsByTower = new int[layout.Count];
 
             for (int index = 0; index < layout.Count; index++)
             {
@@ -793,8 +878,22 @@ namespace Sim
         /// </summary>
         public IReadOnlyList<int> LeakedRaisedByOrder => _leakedRaisedByOrder;
 
+        public IReadOnlyList<LeakedBody> LeakedBodies => _leakedBodies;
+
         /// <summary>How many creeps have been killed so far.</summary>
         public int Killed => _killed;
+
+        public IReadOnlyList<long> DamageByTower => _damageByTower;
+
+        public IReadOnlyList<int> KillsByTower => _killsByTower;
+
+        public IReadOnlyList<int> EffectsByTower => _effectsByTower;
+
+        public IReadOnlyList<long> DamageByOrder => _damageByOrder;
+
+        public IReadOnlyList<int> KillsByOrder => _killsByOrder;
+
+        public IReadOnlyList<int> EffectsByOrder => _effectsByOrder;
 
         /// <summary>
         /// What those kills have paid, in gold. Income earned inside a match,
@@ -972,6 +1071,7 @@ namespace Sim
             FlyProjectiles(events);
             RunTowers(events);
             PulseAuras(events);
+            FireOrders(events);
             ClearAwayTheGone();
 
             Tick++;
@@ -1219,6 +1319,9 @@ namespace Sim
                         _leakedByOrder[creep.OrderIndex]++;
                     }
 
+                    _leakedBodies.Add(new LeakedBody(creep.Id, creep.OrderIndex, creep.Raised, creep.Hp, creep.Type.MaxHp));
+                    Ended(creep.OrderIndex, creep.Raised, _routeLength);
+
                     events?.CreepLeaked(creep.Id);
                 }
             }
@@ -1410,7 +1513,9 @@ namespace Sim
                     // has no roll to spread -- the draw belongs to an attack
                     // and an aura is not one -- so the only thing a sink would
                     // hear from in there is a landing that cannot happen.
-                    Spread(type, _layout.Towers[index].Hex, roll: 0, events: null);
+                    _credited = index;
+                    Spread(type, _layout.Towers[index].Hex, centredOnTower: true, roll: 0, events: null);
+                    _credited = NoTower;
                 }
             }
 
@@ -1436,7 +1541,51 @@ namespace Sim
 
                 creep.PulseIn = creep.Type.Bubble.PeriodTicks - 1;
                 events?.AuraPulsed(creep.Id, creep.Type.Bubble.RadiusMilliHex, creep.Type.Bubble.Payload);
-                Spread(creep.Type, CellUnder(creep.Distance), roll: 0, events: null);
+                Spread(creep.Type, CellUnder(creep.Distance), centredOnTower: false, roll: 0, events: null);
+            }
+        }
+
+        private void FireOrders(IMatchEvents? events)
+        {
+            while (_nextOrder < _orders.Length && _orders[_nextOrder].Tick == Tick)
+            {
+                PlacedOrder order = _orders[_nextOrder];
+                OrderType type = order.Type;
+
+                events?.OrderFired(type.Id, order.Column, order.Row, Tick, type.RadiusMilliHex);
+
+                _firing = _nextOrder;
+
+                Hex centre = order.Hex;
+                int level = Map.LevelAt(centre);
+
+                for (int creep = 0; creep < _creepCount; creep++)
+                {
+                    if (_creeps[creep].Phase != CreepPhase.Walking)
+                    {
+                        continue;
+                    }
+
+                    Hex cell = CellUnder(_creeps[creep].Distance);
+
+                    if (cell != centre && !Reach.Encloses(centre, level, type.RadiusMilliHex, cell, Map.LevelAt(cell)))
+                    {
+                        continue;
+                    }
+
+                    if (type.Strikes)
+                    {
+                        _effectsByOrder[_nextOrder]++;
+                        Damage(creep, type.Damage, null, events);
+                    }
+                    else
+                    {
+                        Afflict(creep, type.Bubble);
+                    }
+                }
+
+                _firing = NoOrder;
+                _nextOrder++;
             }
         }
 
@@ -1494,6 +1643,7 @@ namespace Sim
                     // than looked up a second time: an arriving projectile has a
                     // live target by construction, because one without is
                     // orphaned three lines up.
+                    _credited = projectile.EmitterId - 1;
                     Land(
                         projectile.Type,
                         projectile.Origin,
@@ -1501,6 +1651,7 @@ namespace Sim
                         target,
                         projectile.Damage,
                         events);
+                    _credited = NoTower;
                     projectile.Gone = true;
                 }
             }
@@ -1580,6 +1731,30 @@ namespace Sim
         /// state hash folds. A row firing one shot asks for one answer, which is
         /// the same call with a narrower span.
         /// </remarks>
+        private TowerCoverage CoverageOf(UnitType walker)
+        {
+            int sighting = walker.SightingPercent;
+
+            if (sighting == UnitTypeTable.OrdinarySightingPercent)
+            {
+                return _coverage;
+            }
+
+            for (int index = 0; index < _sightings.Length; index++)
+            {
+                if (_sightings[index] == sighting)
+                {
+                    return _sightedCoverages[index];
+                }
+            }
+
+            throw new SimulationException(
+                walker.ToString()
+                + " is walking and is sighted at "
+                + sighting.ToString(CultureInfo.InvariantCulture)
+                + " percent of a tower's range, which no row this match was built from carries.");
+        }
+
         private int Acquire(int tower, UnitType type)
         {
             int reachable = 0;
@@ -1588,7 +1763,7 @@ namespace Sim
             {
                 ref Creep creep = ref _creeps[index];
 
-                if (creep.Phase != CreepPhase.Walking || !_coverage.Covers(tower, creep.Distance))
+                if (creep.Phase != CreepPhase.Walking || !CoverageOf(creep.Type).Covers(tower, creep.Distance))
                 {
                     continue;
                 }
@@ -1669,7 +1844,8 @@ namespace Sim
         {
             // The one and only draw. Once per shot, on the one stream, whether
             // or not the shot is going to land on anything.
-            int damage = _dice.NextInRange(type.DamageMin, type.DamageMax + 1);
+            int damage = (int)((long)_dice.NextInRange(type.DamageMin, type.DamageMax + 1)
+                * _shotPercentByTower[tower] / PercentOfARoll);
             _shotsFired++;
 
             events?.TowerFired(_towers[tower].Id, targetId);
@@ -1680,6 +1856,7 @@ namespace Sim
                     // No snapshot entity of any kind: a hitscan shot exists as an
                     // event and as whatever the view draws and forgets, and
                     // nothing else.
+                    _credited = tower;
                     Land(
                         type,
                         _layout.Towers[tower].Hex,
@@ -1687,6 +1864,7 @@ namespace Sim
                         FindWalkingCreep(TargetRef.Creep(targetId)),
                         damage,
                         events);
+                    _credited = NoTower;
                     break;
 
                 case Delivery.Projectile:
@@ -1800,7 +1978,7 @@ namespace Sim
                 return;
             }
 
-            Spread(type, CentreOf(bubble, origin, target), roll, events);
+            Spread(type, CentreOf(bubble, origin, target), bubble.Origin == BubbleOrigin.Self, roll, events);
         }
 
         /// <summary>
@@ -1851,7 +2029,7 @@ namespace Sim
         /// </para>
         /// </remarks>
         /// <param name="roll">What the dice gave the shot that fired it, and nothing to a pulse.</param>
-        private void Spread(UnitType emitter, Hex centre, int roll, IMatchEvents? events)
+        private void Spread(UnitType emitter, Hex centre, bool centredOnTower, int roll, IMatchEvents? events)
         {
             Bubble bubble = emitter.Bubble;
             bool spreadsTheRoll = bubble.Payload == BubblePayload.Damage;
@@ -1878,6 +2056,11 @@ namespace Sim
                     if (Reach.Encloses(centre, level, radius, hex, Map.LevelAt(hex)))
                     {
                         _towers[tower].Effects.Land(bubble, Tick, _layout.Towers[tower].Type.MaxHp);
+
+                        if (_credited != NoTower && _credited != tower)
+                        {
+                            _effectsByTower[_credited]++;
+                        }
                     }
                 }
 
@@ -1894,6 +2077,11 @@ namespace Sim
                 Hex cell = CellUnder(_creeps[creep].Distance);
 
                 if (!Reach.Encloses(centre, level, radius, cell, Map.LevelAt(cell)))
+                {
+                    continue;
+                }
+
+                if (centredOnTower && !Sight.Clear(Map, centre, cell))
                 {
                     continue;
                 }
@@ -1922,7 +2110,21 @@ namespace Sim
                 return;
             }
 
+            if (body.Type.ImmuneToSlow && bubble.Payload == BubblePayload.Speed && bubble.Magnitude < 0)
+            {
+                return;
+            }
+
             bool speedMoved = body.Effects.Land(bubble, Tick, body.Type.MaxHp);
+
+            if (_credited != NoTower)
+            {
+                _effectsByTower[_credited]++;
+            }
+            else if (_firing != NoOrder)
+            {
+                _effectsByOrder[_firing]++;
+            }
 
             if (speedMoved)
             {
@@ -2058,7 +2260,7 @@ namespace Sim
         /// <param name="roll">What the dice gave when the shot was fired.</param>
         /// <param name="shooter">The row that fired it, which carries its attack type.</param>
         /// <param name="events">Where to say what landed, or null.</param>
-        private void Damage(int creep, int roll, UnitType shooter, IMatchEvents? events)
+        private void Damage(int creep, int roll, UnitType? shooter, IMatchEvents? events)
         {
             if (creep < 0)
             {
@@ -2088,9 +2290,19 @@ namespace Sim
                 Become(ref target, next, events);
             }
 
-            int amount = Resolved(shooter, past, ref target);
+            int amount = shooter is null ? past : Resolved(shooter, past, ref target);
 
             events?.CreepDamaged(target.Id, amount);
+
+            if (_credited != NoTower && amount > 0)
+            {
+                _damageByTower[_credited] += amount < target.Hp ? amount : target.Hp;
+            }
+            else if (_firing != NoOrder && amount > 0)
+            {
+                _damageByOrder[_firing] += amount < target.Hp ? amount : target.Hp;
+            }
+
             target.Hp -= amount;
 
             if (target.Hp > 0)
@@ -2102,6 +2314,17 @@ namespace Sim
             target.Phase = CreepPhase.Dying;
             target.TicksInState = 0;
             _killed++;
+            Ended(target.OrderIndex, target.Raised, target.Distance);
+
+            if (_credited != NoTower)
+            {
+                _killsByTower[_credited]++;
+            }
+            else if (_firing != NoOrder)
+            {
+                _killsByOrder[_firing]++;
+            }
+
             events?.CreepDied(target.Id);
 
             // The row standing here at the moment of the kill, which is not
@@ -2266,42 +2489,13 @@ namespace Sim
         /// against each other, and there is no cell it could mean.
         /// </para>
         /// </remarks>
-        private int Resolved(UnitType shooter, int roll, ref Creep target)
-        {
-            ArmourType armour = target.Type.ArmourType;
-
-            if (shooter.AttackType == AttackType.None && armour == ArmourType.None)
-            {
-                return roll;
-            }
-
-            if (shooter.AttackType == AttackType.None || armour == ArmourType.None)
-            {
-                throw new SimulationException(
-                    shooter.ToString()
-                    + " is shooting "
-                    + target.Type.ToString()
-                    + ", and exactly one of them is in the damage matrix. A table types both halves of a "
-                    + "shot or neither, so this is a defense and a wave read out of two tables that were "
-                    + "never checked against each other.");
-            }
-
-            // Nothing counters anything: the anchor schedule that named a
-            // shooter as some threat's answer is gone, and the roster has no
-            // other route to a counter yet. The term stays in the damage model
-            // because the model is what it belongs to -- see DamageModel.Dealt.
-            // The armour it is carrying rather than the armour it was authored
-            // with. One fused expression, evaluated here rather than cached,
-            // because it is read once per landing and a landing is already the
-            // rarest thing in the tick.
-            return DamageModel.Dealt(
+        private int Resolved(UnitType shooter, int roll, ref Creep target) =>
+            DamageModel.Shot(
                 _rules,
+                shooter,
+                target.Type,
                 roll,
-                0,
-                shooter.AttackType,
-                armour,
                 Effects.Modified(target.Type.Armour, target.Effects.ArmourMagnitude));
-        }
 
         /// <summary>
         /// Finds a live creep by reference, or returns -1. A linear scan on

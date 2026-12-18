@@ -55,34 +55,55 @@ $declaration = @'
  10  client/Assets/Tests/EditMode/EffectLookTests.cs
   6  client/Assets/Tests/EditMode/EffectMeshTests.cs
  13  client/Assets/Tests/EditMode/EntityViewPoolTests.cs
-  6  client/Assets/Tests/EditMode/GeneratedProjectFilesTests.cs
+  6  client/Assets/Tests/EditMode/FusionWheelTests.cs
+  8  client/Assets/Tests/EditMode/GeneratedProjectFilesTests.cs
+  9  client/Assets/Tests/EditMode/HexWheelChoicesTests.cs
  19  client/Assets/Tests/EditMode/ImportedArtTests.cs
+  6  client/Assets/Tests/EditMode/LaunchSettingsTests.cs
   4  client/Assets/Tests/EditMode/MatchContentTests.cs
+  4  client/Assets/Tests/EditMode/ModifierWordsTests.cs
+  2  client/Assets/Tests/EditMode/OrderWordsTests.cs
+  2  client/Assets/Tests/EditMode/PortraitTests.cs
   4  client/Assets/Tests/EditMode/RoadTilingMeshTests.cs
   3  client/Assets/Tests/EditMode/RosterNamesTests.cs
  10  client/Assets/Tests/EditMode/RoutePathTests.cs
   4  client/Assets/Tests/EditMode/SceneRootTests.cs
+ 10  client/Assets/Tests/EditMode/SynthTests.cs
  15  client/Assets/Tests/EditMode/UnitArtFileTests.cs
+ 12  client/Assets/Tests/EditMode/WatchPlanTests.cs
   4  client/Assets/Tests/PlayMode/BoardSceneryViewTests.cs
+ 6  client/Assets/Tests/PlayMode/BuildStatsPlayTests.cs
  18  client/Assets/Tests/PlayMode/BuildingTests.cs
- 11  client/Assets/Tests/PlayMode/CameraRigTests.cs
+ 13  client/Assets/Tests/PlayMode/CameraRigTests.cs
   6  client/Assets/Tests/PlayMode/ChromeLayoutTests.cs
+  4  client/Assets/Tests/PlayMode/FusionPlayTests.cs
  14  client/Assets/Tests/PlayMode/HexFloorTests.cs
   7  client/Assets/Tests/PlayMode/HexPickingTests.cs
-  5  client/Assets/Tests/PlayMode/HorizonTests.cs
+  7  client/Assets/Tests/PlayMode/HorizonTests.cs
+  5  client/Assets/Tests/PlayMode/LobbyPlayTests.cs
   2  client/Assets/Tests/PlayMode/LocomotionTests.cs
  40  client/Assets/Tests/PlayMode/MatchViewTests.cs
+  8  client/Assets/Tests/PlayMode/OrdersPlayTests.cs
   2  client/Assets/Tests/PlayMode/ParityRunTests.cs
   4  client/Assets/Tests/PlayMode/PlayableHeadPoisonTests.cs
+  5  client/Assets/Tests/PlayMode/PicksPlayTests.cs
  10  client/Assets/Tests/PlayMode/PlayablesSamplingTests.cs
   6  client/Assets/Tests/PlayMode/PlaybackTests.cs
   3  client/Assets/Tests/PlayMode/PlayfieldRebuildTests.cs
+ 11  client/Assets/Tests/PlayMode/PlaytestAskTests.cs
+ 13  client/Assets/Tests/PlayMode/PuzzlePlayTests.cs
   3  client/Assets/Tests/PlayMode/RealRigSamplingTests.cs
  14  client/Assets/Tests/PlayMode/RunLoopTests.cs
   2  client/Assets/Tests/PlayMode/ShippedSceneTests.cs
   2  client/Assets/Tests/PlayMode/SimPluginTests.cs
+  6  client/Assets/Tests/PlayMode/SoundTriggerTests.cs
   5  client/Assets/Tests/PlayMode/StoredPoolTests.cs
+ 16  client/Assets/Tests/PlayMode/TerrainPlayTests.cs
+  3  client/Assets/Tests/PlayMode/TowerReviewPlayTests.cs
+  6  client/Assets/Tests/PlayMode/TowerScoreTests.cs
+  7  client/Assets/Tests/PlayMode/WatchPlayTests.cs
  21  client/Assets/Tests/PlayMode/WaveTests.cs
+  4  client/Assets/Tests/PlayMode/WheelPlayTests.cs
   4  client/Assets/Tests/PlayMode/WeaponSocketTests.cs
   7  client/Assets/Tests/PlayMode/WrapperTests.cs
 '@

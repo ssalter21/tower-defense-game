@@ -616,6 +616,82 @@ public class GoldenRecordTests
             + "only gate that can say so.");
     }
 
+    private static readonly Hash64 ContentBeforeTheFusions = Hash64.FromValue(0x451C670EB561FD43UL);
+
+    private static readonly Hash64 LadderBeforeTheFusions = Hash64.FromValue(0xA52476D83A039248UL);
+
+    [Fact]
+    public void The_frozen_command_stream_at_version_3_reads_back_as_the_committed_run_without_a_sell()
+    {
+        string path = RepoLayout.GoldenCommandFile(3);
+
+        Assert.True(
+            File.Exists(path),
+            "There is no command stream frozen at format version 3 at "
+            + path
+            + ". It is committed forever: there is one writer and it emits the current version, so a "
+            + "stream at an older one cannot be made again and a deleted one leaves that reader branch "
+            + "with nothing exercising it.");
+
+        CommandStream stream = CommandStream.FromBytes(Path.GetFileName(path), File.ReadAllBytes(path));
+        CommandStream committed = CommandStream.FromBytes(
+            Path.GetFileName(RepoLayout.CommandFile), File.ReadAllBytes(RepoLayout.CommandFile));
+
+        Assert.Equal(3, stream.Header.FormatVersion);
+        Assert.Equal(RecordFormat.CommandVersion, committed.Header.FormatVersion);
+        Assert.Contains(stream.Commands, command => command.Actions.Count > 0);
+        Assert.DoesNotContain(
+            stream.Commands,
+            command => command.Actions.Any(action => action.Kind == ActionKind.Sell));
+
+        Assert.Equal(15u, stream.Header.SimVersion);
+        Assert.Equal(ContentBeforeTheFusions, stream.Header.ContentHash);
+        Assert.NotEqual(committed.Header.ContentHash, stream.Header.ContentHash);
+        Assert.Equal(committed.RulesetHash, stream.RulesetHash);
+        Assert.Equal(LadderBeforeTheFusions, stream.LadderHash);
+        Assert.Equal(committed.Seed, stream.Seed);
+        Assert.Equal(committed.Commands, stream.Commands);
+
+        Assert.True(
+            stream.Header.SimVersion < SimulationVersion.Current,
+            "content/golden/command-3.commands is stamped with simulation version "
+            + stream.Header.SimVersion.ToString(CultureInfo.InvariantCulture)
+            + ", which this build still claims. ADR-0080 charged a wounded leak only its remaining share "
+            + "of its price, so a stream recorded before it replays into different health and income -- "
+            + "and the simulation version is the only gate that can say so.");
+    }
+
+    [Fact]
+    public void The_frozen_command_stream_at_version_4_reads_back_as_the_committed_run_under_the_current_simulation()
+    {
+        string path = RepoLayout.GoldenCommandFile(4);
+
+        Assert.True(
+            File.Exists(path),
+            "There is no command stream frozen at format version 4 at "
+            + path
+            + ". It is committed forever: there is one writer and it emits the current version, so a "
+            + "stream at an older one cannot be made again and a deleted one leaves that reader branch "
+            + "with nothing exercising it.");
+
+        CommandStream stream = CommandStream.FromBytes(Path.GetFileName(path), File.ReadAllBytes(path));
+        CommandStream committed = CommandStream.FromBytes(
+            Path.GetFileName(RepoLayout.CommandFile), File.ReadAllBytes(RepoLayout.CommandFile));
+
+        Assert.Equal(4, stream.Header.FormatVersion);
+        Assert.Equal(committed.Header.SimVersion, stream.Header.SimVersion);
+        Assert.Equal(ContentBeforeTheFusions, stream.Header.ContentHash);
+        Assert.NotEqual(committed.Header.ContentHash, stream.Header.ContentHash);
+        Assert.Equal(committed.RulesetHash, stream.RulesetHash);
+        Assert.Equal(LadderBeforeTheFusions, stream.LadderHash);
+        Assert.Equal(committed.Seed, stream.Seed);
+        Assert.Equal(committed.Commands, stream.Commands);
+        Assert.Equal(File.ReadAllBytes(path), stream.ToBytes());
+        Assert.All(stream.Commands, command => Assert.Empty(command.Picks));
+        Assert.All(stream.Commands, command => Assert.Empty(command.Orders));
+        Assert.True(stream.Header.SimVersion == SimulationVersion.Current);
+    }
+
     [Theory]
     [MemberData(nameof(EveryDefenseVersion))]
     public void The_committed_result_says_which_branch_read_it(int version)

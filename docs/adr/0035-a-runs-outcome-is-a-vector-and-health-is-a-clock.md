@@ -1,5 +1,9 @@
 # 0035 — A run's outcome is a vector, and health is a clock denominated in gold
 
+> **Amended 15 December 2026 by [ADR-0080](0080-a-wounded-leak-costs-its-remaining-share.md).** A leaked
+> creep costs its price scaled by the health it has left, so "one for one" below holds only for an unhurt
+> creep.
+
 A run records one pair per round — what its wave got past the field, and what the field's waves got past its
 defense, both priced in gold. Health, waves survived, how the run ended and every score are folds over that
 vector, computed in `RunOutcome` and carried nowhere else.
@@ -30,6 +34,12 @@ run they are losing.
 **Runs place by waves survived, then health remaining.** The offense is on the vector, it is folded into
 `LeakCostDealt`, and it is absent from `CompareTo`. What a wave earns its sender is gold; the ranking has
 one meaning.
+
+**In a lobby a score is a position per metric, and the positions are never added up.** `Lobby.Score` reads
+leak cost dealt and taken off each player's round and dealt, taken and health remaining off each player's run,
+all folded from the same vector, and places each against the other players present
+([ADR-0067](0067-a-lobby-is-a-shared-folder-and-the-barrier-is-a-count-at-a-stage.md)). `CompareTo` is not
+consulted there, and nothing combines the positions into one number.
 
 **Death is an argument and not a rule.** A sweep runs with it off and gets N rounds of data out of every row
 rather than a row as long as its luck. The outcome's ending fold reports `OutOfHealth` in preference to

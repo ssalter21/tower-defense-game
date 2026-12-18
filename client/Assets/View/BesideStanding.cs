@@ -153,7 +153,7 @@ namespace View
                 return false;
             }
 
-            return map.CellAt(column, row) == MapCell.Ground && !occupied(column, row);
+            return map.IsBuildable(column, row) && !occupied(column, row);
         }
 
         private static Vector3 Flat(Vector3 vector) => new Vector3(vector.x, 0f, vector.z);

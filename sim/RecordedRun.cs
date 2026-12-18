@@ -113,21 +113,46 @@ namespace Sim
 
             for (int round = 0; round < rounds.Length; round++)
             {
-                rounds[round] = Composed(run.Sent[round], map, types, round + 1, mapHandle);
+                rounds[round] = Composed(run.Sent[round], map, types, round + 1, mapHandle, halvesMayBeEmpty: false);
             }
 
             return rounds;
         }
 
         /// <summary>One round, composed and proved, or refused by name.</summary>
+        public static StorableRound Round(
+            RoundOrders orders,
+            int stage,
+            HexMap map,
+            UnitTypeTable types,
+            int mapHandle = GhostRecord.NoMapHandle)
+        {
+            if (orders is null)
+            {
+                throw new ArgumentNullException(nameof(orders));
+            }
+
+            return Composed(orders, map, types, stage, mapHandle, halvesMayBeEmpty: false);
+        }
+
+        internal static StorableRound Round(
+            RoundOrders orders,
+            int stage,
+            HexMap map,
+            UnitTypeTable types,
+            int mapHandle,
+            bool halvesMayBeEmpty) =>
+            Composed(orders, map, types, stage, mapHandle, halvesMayBeEmpty);
+
         private static StorableRound Composed(
             RoundOrders orders,
             HexMap map,
             UnitTypeTable types,
             int stage,
-            int mapHandle)
+            int mapHandle,
+            bool halvesMayBeEmpty)
         {
-            if (orders.Defense.Count == 0 || orders.Wave.Count == 0)
+            if (!halvesMayBeEmpty && (orders.Defense.Count == 0 || orders.Wave.Count == 0))
             {
                 return new StorableRound(
                     stage,
@@ -143,19 +168,19 @@ namespace Sim
             }
 
             byte[] bytes = RoundRecord
-                .Of(map, orders.Defense, orders.Wave, types, stage, mapHandle)
+                .Of(map, orders.Defense, orders.Wave, types, stage, mapHandle, orders.Picks, orders.Defense.GivenOrders)
                 .ToBytes();
 
-            RequireReadBack(stage, bytes);
+            RequireReadBack(stage, bytes, halvesMayBeEmpty);
 
             return new StorableRound(stage, StoredRounds.NameOf(bytes), bytes, refusal: null);
         }
 
         /// <summary>The bytes, read and written again, refused where the two disagree.</summary>
-        private static void RequireReadBack(int stage, byte[] bytes)
+        private static void RequireReadBack(int stage, byte[] bytes, bool halvesMayBeEmpty)
         {
             string name = "the stored round of wave " + stage.ToString(CultureInfo.InvariantCulture);
-            byte[] again = RoundRecord.FromBytes(name, bytes).ToBytes();
+            byte[] again = RoundRecord.FromBytes(name, bytes, halvesMayBeEmpty).ToBytes();
 
             if (again.Length == bytes.Length)
             {

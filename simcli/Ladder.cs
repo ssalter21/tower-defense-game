@@ -58,6 +58,18 @@ internal static class Ladder
                 .Append('\n');
         }
 
+        for (int index = 0; index < ladder.Merges.Count; index++)
+        {
+            MergeEdge merge = ladder.Merges[index];
+
+            text.Append("merge  ")
+                .Append((types.ById(merge.First).Label + " + " + types.ById(merge.Second).Label).PadRight(37))
+                .Append("-> ")
+                .Append(types.ById(merge.Result).Label.PadRight(18))
+                .Append("   1 capstone token")
+                .Append('\n');
+        }
+
         LadderReport report = ladder.Completeness(types);
 
         Append(text, "note   ", report.Notes);

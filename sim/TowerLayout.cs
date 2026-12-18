@@ -96,11 +96,70 @@ namespace Sim
         /// <summary>The words a row here may open with. There is one.</summary>
         private static readonly string[] RowWords = { Keyword };
 
+        private static readonly PlacedOrder[] NoOrders = new PlacedOrder[0];
+
         private readonly PlacedTower[] _towers;
 
+        private readonly PlacedOrder[] _orders;
+
         private TowerLayout(PlacedTower[] towers)
+            : this(towers, NoOrders)
+        {
+        }
+
+        private TowerLayout(PlacedTower[] towers, PlacedOrder[] orders)
         {
             _towers = towers;
+            _orders = orders;
+        }
+
+        public IReadOnlyList<PlacedOrder> Orders => _orders;
+
+        public IReadOnlyList<TimedOrder> GivenOrders
+        {
+            get
+            {
+                var given = new TimedOrder[_orders.Length];
+
+                for (int index = 0; index < given.Length; index++)
+                {
+                    given[index] = _orders[index].Given;
+                }
+
+                return given;
+            }
+        }
+
+        public TowerLayout Giving(IReadOnlyList<PlacedOrder> orders)
+        {
+            if (orders is null)
+            {
+                throw new ArgumentNullException(nameof(orders));
+            }
+
+            if (orders.Count == 0 && _orders.Length == 0)
+            {
+                return this;
+            }
+
+            var kept = new PlacedOrder[orders.Count];
+
+            for (int index = 0; index < kept.Length; index++)
+            {
+                if (index > 0 && orders[index].Tick < kept[index - 1].Tick)
+                {
+                    throw new SimulationException(
+                        "A defense gives "
+                        + orders[index].ToString()
+                        + " after "
+                        + kept[index - 1].ToString()
+                        + ". Orders are held in the order their ticks come round.");
+                }
+
+                kept[index] = orders[index];
+            }
+
+            return new TowerLayout(_towers, kept);
         }
 
         /// <summary>
@@ -123,6 +182,23 @@ namespace Sim
 
         /// <summary>How many towers there are.</summary>
         public int Count => _towers.Length;
+
+        internal TowerLayout Under(UnitTypeTable types)
+        {
+            var towers = new PlacedTower[_towers.Length];
+            bool moved = false;
+
+            for (int index = 0; index < towers.Length; index++)
+            {
+                PlacedTower tower = _towers[index];
+                UnitType type = types.ById(tower.Type.Id);
+
+                moved |= !ReferenceEquals(type, tower.Type);
+                towers[index] = new PlacedTower(type, tower.Column, tower.Row, tower.Line);
+            }
+
+            return moved ? new TowerLayout(towers, _orders) : this;
+        }
 
         /// <summary>Parses a defense from text, against the types it is allowed to name.</summary>
         public static TowerLayout Parse(string text, UnitTypeTable types) => Parse("defense", text, types);

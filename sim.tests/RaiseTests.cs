@@ -99,7 +99,7 @@ public class RaiseTests
 
         int[] raises = log.IndicesOf("raised");
 
-        Assert.Equal(11, raises.Length);
+        Assert.Equal(7, raises.Length);
 
         // The first one a whole period after the body arrived, and every one
         // after it a period apart. The Necromancer is released on tick zero, so
@@ -285,21 +285,27 @@ public class RaiseTests
         // is counted apart from the order's own leaks, because the order's type
         // is a different price.
         UnitTypeTable types = TheMatch.Types();
-        Match match = OneNecromancer(types);
+        Match match = new(
+            TheMatch.Map(),
+            TheRuleset.Committed(),
+            TheMatch.Layout(types),
+            WaveScript.Parse("five necromancers", "order 0 " + Necromancer + " 5 0", types),
+            TheMatch.Seed);
 
         match.Resolve();
 
-        Assert.Equal(1, match.LeakedByOrder.Single());
-        Assert.Equal(11, match.LeakedRaisedByOrder.Single());
-        Assert.Equal(12, match.Leaked);
+        Assert.Equal(4, match.LeakedByOrder.Single());
+        Assert.Equal(32, match.LeakedRaisedByOrder.Single());
+        Assert.Equal(36, match.Leaked);
 
-        // Twelve gold of bodies for one twenty-one gold body: the eleven Minions
-        // are 110 gold of health a defense has to spend that nobody paid to
-        // send. That gap is the finding and is not closed here.
+        // Five Necromancers, because one alone no longer reaches the exit since
+        // its shield aura came off on 14 December 2026. The thirty-two Minions
+        // that leak are 320 gold of health a defense has to spend that nobody
+        // paid to send. That gap is the finding and is not closed here.
         CostTable costs = CostTable.From(TheRuleset.Committed(), types);
 
         Assert.Equal(
-            costs.PriceOf(Purchase.Unit(Necromancer)) + (11 * costs.PriceOf(Purchase.Unit(Minion))),
+            (4 * costs.PriceOf(Purchase.Unit(Necromancer))) + (32 * costs.PriceOf(Purchase.Unit(Minion))),
             costs.PriceOf(Purchase.Unit(Necromancer), match.LeakedByOrder.Single())
             + costs.PriceOf(Purchase.Unit(Minion), match.LeakedRaisedByOrder.Single()));
     }

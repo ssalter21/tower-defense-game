@@ -245,7 +245,7 @@ namespace View.Editor
                 moved.Add(drawn);
             }
 
-            return MatchArt.Of(moved, art.CreepWalkClip, art.CreepDeathClip);
+            return MatchArt.Of(moved, art.CreepWalkClip, art.CreepDeathClip, art.Scores, art.Glow);
         }
 
         /// <summary>One row's moved look, with every reference already resolved.</summary>

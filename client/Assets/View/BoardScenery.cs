@@ -209,6 +209,7 @@ namespace View
 
             DressingSettings weight = settings ?? DressingSettings.Default;
             BoardDressing authored = dressing ?? BoardDressing.Empty;
+            bool groundIsMarked = HasUnbuildableGround(map);
 
             for (int row = 0; row < map.Height; row++)
             {
@@ -224,12 +225,21 @@ namespace View
                         continue;
                     }
 
-                    if (map.CellAt(column, row) != MapCell.Ground)
+                    MapCell cell = map.CellAt(column, row);
+
+                    if (cell == MapCell.Forest || cell == MapCell.Rock)
+                    {
+                        placements.Add(Terrain(cell, column, row));
+
+                        continue;
+                    }
+
+                    if (cell != MapCell.Ground)
                     {
                         continue;
                     }
 
-                    Dress(map, weight, column, row, placements);
+                    Dress(map, weight, column, row, placements, groundIsMarked);
                 }
             }
 
@@ -246,8 +256,52 @@ namespace View
         }
 
         /// <summary>One cell's worth.</summary>
+        public static readonly int[] ForestVariants = { 1, 2, 4, 5 };
+
+        public static readonly int[] RockVariants = { 0, 1, 2 };
+
+        public static bool HasUnbuildableGround(HexMap map)
+        {
+            for (int row = 0; row < map.Height; row++)
+            {
+                for (int column = 0; column < map.Width; column++)
+                {
+                    MapCell cell = map.CellAt(column, row);
+
+                    if (cell == MapCell.Water || cell == MapCell.Forest || cell == MapCell.Rock)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private static SceneryPlacement Terrain(MapCell cell, int column, int row)
+        {
+            bool forest = cell == MapCell.Forest;
+            int[] variants = forest ? ForestVariants : RockVariants;
+
+            return new SceneryPlacement(
+                forest ? SceneryGroup.Grove : SceneryGroup.Peak,
+                variants[(int)(Hash(column, row, 40) % (uint)variants.Length)],
+                column,
+                row,
+                0f,
+                0f,
+                0f,
+                Unit(column, row, 41) * 360f,
+                forest ? 1f : 0.8f);
+        }
+
         private static void Dress(
-            HexMap map, DressingSettings weight, int column, int row, List<SceneryPlacement> placements)
+            HexMap map,
+            DressingSettings weight,
+            int column,
+            int row,
+            List<SceneryPlacement> placements,
+            bool groundIsMarked)
         {
             // Nothing grows under water. The cell is ordinary ground as far as
             // the simulation is concerned, so this is the only place that knows.
@@ -258,7 +312,7 @@ namespace View
 
             bool besideTheRoad = TouchesCorridor(map, column, row);
 
-            if (!besideTheRoad && TryFiller(map, weight, column, row, out SceneryPlacement filler))
+            if (!groundIsMarked && !besideTheRoad && TryFiller(map, weight, column, row, out SceneryPlacement filler))
             {
                 placements.Add(filler);
 

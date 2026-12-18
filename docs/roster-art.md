@@ -28,6 +28,12 @@ the line — because the pack ships one turret and no second Engineer, the body 
 crate would have doubled, and the turret's step is the one rung signal that reads at 1600x900. A prop may be
 a size; a body may not, because size is what tells a creep from a tower.
 
+**A fusion is one parent's body in a recolour that exists, holding or standing beside something of the other
+parent's.** The Snare is the Druid in the Overgrowth's colour with the Sergeant's square shield; the Volley is
+the Ranger with the Bishop's mace in place of his quiver and the Cleric line's font beside him; the Signal Flare
+is the Engineer in the Mortar's colour with the Templar's hammer in place of his wrench. All three are
+unattended picks awaiting Sam ([ADR-0086](adr/0086-three-fusion-towers.md)).
+
 > **A glow is not a tier signal, and that is a reservation rather than an omission.** A persistent glow is
 > reserved for reading *"this tower is projecting an aura"* — Shield Wall, Blessing, Consecration and
 > Overgrowth. If it also meant "tier 3" the two readings would collide on exactly the rows that need the
@@ -37,9 +43,19 @@ a size; a body may not, because size is what tells a creep from a tower.
 
 **A line that shoots names where its shot leaves from, and that is part of choosing the prop.** `UnitArt`
 carries an effect anchor per row — a bone, or a transform inside the held prop, optionally its far end — and
-every flash and tracer is drawn from it. A row without one falls back to a fixed height above its own root,
+every muzzle flash is drawn from it. A row without one falls back to a fixed height above its own root,
 which is the thing anchors replaced, so a tier that changes what a tower is holding changes where its shot
 leaves too: a crossbow, a tome and a turret barrel are three different points on three different rigs.
+
+**The shot itself leaves the row's shot socket, which is the anchor unless the anchor is on the body.** An
+anchor that is a hand bone, sits inside something a hand holds, or is on the prop standing beside the tower is
+the socket as it is. Any other anchor gives way to the casting hand: the empty one, or the higher at the
+release frame when both are full or both empty. Only the Mage (row 4) is that case. His flash stays on the
+point of the hat, where #284 put it so the hat never covers it, and his orb leaves the open left hand that the
+spellcast raises. The socket is read at the release frame and turned with the tower's facing, so a shot leaves
+where the hand is on the tick the simulation fires it ([ADR-0068](adr/0068-an-animation-is-a-score-sampled-by-tick-and-the-release-frame-is-the-shot.md)).
+A turret does not turn, so the Engineer's shell leaves the turret wherever it stands. A tower that has gone
+idle keeps facing the body it last shot at for as long as the effects of that shot are remembered.
 Anchoring is a view fact and not a signed number, but it is set in the art ticket that chooses the prop,
 because that ticket is the only one that knows what the prop is called.
 
@@ -65,12 +81,20 @@ plainest thing that draws it and is declared a placeholder in `MatchTuning`, sav
 the disc's alpha, the knife at 0.85 m, a ground effect clipped where the board ends, and the Consecration's
 light always on, its two-hex reach being a number in `content/units.txt` rather than a look.
 
-**Every placeholder this page carries waits on one thing, and it is not argued here until then.** The
-colours, sizes and durations in `MatchTuning`; the four creep aura shapes below, drawn as one interim disc;
-the Vampire's and the Grave Robber's pools; the Mage's bolt and the Mortar's shell, unsignable without a
-smoke cloud or a magical effect behind them. All of them are the same question — what the match may draw that
-is not a flat mesh — and that is the billboarding prototype, #290. None of them is listed as open on a row
-until it answers.
+**What the match may draw that is not a flat mesh has an answer, and every look drawn with it is unsigned.**
+Since ADR-0068 an effect is generated geometry through one glow shader — flares, shards, streaks, rings,
+domes, spikes, debris and smoke whose motion is a function of their age in ticks — and a shot is the pack's
+own model where KayKit ships one: `arrow_bow`, `arrow_crossbow`, `dagger` and `projectile_cannonball` at 1.6.
+The colours, sizes and durations in `MatchTuning` and `VfxTuning`, the four creep aura shapes below and the
+Vampire's and the Grave Robber's pools are still the plainest thing that reads, and none of them is signed.
+
+**A shot is drawn larger the further the camera stands, and nothing else is.** The shot model, the orb and
+the width and reach of its streak are drawn at the camera's distance over 9 m, held between 1 and 2.5; the
+muzzle flash, the hit spark and the shell's smoke at the square root of that. The shipped wide framing stands
+well past 22.5 m, so there they are drawn at 2.5 and an arrow can be followed across the board; at the 8 m of
+a close capture, and in any test with no camera, they are drawn at their own size. A ring, a slash, a dome or
+anything else whose size is a reach is never scaled, because a reach drawn larger is a reach that was never
+had.
 
 **The four creep auras below the table are a weaker claim than the ten above it.** A walking row carries
 **no effect anchor at all** — `ImportedArtTests.EveryTowerFiresFromAPointOnItsOwnArt` asserts that it carries
@@ -81,27 +105,32 @@ the shape is as unsigned as the colour**, which is not true of any of the ten.
 
 | Row | What it draws | Where it is drawn |
 |---|---|---|
-| 16 · Shield Wall | A ring lying on the ground at the edge of the slow, open in the middle so the bodies caught inside stay visible | Under the tower that pulsed |
-| 19 · Slam | Cracks running out from the middle to the edge of the swing | Under the man who swung |
-| 22 · Blessing | A ring over the head of every tower the pulse reached, the emitter included | On what the bubble found, not on the bubble |
-| 25 · Consecration | A disc of light filling the ground out to the edge of the aura | Centred on the tower, not on the font — the aura is |
-| 30 · Overgrowth | A patch of roots breaking the ground under every body the aura is holding | On what the bubble found, not on the bubble |
-| 31 · Overwatch | One heavy bar the length of the leg the shot crossed | From the crossbow to the body it was aimed at |
-| 34 · Fan of Knives | One knife per shot, crossing to the body it found — three knives where the throw found three bodies | From the hand to each body |
-| 23, 24, 25, 28, 29, 30 · the Cleric and Druid lines | A short bolt crossing to the body the shot found | From the tome, the Bishop's open off hand or the staff tip |
+| 16 · Shield Wall | A glowing ring rising from the ground at the edge of the slow, open in the middle so the bodies caught inside stay visible | Under the tower that pulsed |
+| 19 · Slam | A ring rising at the edge of the swing, and debris thrown up from the middle | Under the man who swung |
+| 22 · Blessing | A ring at the edge of the pulse, with motes rising inside it | Centred on the tower that pulsed, not on what the bubble found |
+| 25 · Consecration | A ring of light at the edge of the aura, with motes rising inside it | Centred on the tower, not on the font — the aura is |
+| 30 · Overgrowth | Nothing: see below | — |
+| 31 · Overwatch | One heavy beam the length of the leg the shot crossed, and an `arrow_crossbow` bolt crossing it in two ticks | From the crossbow to the body it was aimed at |
+| 34 · Fan of Knives | One tumbling `dagger` per shot with a pale streak behind it — three knives where the throw found three bodies | From the hand to each body |
+| 23, 24, 25 · the Cleric line | A glowing bolt with a streak behind it, crossing to the body the shot found | From the tome or the Bishop's open off hand |
+| 28, 29, 30 · the Druid line | The same bolt in thorn green | From the staff tip |
 | 27 · Unravel | A band broken into plates, lying on the ground out to the edge of the strip | On the hex the bolt arrived at |
-| 37 · Mortar | A burst of shards at the radius the blast reached | On the body the shell arrived at |
+| 37 · Mortar | A flare, a dissolving shockwave ring at the radius the blast reached, debris and smoke | On the body the shell arrived at |
+| 50 · Snare | The Druid line's thorn, and where it lands the Mortar's burst at the radius of the slow — a stand-in, since no shape is chosen by a slow | On the body the thorn arrived at |
+| 51 · Volley | Three arrows, one to each body the volley found | From the bow to each body |
+| 52 · Signal Flare | The Artificer's lobbed cannonball, and where it lands the Mortar's burst at the radius of the haste — a stand-in, for the same reason as the Snare's | On the body the shell arrived at |
 
 And the four creep auras, whose shapes **nobody has signed**:
 
 | Row | What it draws | Where it is drawn |
 |---|---|---|
-| 7 · Skeleton Mage | A flat translucent circle in its own green | On the ground out to the reach of the haste |
-| 38 · Necromancer | The same circle, in the pool's blue | On the ground out to the two hexes the ward grants across |
-| 41 · Frost Wight | The same circle, in a pale frost blue | On the ground out to the reach of the frostbite |
-| 44 · Witch | The same circle, in the armour violet | On the ground out to the edge of the hex ward |
+| 7 · Skeleton Mage | A green ring rising at the edge of the haste, with motes inside it | On the ground out to the reach of the haste |
+| 38 · Necromancer | A translucent dome in the pool's blue | Over the two hexes the ward grants across |
+| 41 · Frost Wight | Frost-blue spikes growing out of the ground | Out to the reach of the frostbite |
+| 44 · Witch | A ring of violet hex plates | On the ground out to the edge of the hex ward |
 
-**Every aura on this roster is that one shape, and only the colour tells two apart.**
+**Each aura on this roster has its own shape and its own colour**, and every one is centred on the body that
+pulsed it.
 
 **Nothing is drawn on the bodies an aura found.** No ring over a hastened creep, no glow on a blessed tower, no
 crown at a frostbitten one's feet, no roots under a held body, and no wash of colour on a body carrying a
@@ -136,30 +165,36 @@ the bubble table.
 shot and the Fan of Knives is a `targets` of three; `content/units.txt` gives both of them `none` in the radius
 column. Three shots at three bodies is three `TowerFired` events on one tick, each naming the tower and one
 body, so three knives is what the event stream produces rather than something the view has to know how to fan
-out. **The Mage line draws no shot shape at all**, and that is its delivery column: those three rows are
-projectile, so the thing crossing to the body is the shell in the snapshot and a bolt drawn beside it would be
-a second thing in the air saying what the shell already says.
+out. **The Mage and Engineer lines draw no shot shape of their own**, and that is their delivery column: those
+six rows are projectile, so the thing crossing to the body is the shell in the snapshot, and a bolt drawn
+beside it would be a second thing in the air saying what the shell already says. The Mage line's shell is a
+violet orb with a streak and puffs behind it; the Engineer line's is `projectile_cannonball` at 1.6 with a
+fuse streak and smoke, out of the turret with a flash and a puff of smoke. The rest of the lines are on
+[ADR-0068's table](adr/0068-an-animation-is-a-score-sampled-by-tick-and-the-release-frame-is-the-shot.md): an
+`arrow_bow` and a streak for the Archers, a steel crescent across the body for the Knights, a gold cleave with
+a ground ring and debris for the Barbarians and light falling on the body for the Paladins.
 
 **One aura draws nothing at all, and it is the Overgrowth.** Its aura reaches **sixty hexes** — the whole
 board, every board — so the circle every other aura leaves would be a hundred and twenty hexes across on a
 board nineteen wide: the screen washed flat rather than an area shown. An aura that covers everything has no
 impact area worth outlining, so it gets none, and the hold reads through the creeps not moving.
 
-**None of it is a `ParticleSystem`, though one is allowed to be.** Every shape here is a mesh of solid bars
-generated in `EffectMeshes`, or — for the two that are simply straight — a stretched box, lit by the one
-directional light everything else on the board is lit by. **What the rule forbids is billboarding, not
-particles**: a particle system in `Mesh` render mode emits real geometry per particle and faces nothing, and
-the play-mode guard checks the render mode rather than the component.
+**None of it is a `ParticleSystem`, though one is allowed to be.** Every shape here is a mesh generated in
+`VfxMeshes` and `VfxLibrary`, or a pack's own model, drawn through the `View/Glow` shader, whose shards move as
+a function of the effect's age in ticks. **What the rule forbids is billboarding, not particles**: a particle
+system in `Mesh` render mode emits real geometry per particle and faces nothing, and the play-mode guard
+checks the render mode rather than the component.
 
 **A shape that stands for a distance does not shrink as it ages.** The shared ageing closes a tracer, a flash
 and a spark down to nothing, because their size is how loud they are; a ring, a shock and a burst say how far
 the bubble reached and the Overwatch's shot says how far the shot went, so one that shrank would report a
 reach that was never had. Every shape is held to it by a test.
 
-**Two things move rather than staying where they were drawn: the knife and the bolt.** Each carries the two
-points it was drawn between and crosses between them on the tick — six of them for a knife, five for a bolt —
-so a body that dies mid-flight leaves the throw finishing as it was drawn. The flight is a picture of a throw
-and not the shot: every row that draws one is hitscan, and the damage landed on the tick it was fired.
+**Every shot that is not a shell moves rather than staying where it was drawn: the arrow, the knife, the
+crossbow bolt and the glowing bolt.** Each carries the two points it was drawn between and crosses between them
+over a few ticks — two to six for an arrow by how far it flies, two for the crossbow bolt — so a body that dies
+mid-flight leaves the throw finishing as it was drawn. The flight is a picture of the shot: the damage landed
+on the tick the simulation fired it, and the body's hit pulse waits for the flight to arrive.
 
 ## Which pack is which side
 

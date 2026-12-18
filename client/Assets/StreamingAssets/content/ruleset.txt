@@ -128,14 +128,14 @@ purse         100
 #         bonus  percent
 #
 # The performance bonus, as a share of what a wave got past the field. Leak cost
-# dealt is priced in gold -- a leaked creep costs its own price, one for one --
-# so this row says what one point of health damage pays. A wave that deals
+# dealt is priced in gold -- a leaked creep costs its price scaled by the health
+# it has left -- so this row says what one point of health damage pays. A wave that deals
 # eighteen times as much is paid eighteen times as much, which is the whole of
 # the rule: gold is earned for the damage a wave does and for nothing else.
 #
-# IT IS NOT CAPPED, AND WHAT BOUNDS IT IS THE WAVE. Leak cost sums price times
-# leaked over a wave's own orders, so a round can deal at most the full price of
-# the wave it sent -- every creep leaking against every opponent. That number is
+# IT IS NOT CAPPED, AND WHAT BOUNDS IT IS THE WAVE. No leaked creep costs more
+# than its price, so a round can deal at most the full price of the wave it
+# sent -- every creep leaking unhurt against every opponent. That number is
 # computable from a stored decision without playing anything, which is what lets
 # the load walk fold a stored stream at a real ceiling instead of admitting
 # everything.
@@ -157,8 +157,8 @@ bonus          25
 #         health  gold
 #
 # The pool a run starts with, denominated in gold. A leaked creep costs health
-# equal to its cost, one for one, so the exchange rate is legible without a
-# table. Gold cannot repair it -- the pool is a clock.
+# equal to its cost times the share of its own health it has left, rounded up,
+# so an unhurt one costs its price. Gold cannot repair it -- the pool is a clock.
 #
 # 800 IS A DECISION AND NOT A MEASUREMENT. It stood at 1500 across three
 # separate measurements, and nothing was ever touched to make a demo end more
@@ -194,3 +194,21 @@ health        800
 # compute: the rules themselves are exposed completely and always.
 
 snapshot       10        25
+
+# ---------------------------------------------------------------------------
+# THE BOARD
+
+#         vantage  range-milli-hex  damage-percent
+#
+# What a bonus hex gives the tower standing on it. A map marks a range hex R
+# and a damage hex D, and both are ground a tower may be built on like any
+# other. The first number is added to the attack range of a tower on an R hex,
+# in thousandths of a hex, so 1000 is one hex further; it reaches its shots
+# and nothing else, so an aura, a sweep or a blast keeps its own radius. The
+# second is added to every roll a tower on a D hex deals, in percent, rounded
+# down after the one roll a shot makes, so 25 turns a roll of 10 into 12.
+#
+# BOTH ARE UNATTENDED VALUES AWAITING THE OWNER. Nobody has played a board
+# with these hexes on it yet; they are starting figures for him to move.
+
+vantage      1000       25

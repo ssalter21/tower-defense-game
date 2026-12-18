@@ -40,15 +40,16 @@ is the same `a` to `e` it always was and **no step on the board is a whole block
 
 **And the board was floating in a void.** The camera cleared to a flat dark colour, so every frame was a slab
 of hexes hanging in nothing with a hard silhouette all the way round. There is now a horizon: a procedural
-sky, a plain of land laid at the depth the board's own rim falls to, and linear haze joining the two. The
-board is not resting on the plain — its cliff columns bury themselves in it, so it reads as a piece of
-country cut out of a landscape rather than as a game piece on a table. It is `client/Assets/View/Horizon.cs`
-and its numbers are in `SceneFraming`.
+sky, water standing a little under the board's rim, and linear haze joining the two. The board is an island:
+its rim falls as a banded earth cliff into the water, an underwater shelf around it shows as a turquoise halo,
+and foam draws where the water meets the bank. It is `client/Assets/View/Horizon.cs` and
+`client/Assets/Art/Environment/Water.shader`; the water's numbers are in `WaterLook`, the haze's in
+`SceneFraming`, and why the water may move at all is [ADR-0069](../../adr/0069-ambient-scenery-runs-on-the-frame-clock-and-a-capture-pins-it.md).
 
 **The plain was planted, and the planting was rejected.** A treeline four to seventeen metres off the rim
 and a range of hills behind it were built, tuned over a dozen renders and then taken out again on sight: with
 the pack's models scattered on open ground the board stopped reading as a diorama and started reading as a
-cluttered tabletop. The plain is bare again and that is the committed state. What the attempt was worth is
+cluttered tabletop. A handful of islets stand far out in the water instead, few enough to read as a coast. What the attempt was worth is
 the finding below, which was found while chasing it and applies to the bare plain just as much.
 
 **The white band along the horizon was not fog.** It looked exactly like haze piling up at the far clip, and

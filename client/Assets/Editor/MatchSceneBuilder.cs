@@ -39,8 +39,11 @@ namespace View.Editor
         /// <summary>Where the skybox material is written.</summary>
         public const string SkyMaterialPath = "Assets/Materials/Sky.mat";
 
-        /// <summary>Where the material for the plain around the board is written.</summary>
-        public const string LandMaterialPath = "Assets/Materials/Land.mat";
+        public const string WaterShaderPath = "Assets/Art/Environment/Water.shader";
+
+        public const string WaterMaterialPath = "Assets/Art/Environment/Water.mat";
+
+        public const string LookProfilePath = "Assets/Settings/MatchLook.asset";
 
         private const string BowPath = "Assets/Art/Weapons/bow_withString.fbx";
 
@@ -930,6 +933,15 @@ namespace View.Editor
                 null, null, null, null, null, default, default, default, default),
             (49, HoarderPath, MatchArt.CreepScale, null,
                 null, null, null, null, null, default, default, default, default),
+            (50, "Assets/Art/Kaykit/adventurers/Druid.fbx", MatchArt.TowerScale, DruidAltBAtlasPath,
+                DruidStaffPath, ShieldSquarePath, RestClipName, ShootClipName, RestClipName, StaffQuarterTurn,
+                default, DruidStaffTip, default),
+            (51, "Assets/Art/Characters/Ranger.fbx", MatchArt.TowerScale, RangerAltAtlasPath,
+                ClericMacePath, BowPath, BowIdleClipName, BowDrawClipName, BowReleaseClipName, default, BowFlip,
+                Bow, (ClericFontPath, 1f, BesideProp.NextTile)),
+            (52, EngineerPath, MatchArt.TowerScale, EngineerAltBAtlasPath,
+                HammerPath, null, RestClipName, UseItemClipName, RestClipName, default, default,
+                TurretMuzzle, (TurretPath, ArtificerTurretScale, BesideProp.NextTile)),
         };
 
         /// <summary>
@@ -994,9 +1006,9 @@ namespace View.Editor
         /// out to say nothing.
         /// </para>
         /// <para>
-        /// <b>Every one is an emitter an event can name, and four of them
-        /// walk.</b> Eight are auras, which pulse from their own emitter —
-        /// four on the tower side and four carried by creeps — and the Slam's
+        /// <b>Every one is an emitter an event can name, and three of them
+        /// walk.</b> Nine are auras, which pulse from their own emitter —
+        /// six on the tower side and three carried by creeps — and the Slam's
         /// sweep is centred on the man who swung. A creep's is centred on its
         /// body rather than on what it is holding, because a walking row names
         /// no effect anchor; see <see cref="MatchDecorations.AuraPulsed"/>.
@@ -1012,10 +1024,11 @@ namespace View.Editor
             (7, BubbleSignature.HasteRing),
             (16, BubbleSignature.SlowRing),
             (19, BubbleSignature.GroundShock),
+            (20, BubbleSignature.TowerGlow),
+            (21, BubbleSignature.TowerGlow),
             (22, BubbleSignature.TowerGlow),
             (25, BubbleSignature.ConsecrationLight),
             (30, BubbleSignature.OvergrowthRoots),
-            (38, BubbleSignature.WardDome),
             (41, BubbleSignature.FrostSpikes),
             (44, BubbleSignature.HexPlates),
         };
@@ -1033,14 +1046,36 @@ namespace View.Editor
         /// </remarks>
         private static readonly (int unitId, ShotSignature signature)[] ShotSignatures =
         {
+            (3, ShotSignature.Arrow),
+            (4, ShotSignature.Lobbed),
+            (11, ShotSignature.Slash),
+            (14, ShotSignature.Arrow),
+            (15, ShotSignature.Slash),
+            (16, ShotSignature.Slash),
+            (17, ShotSignature.Cleave),
+            (18, ShotSignature.Cleave),
+            (19, ShotSignature.Cleave),
+            (20, ShotSignature.Smite),
+            (21, ShotSignature.Smite),
+            (22, ShotSignature.Smite),
             (23, ShotSignature.MagicBolt),
             (24, ShotSignature.MagicBolt),
             (25, ShotSignature.MagicBolt),
-            (28, ShotSignature.MagicBolt),
-            (29, ShotSignature.MagicBolt),
-            (30, ShotSignature.MagicBolt),
+            (26, ShotSignature.Lobbed),
+            (27, ShotSignature.Lobbed),
+            (28, ShotSignature.Thorn),
+            (29, ShotSignature.Thorn),
+            (30, ShotSignature.Thorn),
             (31, ShotSignature.LongShot),
+            (32, ShotSignature.ThrownKnife),
+            (33, ShotSignature.ThrownKnife),
             (34, ShotSignature.ThrownKnife),
+            (35, ShotSignature.Lobbed),
+            (36, ShotSignature.Lobbed),
+            (37, ShotSignature.Lobbed),
+            (50, ShotSignature.Thorn),
+            (51, ShotSignature.Arrow),
+            (52, ShotSignature.Lobbed),
         };
 
         /// <summary>
@@ -1537,11 +1572,16 @@ namespace View.Editor
         {
             Material road = WriteMaterial(RoadMaterialPath, "Road", SceneFraming.RoadColor);
             Material grass = WriteMaterial(GrassMaterialPath, "Grass", SceneFraming.GrassColor);
-            Material land = WriteMatte(LandMaterialPath, "Land", SceneFraming.LandColor);
+            Material water = WriteWater();
             Material sky = WriteSky();
+            UnityEngine.Rendering.VolumeProfile look = WriteLook();
 
             UnityEngine.SceneManagement.Scene scene =
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = SceneFraming.SkyHazeColor;
 
             var root = new GameObject(SceneFraming.RootObjectName);
             var matchRoot = root.AddComponent<MatchRoot>();
@@ -1550,7 +1590,8 @@ namespace View.Editor
             serialized.FindProperty("roadMaterial").objectReferenceValue = road;
             serialized.FindProperty("grassMaterial").objectReferenceValue = grass;
             serialized.FindProperty("skyMaterial").objectReferenceValue = sky;
-            serialized.FindProperty("landMaterial").objectReferenceValue = land;
+            serialized.FindProperty("waterMaterial").objectReferenceValue = water;
+            serialized.FindProperty("look").objectReferenceValue = look;
             WireArt(serialized);
             WireTiles(serialized);
             WireScenery(serialized);
@@ -1619,6 +1660,27 @@ namespace View.Editor
                 Field(serialized, field).objectReferenceValue =
                     clip == null ? LoadModel(asset) : LoadClip(clip);
             }
+
+            WireScores(Field(serialized, "scores"));
+            Field(serialized, "glow").objectReferenceValue = TowerScores.Glow();
+        }
+
+        private static void WireScores(SerializedProperty scores)
+        {
+            var rows = new List<TowerScore>(TowerScores.Load());
+            scores.arraySize = rows.Count;
+
+            for (var i = 0; i < rows.Count; i++)
+            {
+                SerializedProperty entry = scores.GetArrayElementAtIndex(i);
+                entry.FindPropertyRelative("unitId").intValue = rows[i].UnitId;
+                entry.FindPropertyRelative("windupRelease").floatValue = rows[i].WindupRelease;
+                entry.FindPropertyRelative("backswingRelease").floatValue = rows[i].BackswingRelease;
+                entry.FindPropertyRelative("speed").floatValue = rows[i].Speed;
+                entry.FindPropertyRelative("shot").objectReferenceValue = rows[i].Shot;
+                entry.FindPropertyRelative("shotScale").floatValue = rows[i].ShotScale;
+                entry.FindPropertyRelative("arc").floatValue = rows[i].Arc;
+            }
         }
 
         /// <summary>
@@ -1671,6 +1733,7 @@ namespace View.Editor
             entry.FindPropertyRelative("leftHandTilt").vector3Value = leftTilt;
             entry.FindPropertyRelative("walkClip").objectReferenceValue = MaybeClip(walk);
             entry.FindPropertyRelative("deathClip").objectReferenceValue = MaybeClip(death);
+            entry.FindPropertyRelative("portrait").objectReferenceValue = PortraitFor(unitId);
             // The index into each enum's own names rather than the value, which
             // is what a serialized enum property holds. The two agree because
             // both enums are declared in ascending order from zero with no
@@ -1750,10 +1813,11 @@ namespace View.Editor
                     MaybeClip(walk),
                     MaybeClip(death),
                     BubbleSignatureFor(binding.unitId),
-                    ShotSignatureFor(binding.unitId)));
+                    ShotSignatureFor(binding.unitId)).WithPortrait(PortraitFor(binding.unitId)));
             }
 
-            return MatchArt.Of(units, LoadClip(WalkClipName), LoadClip(DeathClipName));
+            return MatchArt.Of(
+                units, LoadClip(WalkClipName), LoadClip(DeathClipName), TowerScores.Load(), TowerScores.Glow());
         }
 
         /// <summary>
@@ -1766,6 +1830,9 @@ namespace View.Editor
         /// on failure. <see cref="LoadModel"/> throws for the second case.
         /// </remarks>
         private static GameObject MaybeModel(string path) => path == null ? null : LoadModel(path);
+
+        private static Texture2D PortraitFor(int unitId) =>
+            AssetDatabase.LoadAssetAtPath<Texture2D>(RosterThumbnails.AssetPath(unitId));
 
         /// <summary>The named clip, or null when the name is null — a creep.</summary>
         private static AnimationClip MaybeClip(string clip) => clip == null ? null : LoadClip(clip);
@@ -1821,14 +1888,16 @@ namespace View.Editor
                 "No clip called '" + ClipBanks.NameIn(name) + "' in " + whereItLooked);
         }
 
-        /// <summary>
-        /// Writes one plain material, taking its colour from
-        /// <see cref="SceneFraming"/> rather than from an argument at the call
-        /// site, so the committed asset and the committed constant cannot
-        /// drift. An edit-mode test asserts they have not.
-        /// </summary>
-        private static Material WriteMatte(string path, string name, Color color) =>
-            Write(path, ViewMaterials.Matte(name, color));
+        public static Material WriteWater()
+        {
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>(WaterShaderPath)
+                ?? throw new IOException("No water shader at " + WaterShaderPath + ".");
+
+            var material = new Material(shader) { name = "Water" };
+            WaterLook.Paint(material, SkySettings.Default);
+
+            return Write(WaterMaterialPath, material);
+        }
 
         private static Material WriteMaterial(string path, string name, Color color) =>
             Write(path, ViewMaterials.Create(name, color));
@@ -1899,6 +1968,43 @@ namespace View.Editor
             Object.DestroyImmediate(material);
 
             return existing;
+        }
+
+        public static UnityEngine.Rendering.VolumeProfile WriteLook()
+        {
+            EnsureFolder(Path.GetDirectoryName(LookProfilePath));
+
+            var profile = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.VolumeProfile>(LookProfilePath);
+
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, LookProfilePath);
+            }
+
+            foreach (Object stale in AssetDatabase.LoadAllAssetsAtPath(LookProfilePath))
+            {
+                if (stale != profile)
+                {
+                    Object.DestroyImmediate(stale, allowDestroyingAssets: true);
+                }
+            }
+
+            profile.components.Clear();
+            profile.name = MatchLook.ProfileName;
+            MatchLook.Fill(profile);
+
+            foreach (UnityEngine.Rendering.VolumeComponent component in profile.components)
+            {
+                component.name = component.GetType().Name;
+                component.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+                AssetDatabase.AddObjectToAsset(component, profile);
+            }
+
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
+
+            return AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.VolumeProfile>(LookProfilePath);
         }
 
         /// <summary>Creates a project folder and everything above it.</summary>

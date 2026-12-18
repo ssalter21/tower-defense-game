@@ -1,0 +1,26 @@
+layout     1
+puzzle     12 fortress break
+map        602
+purse      400
+capstones  0
+par        387
+bronze     290
+content    2F88D70A5550D95C
+sends      39 41 43 46 48
+build    1
+place    1  35  11 5
+place    1  35  15 7
+place    1  35  3  1
+place    1  28  11 9
+place    1  20  7  1
+place    1  20  14 1
+upgrade  1  23  15 7
+upgrade  1  32  15 7
+upgrade  1  23  11 9
+upgrade  1  32  11 9
+upgrade  1  23  11 5
+upgrade  1  32  11 5
+upgrade  1  23  3  1
+upgrade  1  32  3  1
+order    1  2   13 6  333
+order    1  1   12 1  636

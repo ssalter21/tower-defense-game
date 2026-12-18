@@ -25,15 +25,10 @@ namespace View
     /// </para>
     /// <para>
     /// <b>Where it comes from is derived, not remembered.</b> The snapshot does
-    /// not say which tower fired a shell — a projectile carries its <i>type</i>
-    /// and its target, and there are two mortars — so there is no muzzle in the
-    /// snapshot to fly out of. Reading the firing tower off the
-    /// <c>TowerFired</c> event would break the governing rule outright: events
-    /// may trigger only the purely decorative, and where a snapshot entity is
-    /// drawn is not decorative. So the origin is computed from the target's own
-    /// position, up and back along the corridor, and the shell arcs down onto
-    /// it. That is a pure function of the snapshot, it scrubs correctly, and it
-    /// reads as a mortar because a mortar is what fired it.
+    /// not name the tower that fired a shell, so the view finds it: the tower
+    /// of the shell's own type whose release was as many ticks ago as the
+    /// shell has been flying, or failing that the nearest one. That is a pure
+    /// function of the snapshot, so it scrubs correctly. See ADR-0068.
     /// </para>
     /// </remarks>
     [DisallowMultipleComponent]
@@ -57,53 +52,122 @@ namespace View
         /// says reads as a hole rather than as a shell. Only a capture ever
         /// passes anything else; see <see cref="EffectLook.ProjectileRadius"/>.
         /// </param>
-        public void Build(Material material, float radius)
+        public void Build(Material material, float radius) => Build(material, radius, null, null);
+
+        public void Build(Material material, float radius, TowerScore score, Material glow)
         {
-            Model = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Model.name = "Shell";
-            Model.transform.SetParent(transform, worldPositionStays: false);
-            Model.transform.localPosition = Vector3.zero;
-            Model.transform.localScale = Vector3.one * (radius * 2f);
-
-            // The primitive arrives with a collider. Nothing in this project
-            // uses physics -- every range, hit and splash question is an
-            // interval test on a line inside the simulation -- so a collider
-            // here would be a second, silent opinion about what touches what.
-            Collider collider = Model.GetComponent<Collider>();
-
-            if (collider != null)
+            if (score == null || glow == null)
             {
-                Destroy(collider);
+                Model = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Model.name = "Shell";
+                Model.transform.SetParent(transform, worldPositionStays: false);
+                Model.transform.localScale = Vector3.one * (radius * 2f);
+                Destroy(Model.GetComponent<Collider>());
+                Model.GetComponent<MeshRenderer>().sharedMaterial = material;
+                return;
             }
 
-            Model.GetComponent<MeshRenderer>().sharedMaterial = material;
+            _glowing = true;
+            Model = new GameObject("Shell");
+            Model.transform.SetParent(transform, worldPositionStays: false);
+
+            if (score.Shot != null)
+            {
+                GlowPaint.Model(Model.transform, score.Shot, score.ShotScale);
+                _core = VfxTuning.ShellSmokeColour;
+                _trail = VfxTuning.ShellFuseColour;
+            }
+            else
+            {
+                MeshRenderer orb = GlowPaint.Piece(Model.transform, "Orb", VfxLibrary.Orb, glow);
+                orb.transform.localScale = Vector3.one * VfxTuning.OrbCore;
+                GlowPaint.Paint(orb, GlowPaint.Hdr(VfxTuning.OrbColour, VfxTuning.OrbCoreIntensity), 1f);
+                MeshRenderer halo = GlowPaint.Piece(Model.transform, "Halo", VfxLibrary.Orb, glow);
+                halo.transform.localScale = Vector3.one * VfxTuning.OrbHalo;
+                GlowPaint.Paint(halo, GlowPaint.Hdr(VfxTuning.OrbColour, VfxTuning.OrbHaloIntensity), 0.45f);
+                _core = VfxTuning.OrbColour;
+                _trail = VfxTuning.OrbColour;
+            }
+
+            _streak = GlowPaint.Piece(transform, "Streak", VfxLibrary.Streak, glow);
+            _puffs = new MeshRenderer[VfxTuning.ShellPuffs];
+
+            for (int puff = 0; puff < _puffs.Length; puff++)
+            {
+                _puffs[puff] = GlowPaint.Piece(transform, "Puff", VfxLibrary.Orb, glow);
+            }
         }
 
-        /// <summary>
-        /// Puts the shell where its countdown says it is, on the way to
-        /// <paramref name="target"/>.
-        /// </summary>
-        /// <param name="origin">
-        /// Where the flight started, derived from the target's position rather
-        /// than remembered from when the shot was fired.
-        /// </param>
-        /// <param name="target">Where its target is now.</param>
-        /// <param name="fraction">
-        /// How far through its flight it is, as
-        /// <c>ticksInFlight / flightDurationTicks</c>.
-        /// </param>
+        private bool _glowing;
+
+        public float Presence { get; set; } = 1f;
+
+        private Color _core;
+
+        private Color _trail;
+
+        private MeshRenderer _streak;
+
+        private MeshRenderer[] _puffs;
+
         public void Pose(Vector3 origin, Vector3 target, float fraction)
         {
             float travelled = Mathf.Clamp01(fraction);
-
             Vector3 position = Vector3.Lerp(origin, target, travelled);
-
-            // A parabola that is zero at both ends, so the shell leaves and
-            // arrives exactly where it should and only bulges in between.
             position.y += MatchTuning.ProjectileArcBulge * 4f * travelled * (1f - travelled);
-
             LastPosition = position;
             transform.position = position;
+        }
+
+        public void Pose(Vector3 origin, Vector3 target, float fraction, float arc)
+        {
+            float travelled = Mathf.Clamp01(fraction);
+            Vector3 position = Along(origin, target, travelled, arc);
+            Vector3 ahead = Along(origin, target, Mathf.Min(1f, travelled + 0.02f), arc) - Along(origin, target, Mathf.Max(0f, travelled - 0.02f), arc);
+
+            LastPosition = position;
+            transform.SetPositionAndRotation(position, Quaternion.identity);
+
+            if (!_glowing)
+            {
+                return;
+            }
+
+            Quaternion facing = ahead.sqrMagnitude > 1e-8f ? Quaternion.LookRotation(ahead.normalized, Vector3.up) : Quaternion.identity;
+            Model.transform.rotation = facing * Quaternion.AngleAxis(travelled * VfxTuning.ShellSpin, Vector3.forward);
+            Model.transform.localScale = Vector3.one * Presence;
+
+            float span = Vector3.Distance(origin, target);
+            float length = Mathf.Min(travelled * span, VfxTuning.ShellStreakLength);
+            _streak.transform.SetPositionAndRotation(position, facing);
+            _streak.transform.localScale = new Vector3(VfxTuning.ShellStreakWidth * Presence, VfxTuning.ShellStreakWidth * Presence, Mathf.Max(0.01f, length));
+            GlowPaint.Paint(_streak, GlowPaint.Hdr(_trail, VfxTuning.ShellStreakIntensity), 0.8f);
+
+            for (int puff = 0; puff < _puffs.Length; puff++)
+            {
+                float behind = travelled - ((puff + 1) * VfxTuning.ShellPuffSpacing);
+                MeshRenderer drawn = _puffs[puff];
+
+                if (behind <= 0f)
+                {
+                    drawn.enabled = false;
+                    continue;
+                }
+
+                drawn.enabled = true;
+                float older = (puff + 1) / (float)_puffs.Length;
+                drawn.transform.position = Along(origin, target, behind, arc) + (Vector3.up * (older * 0.25f));
+                drawn.transform.localScale = Vector3.one * (Mathf.Lerp(VfxTuning.ShellPuffSmallest, VfxTuning.ShellPuffLargest, older) * Mathf.Sqrt(Presence));
+                GlowPaint.Paint(drawn, _core, 1f - older, older * 0.6f);
+            }
+        }
+
+        public static Vector3 Along(Vector3 origin, Vector3 target, float travelled, float arc)
+        {
+            Vector3 position = Vector3.Lerp(origin, target, travelled);
+            float span = Vector3.Distance(new Vector3(origin.x, 0f, origin.z), new Vector3(target.x, 0f, target.z));
+            position.y += arc * span * 4f * travelled * (1f - travelled);
+            return position;
         }
 
         /// <summary>

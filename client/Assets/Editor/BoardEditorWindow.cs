@@ -205,7 +205,7 @@ namespace View.Editor
             {
                 for (int column = 0; column < _parsed.Width; column++)
                 {
-                    if (_parsed.CellAt(column, row) != MapCell.Ground)
+                    if (!_parsed.IsBuildable(column, row))
                     {
                         continue;
                     }
@@ -390,7 +390,7 @@ namespace View.Editor
                         Handles.Label(at + (Vector3.up * 0.1f), new string('|', level), label);
                     }
 
-                    if (_draft.CellAt(column, row) == MapCell.Ground)
+                    if (!MapCells.IsCorridor(_draft.CellAt(column, row)))
                     {
                         continue;
                     }
@@ -465,7 +465,7 @@ namespace View.Editor
             {
                 for (int column = 0; column < _parsed.Width; column++)
                 {
-                    if (_parsed.CellAt(column, row) != MapCell.Ground || !AnythingReaches(column, row))
+                    if (!_parsed.IsBuildable(column, row) || !AnythingReaches(column, row))
                     {
                         continue;
                     }
@@ -504,7 +504,6 @@ namespace View.Editor
             }
 
             UnitType type = placeable[Mathf.Clamp(_coverageType, 0, placeable.Length - 1)];
-            Hex from = Hex.FromOddRowOffset(_hoverColumn, _hoverRow);
             int fromLevel = _parsed.LevelAt(_hoverColumn, _hoverRow);
 
             int hits = 0;
@@ -513,7 +512,7 @@ namespace View.Editor
             {
                 Hex cell = _parsed.Route[step];
 
-                if (!Reach.Shoots(from, fromLevel, type.RangeMilliHex, cell, _parsed.LevelAt(cell)))
+                if (!SightedReach.Covers(_parsed, Rules, type, _hoverColumn, _hoverRow, cell))
                 {
                     continue;
                 }
@@ -533,7 +532,7 @@ namespace View.Editor
             Handles.DrawWireDisc(
                 centre + (Vector3.up * 0.12f),
                 Vector3.up,
-                (type.RangeMilliHex / 1000f) * HexGeometry.AcrossFlats);
+                (SightedReach.RangeOf(_parsed, Rules, type, _hoverColumn, _hoverRow) / 1000f) * HexGeometry.AcrossFlats);
 
             Handles.Label(
                 centre + (Vector3.up * 0.7f),
@@ -545,11 +544,15 @@ namespace View.Editor
         // Plumbing
         // ---------------------------------------------------------------
 
+        private Ruleset _rules;
+
+        private Ruleset Rules => _rules ??= StreamingContent.ReadRuleset();
+
         private bool AnythingReaches(int column, int row)
         {
             foreach (UnitType type in Placeable())
             {
-                if (Footing.Of(_parsed, type, column, row).Sound)
+                if (Footing.Of(_parsed, Rules, type, column, row).Sound)
                 {
                     return true;
                 }

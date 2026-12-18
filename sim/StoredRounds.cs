@@ -140,16 +140,52 @@ namespace Sim
                 return;
             }
 
+            string? refusal = Read(name, bytes, _map, _types, out RoundRecord? record, out RoundOrders? orders);
+
+            if (refusal is null && record is object && orders is object)
+            {
+                Take(id, record.Stage, orders);
+            }
+            else
+            {
+                _refusals.Add(refusal ?? name);
+            }
+        }
+
+        internal static string? Read(
+            string name,
+            byte[] bytes,
+            HexMap map,
+            UnitTypeTable types,
+            out RoundRecord? record,
+            out RoundOrders? orders) =>
+            Read(name, bytes, map, types, halvesMayBeEmpty: false, out record, out orders);
+
+        internal static string? Read(
+            string name,
+            byte[] bytes,
+            HexMap map,
+            UnitTypeTable types,
+            bool halvesMayBeEmpty,
+            out RoundRecord? record,
+            out RoundOrders? orders)
+        {
+            record = null;
+            orders = null;
+
             try
             {
-                RoundRecord record = RoundRecord.FromBytes(name, bytes);
+                RoundRecord read = RoundRecord.FromBytes(name, bytes, halvesMayBeEmpty);
 
                 ReplayGate.Require(
-                    Stamp.Of("simulation version", record.Header.SimVersion, SimulationVersion.Current),
-                    Stamp.Of("content", record.Header.ContentHash, _types.ContentHash),
-                    Stamp.Of("map", record.MapHash, _map.MapHash));
+                    Stamp.Of("simulation version", read.Header.SimVersion, SimulationVersion.Current),
+                    Stamp.Of("content", read.Header.ContentHash, types.ContentHash),
+                    Stamp.Of("map", read.MapHash, map.MapHash));
 
-                Take(id, record.Stage, record.ToOrders(_types));
+                orders = read.ToOrders(types, map);
+                record = read;
+
+                return null;
             }
             catch (RecordException refused)
             {
@@ -157,14 +193,13 @@ namespace Sim
                 // the refusal came from a half inside it: a defense record's
                 // message says "defense record", which names nothing in a
                 // folder of hundreds.
-                _refusals.Add(
-                    string.Equals(refused.Record, name, StringComparison.Ordinal)
-                        ? refused.Message
-                        : name + ": " + refused.Message);
+                return string.Equals(refused.Record, name, StringComparison.Ordinal)
+                    ? refused.Message
+                    : name + ": " + refused.Message;
             }
             catch (RetiredRecordException retired)
             {
-                _refusals.Add(name + ": " + retired.Message);
+                return name + ": " + retired.Message;
             }
         }
 

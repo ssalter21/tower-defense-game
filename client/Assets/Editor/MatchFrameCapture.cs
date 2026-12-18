@@ -239,6 +239,9 @@ namespace View.Editor
 
         public static void Run()
         {
+            using var motion = ChromeMotion.Stop();
+            AmbientClock.Pin(0f);
+
             string outDir = BatchArguments.Value(DefaultOutDirArgument)
                 ?? Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "docs", "frames"));
 
@@ -328,6 +331,28 @@ namespace View.Editor
                 // is the whole fix, and it costs one frame.
                 UnityEngine.Object.DestroyImmediate(Grab(camera, 32, 32));
 
+                string focusArgument = BatchArguments.Value("-focusTower");
+
+                foreach (string focus in (focusArgument ?? string.Empty).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    view.ReSimulateTo(0);
+                    written.AddRange(AroundARelease(
+                        view,
+                        root,
+                        camera,
+                        int.Parse(focus.Trim(), CultureInfo.InvariantCulture),
+                        ParseInt(BatchArguments.Value("-release"), 1),
+                        Offsets(BatchArguments.Value("-offsets")),
+                        yaw,
+                        pitch,
+                        distance,
+                        width,
+                        height,
+                        outDir,
+                        NameOf(units, defense, wave, effects, art)));
+                    ticks = Array.Empty<int>();
+                }
+
                 int[] wanted = ticks.OrderBy(t => t).ToArray();
                 int next = 0;
 
@@ -416,6 +441,75 @@ namespace View.Editor
         /// not been rebuilt yet.
         /// </summary>
         private static MatchArt LoadArt() => MatchSceneBuilder.Art();
+
+        private static int[] Offsets(string value) =>
+            value == null
+                ? new[] { -6, 0, 2, 4, 7 }
+                : value.Split(',').Select(part => int.Parse(part.Trim().Replace('m', '-'), CultureInfo.InvariantCulture)).ToArray();
+
+        private static List<string> AroundARelease(
+            MatchView view,
+            MatchRoot root,
+            Camera camera,
+            int towerId,
+            int release,
+            int[] offsets,
+            float yaw,
+            float pitch,
+            float distance,
+            int width,
+            int height,
+            string outDir,
+            string prefix)
+        {
+            TowerView tower = view.Towers[towerId];
+            root.CameraRig.PointAt(
+                tower.transform.position + (Vector3.up * 0.8f),
+                yaw,
+                pitch,
+                distance > 0f ? distance : root.CameraRig.FramedDistance);
+
+            int seen = 0;
+            int releaseTick = -1;
+
+            while (!view.IsFinished)
+            {
+                view.StepOneTick();
+                view.Draw(1f);
+
+                if (tower.LastTicksSinceRelease == 0f && ++seen == release)
+                {
+                    releaseTick = view.Current.Tick;
+                    break;
+                }
+            }
+
+            if (releaseTick < 0)
+            {
+                throw new InvalidDataException("Tower " + towerId + " released " + seen + " times, not " + release + ".");
+            }
+
+            var written = new List<string>();
+
+            foreach (int offset in offsets)
+            {
+                view.ReSimulateTo(Mathf.Max(0, releaseTick + offset));
+                view.Draw(1f);
+
+                string path = Path.Combine(
+                    outDir,
+                    prefix + "tower" + towerId + "-release" + release + "-"
+                    + (offset < 0 ? "m" + (-offset) : "p" + offset) + ".png");
+
+                File.WriteAllBytes(path, Grab(camera, width, height).EncodeToPNG());
+                written.Add(path);
+                Debug.Log("MatchFrameCapture: tower " + towerId + " release tick " + releaseTick + " offset " + offset
+                    + " pose " + tower.LastTicksSinceRelease + " ticks from release, clip " + tower.LastClipTime
+                    + "s weight " + tower.LastWeight + ", " + view.Decorations.ActiveCount + " effects -> " + path);
+            }
+
+            return written;
+        }
 
         /// <summary>
         /// The match to photograph: the recorded one, or the same board and
@@ -570,7 +664,7 @@ namespace View.Editor
 
         private static Texture2D Grab(Camera camera, int width, int height)
         {
-            var target = new RenderTexture(width, height, 24);
+            var target = new RenderTexture(width, height, 24) { antiAliasing = 4 };
             camera.targetTexture = target;
             camera.Render();
 

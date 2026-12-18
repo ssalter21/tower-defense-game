@@ -94,6 +94,9 @@ namespace Tests.EditMode
             (47, "Cursed Villager"),
             (48, "Werewolf"),
             (49, "Grave Robber"),
+            (50, "Snare"),
+            (51, "Volley"),
+            (52, "Signal Flare"),
         };
 
         [Test]

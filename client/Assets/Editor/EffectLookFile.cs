@@ -226,7 +226,7 @@ namespace View.Editor
                         : unit.WithSignature(bubble, shot));
             }
 
-            return MatchArt.Of(moved, art.CreepWalkClip, art.CreepDeathClip);
+            return MatchArt.Of(moved, art.CreepWalkClip, art.CreepDeathClip, art.Scores, art.Glow);
         }
 
         /// <summary>

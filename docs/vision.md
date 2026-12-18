@@ -17,7 +17,7 @@ unsettled is [open questions](open-questions.md); every number is in
 and every mode of it is the same machine at a different latency.**
 
 1. **Not a commercial product.** No store page, pricing, monetisation or marketing.
-2. **The planning phase is the game.** Nothing happens during a wave, so all the skill is build-and-compose.
+2. **The planning phase is the game.** Nothing is done during a wave, so all the skill is build-and-compose.
 3. **Shallow to look at, extreme to play.** Legible to a stranger in a minute; Element TD's combinatorial
    depth underneath; the attacking half as deep as the defending one.
 4. **The multiplayer is real, and the lobby is next.** Round-robin, lobby, co-op and a social layer are in
@@ -72,8 +72,8 @@ because it is finished, at that stage, forever.
 
 **A run is ten waves.** A round is one build phase plus the wave after it.
 
-**Health is a pool denominated in gold, and a leaked creep costs health equal to its cost, one for one.** Gold
-cannot repair it. Damage taken in a round is the field average, not the sum. Zero health ends the run — a flag,
+**Health is a pool denominated in gold, and a leaked creep costs health equal to its cost times the share of its
+own health it has left, rounded up** ([ADR-0080](adr/0080-a-wounded-leak-costs-its-remaining-share.md)). Gold cannot repair it. Damage taken in a round is the field average, not the sum. Zero health ends the run — a flag,
 not a rule, so a scripted run can be played in no-death mode. **A run is scored the way Opus Magnum scores
 a solution: several metrics, each a position on the lobby's curve, never added into one number** *(designed,
 not built)*. The offense is one of the metrics. What a player is shown is every player's bar with their own
@@ -90,6 +90,13 @@ metrics are read off it.
   cost the wave dealt, uncapped. Holding your defense well pays nothing extra.
 - **A creep is bought once and attacks every round after.** The round is charged only what the purchase adds.
   Nothing is sold back and nothing is left at home.
+- **A tower can be sold between rounds for everything it cost**: its place price, every gold upgrade on it,
+  and the capstones it climbed with.
+- **Two touching towers can be merged into one for a capstone and no gold**, where the ladder names the pair.
+  Selling the result refunds what both towers cost and every capstone on either, the merge's included
+  ([ADR-0085](adr/0085-two-touching-towers-merge-for-a-capstone.md)). **Three pairs merge**, each two middle
+  rungs of two lines into a fusion that does what neither does alone — the Snare, the Volley and the Signal
+  Flare ([ADR-0086](adr/0086-three-fusion-towers.md)).
 - **The whole wave is rearranged every round.** A slot's position is its release order; a creep fills at most
   one slot.
 - **Nothing is unlocked.** Every creep is sendable from wave one.
@@ -102,15 +109,15 @@ metrics are read off it.
 
 **Rounds 3, 6 and 9 each grant one capstone.** Three a run against nine capstone rungs, and the capstone is
 what a capstone rung costs — no gold. It is a plain currency: it goes up on those three rounds and it is spent
-on a capstone edge. Nothing else. **The currency is called a capstone**, for the building it recalls: a run is
+on a capstone edge or a merge of two towers. Nothing else. **The currency is called a capstone**, for the building it recalls: a run is
 handed a capstone and sets it on a tower. The code's name for it is `CapstoneToken`, and the CLI prints
 `1 capstone token`; only what a player reads is respelled. **And it banks** — an unspent capstone is held until
 something spends it, so three may be set at round 9 and the schedule is a budget rather than a deadline.
 
 **Scarcity is the grant schedule rather than the price.** Five of the nine capstones change neither the damage
 roll nor the bodies a shot hits, so the cost rule would price them identically to the rung below; that is
-accepted rather than corrected. What makes a capstone a decision is that there are three and nine places to
-put one. It has no income, no exchange rate and one sink, so it does not reopen the one-purse question.
+accepted rather than corrected. What makes a capstone a decision is that there are three and nine capstone rungs and three fusions
+to put one on. It has no income, no exchange rate and two sinks, so it does not reopen the one-purse question.
 
 *(designed, not built)* — **the capacity gate is a separate thing and it is not decided.** The idea was that
 the same three rounds also widen the wave: two more slots and ten more count each time.
@@ -158,14 +165,20 @@ Creeps get **classes and roles** — tanks, damage, support, swarm, specialists 
 levels deep.
 
 - **A map folds; it never branches.** Exactly one path in to out, and building never alters the route.
-- **No pathfinder and no line of sight, permanently.**
+- **No pathfinder, permanently. A hill blocks a shot**: a tower cannot hit a body when a hex strictly between
+  them on the hex line stands higher than the tower.
 - **Range is a signed difference**, `± 250` milli-hex per level: shooting down a whole block buys half a hex,
   shooting up one costs half a hex. Anything with a radius reads as a sphere, where height only ever costs.
 - **Elevation is a coordinate the map carries, not the tower.**
-- **Maps are generated and rotate** *(designed, not built)*. A map is a **seed, not an asset**; everyone in a
-  cycle plays the same one; candidates are **filtered by sweeping them rather than by taste**. The first map
-  is hand-authored. Cadence and how the `(map, stage)` pool survives a turnover are
+- **Some ground cannot be built on, and some is worth standing on.** No tower stands on water, forest or
+  rock. A range hex lets the tower on it shoot further, and a damage hex lets it hit harder.
+- **A game is played on a map drawn from its seed.** A map is a **seed, not an asset**. Every player of a
+  lobby shares the run's seed and so its map, and the generator holds every candidate to written terrain
+  rules, among them a cap on how much road one buildable hex reaches. The simulation draws it and the client
+  plays it ([ADR-0079](adr/0079-every-run-draws-its-own-board.md)). Candidates are to be **filtered by sweeping them rather than by taste** as well *(designed,
+  not built)*. Whether maps also rotate, and how the `(map, stage)` pool survives a turnover, are
   [open questions](open-questions.md).
+  [ADR-0077](adr/0077-the-ground-decides-where-a-tower-stands-and-what-it-sees.md).
 
 **Until the maze lands the board is a hand-drawn 51-hex corridor one cell wide that folds and climbs two whole
 blocks**, and every number priced against it is provisional by construction. It spends five of the nine levels
@@ -204,6 +217,14 @@ armour is one percent of base effective health. **Hard counters come from `bonus
 ### What a player sees before committing
 
 **One public offering per build phase**, drawn fresh each round, identical for everyone in the match.
+
+**Rounds 2, 5 and 8 also offer three modifiers**, drawn from the run's seed and the same for every player of a
+lobby. A run picks one or none, and a pick lasts the rest of the run. A modifier changes one number that already
+exists by a percentage — a stat of one attack type's towers or one armour type's creeps, read only on the side
+that holds it, or one number of its holder's purse — and never a price; or it grants one forecast
+([ADR-0087](adr/0087-a-run-picks-modifiers-from-a-public-offer.md)). Every figure the build phase shows for a
+player's own towers and creeps is the one under that player's picks, and a changed figure says what it was
+([ADR-0088](adr/0088-the-offer-the-picks-on-screen-and-the-one-forecast.md)).
 
 **Scouting differs by mode.** In the **lobby**, the opponent's defense as of the end of the previous round —
 stale, never live. In the **round-robin**, no defense at all; what you buy instead is **snapshots of incoming
@@ -260,12 +281,22 @@ custom character geometry. Showing two battles, an economy and a build menu at o
 problem here, and it is UI work. **The models are not a risk item; how they animate and what a shot looks
 like is the work in front of the playtest.**
 
-*(designed, not built)* — **an animation is a score per tower, sampled by tick.** A score says which clip plays
-in which state, at what speed, and on which frame of the swing the shot is released; the windup and backswing
-are derived from the score, never a clip stretched to fit the numbers. The view still has no clock, so a seek
-stays exact. A shot is a model on a path from the release frame's hand, with a trail and an arrival drawn as
-mesh-mode particles, which the no-billboards rule permits. One tower line at a time, and every line's clips,
-speed and release frame are a look.
+**A unit's thumbnail is a portrait baked from its own model**, at the armed roster's 215° three-quarter front,
+framed from the knees up by one rule for every unit and cut out on a transparent ground; the chrome puts it on a
+themed tile wherever a unit is named — the wheel's wedges, the wave tray, the readout card
+([ADR-0070](adr/0070-a-portrait-is-a-baked-render-of-the-unit-at-215-degrees.md)). Decided unattended on
+14 December 2026, awaiting Sam; the pose, the crop and the light are not signed.
+
+**An animation is a score per tower, sampled by tick.** A score says which clip plays in which state, at what
+speed, and on which frame of the swing the shot is released, and that frame is drawn on the tick the
+simulation fires; no clip is stretched to fit the numbers, and its speed stays within 0.8 to 1.25 of its own.
+The view still has no clock, so a seek stays exact: it replays the last ticks an effect can live through, and
+draws what playing forward would have drawn. A shot is a model on a path from the release frame's hand, with a
+trail and an arrival drawn as glowing generated geometry whose every shard is placed by the effect's age, so
+nothing faces the camera ([ADR-0068](adr/0068-an-animation-is-a-score-sampled-by-tick-and-the-release-frame-is-the-shot.md)).
+Every line's clips, speed, release frame and shot are a look, and none is signed yet. *(designed, not built)* —
+the windup and backswing are derived from the score; today the simulation's own tick counts stand and the
+score is fitted to them.
 
 ---
 
@@ -301,12 +332,25 @@ They return only if the destination is redrawn.
 
 ## 9. The planning phase is the game
 
-**Nothing happens during a wave**, so **every axis of skill is collected in one phase** where the comparison
-games spread it across two. The build phase is the entire game and is budgeted like one.
+**Nothing happens during a wave** that was not decided before it, so **every axis of skill is collected in one
+phase** where the comparison games spread it across two. The build phase is the entire game and is budgeted like
+one. **Orders fire during a wave, but they are given before it**: a defense places up to two orders a round, each
+an area effect at a hex on a tick of the fight — a slow, an armour strip or a flat strike — and a sender may hold
+any wave slot back up to a minute, both free. No input reaches a wave once it starts; what the watched wave adds is
+the moment a player placed and is waiting for ([ADR-0089](adr/0089-a-defense-gives-timed-orders-and-a-sender-holds-slots-back.md)).
+An order is placed on a hex and timed on a strip in seconds, helped only by when an unhindered creep of each kind
+would walk onto that hex; when it fires the watched wave counts it down, holds at 1× and draws it from its tick
+([ADR-0090](adr/0090-orders-are-placed-on-a-board-and-a-timeline-and-drawn-by-their-tick.md)); the words, layout
+and looks are not signed.
 
-**Nothing is forecast.**
+**Nothing is forecast, save the one forecast a run can pick.** The `forecast` modifier grants one for the run: it
+plays the coming round once for the board and wave as they stand — against the real field solo, against the other
+seats' rounds of the previous wave in a lobby — and shows what would get through each way and the health it would
+cost ([ADR-0088](adr/0088-the-offer-the-picks-on-screen-and-the-one-forecast.md)). Everything below holds for every
+other moment.
 
-- **Mechanism is free, total and always on**: range overlays, costs, interest, the offering, and the
+- **Mechanism is free, total and always on**: range overlays, costs, interest, the offering, when each slot's
+  bodies would reach a hex unhindered, and the
   expression evaluated live for any attacker against any target. **"Damage preview" means one shot, not one
   round.**
 - **Outcome is not computed at all.** No preview, no dummy defense, no distribution, no rate. **The offense
@@ -315,6 +359,16 @@ games spread it across two. The build phase is the entire game and is budgeted l
   Re-running a finished match with one purchase changed is 2.75 ms. Reward **both the best achieved and the
   average**; place players against a **histogram, not a leaderboard**; choose the highlights rather than
   recording them.
+
+**A puzzle is solved by retrying, and that does not contradict any of this.** A puzzle is one round with
+everything fixed but the answer — hold a known wave for the least gold, or break a known defense for the most leak
+cost — scored against a par and placed on a histogram of everyone's verified solutions; there is a daily, made
+from the date. The player may play it again as often as they like, because its opponent is fixed and known: the
+output is stable and computable, and computing it is the puzzle. A run's field is drawn from a pool nobody has
+seen, so there is nothing to retry against ([ADR-0091](adr/0091-a-puzzle-is-one-round-with-everything-fixed-but-the-answer.md)).
+Puzzles are their own entry in the main menu, every one open; retrying puts the board just tried back up at once,
+and a player's best answer goes into the lobby folder, so friends who share a folder share the histogram
+([ADR-0092](adr/0092-a-puzzle-is-played-as-a-run-of-one-round-with-a-result-panel.md)).
 
 Two constraints:
 

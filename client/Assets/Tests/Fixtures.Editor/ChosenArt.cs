@@ -332,6 +332,8 @@ namespace Tests.Fixtures
         /// <summary>The cast the Cleric and Druid lines swing with.</summary>
         public const string ShootClipName = "Ranged_Magic_Shoot";
         public const string ChopClipName = "Melee_1H_Attack_Chop";
+        public const string RaiseClipName = "Ranged_Magic_Raise";
+        public const string UseItemClipName = "Use_Item";
         public const string TwoHandedChopClipName = "Melee_2H_Attack_Chop";
 
         /// <summary>The raised guard the Shield Wall stands in between swings.</summary>
@@ -645,13 +647,13 @@ namespace Tests.Fixtures
                 LargeAxeModelPath, null, LargeRestClipName, SlamClipName, LargeRestClipName,
                 default, default, LargeAxeHead, default),
             (20, PaladinModelPath, MatchArt.TowerScale, null,
-                HammerModelPath, null, null, null, null,
+                HammerModelPath, null, RestClipName, ChopClipName, RestClipName,
                 default, default, HammerHead, default),
             (21, HelmetedPaladinModelPath, MatchArt.TowerScale, null,
-                HammerModelPath, PaladinShieldModelPath, null, null, null,
+                HammerModelPath, PaladinShieldModelPath, RestClipName, ChopClipName, RestClipName,
                 default, default, HammerHead, default),
             (22, HelmetedPaladinModelPath, MatchArt.TowerScale, PaladinAltAtlasPath,
-                BookModelPath, PaladinShieldModelPath, null, null, null,
+                BookModelPath, PaladinShieldModelPath, RestClipName, RaiseClipName, RestClipName,
                 default, default, Book, (StatueModelPath, 1f, BesideProp.NextTile)),
             (23, ClericModelPath, MatchArt.TowerScale, null,
                 ClericTomeModelPath, null, RestClipName, ShootClipName, RestClipName,
@@ -691,14 +693,23 @@ namespace Tests.Fixtures
                 DaggerModelPath, DaggerModelPath, RestClipName, DualwieldSliceClipName, RestClipName,
                 default, default, Dagger, default),
             (35, EngineerModelPath, MatchArt.TowerScale, null,
-                WrenchModelPath, null, null, null, null,
+                WrenchModelPath, null, RestClipName, UseItemClipName, RestClipName,
                 default, default, TurretMuzzle, (TurretModelPath, 1f, BesideProp.NextTile)),
             (36, EngineerModelPath, MatchArt.TowerScale, EngineerAltAAtlasPath,
-                WrenchModelPath, null, null, null, null,
-                default, default, TurretMuzzle, (TurretModelPath, 1f, BesideProp.NextTile)),
+                WrenchModelPath, null, RestClipName, UseItemClipName, RestClipName,
+                default, default, TurretMuzzle, (TurretModelPath, 1.25f, BesideProp.NextTile)),
             (37, EngineerModelPath, MatchArt.TowerScale, EngineerAltBAtlasPath,
-                WrenchModelPath, null, null, null, null,
-                default, default, TurretMuzzle, (TurretModelPath, 1f, BesideProp.NextTile)),
+                WrenchModelPath, null, RestClipName, UseItemClipName, RestClipName,
+                default, default, TurretMuzzle, (TurretModelPath, 1.5f, BesideProp.NextTile)),
+            (50, DruidModelPath, MatchArt.TowerScale, DruidAltBAtlasPath,
+                DruidStaffModelPath, ShieldSquareModelPath, RestClipName, ShootClipName, RestClipName,
+                StaffQuarterTurn, default, DruidStaffTip, default),
+            (51, RangerModelPath, MatchArt.TowerScale, RangerAltAtlasPath,
+                ClericMaceModelPath, BowModelPath, BowIdleClipName, BowDrawClipName, BowReleaseClipName,
+                default, BowFlip, Bow, (ClericFontModelPath, 1f, BesideProp.NextTile)),
+            (52, EngineerModelPath, MatchArt.TowerScale, EngineerAltBAtlasPath,
+                HammerModelPath, null, RestClipName, UseItemClipName, RestClipName,
+                default, default, TurretMuzzle, (TurretModelPath, 1.25f, BesideProp.NextTile)),
             (38, NecromancerModelPath, MatchArt.CreepScale, null,
                 SkeletonScytheModelPath, null, null, null, null,
                 default, default, default, default),
@@ -783,8 +794,8 @@ namespace Tests.Fixtures
         /// <remarks>
         /// Written out here a second time for the reason every path above is:
         /// a fixture that read the builder's table could not catch the builder
-        /// binding the Slam's shock to the Berserker. These nine are the
-        /// emitters an event names — one sweep and eight auras, four of them
+        /// binding the Slam's shock to the Berserker. These ten are the
+        /// emitters an event names — one sweep and nine auras, three of them
         /// carried by rows that walk. The Mortar's
         /// burst and the Unravel's armour strip are the two signed bubble
         /// shapes that are not bindings at all: both are blasts centred on the
@@ -795,10 +806,11 @@ namespace Tests.Fixtures
             (7, BubbleSignature.HasteRing),
             (16, BubbleSignature.SlowRing),
             (19, BubbleSignature.GroundShock),
+            (20, BubbleSignature.TowerGlow),
+            (21, BubbleSignature.TowerGlow),
             (22, BubbleSignature.TowerGlow),
             (25, BubbleSignature.ConsecrationLight),
             (30, BubbleSignature.OvergrowthRoots),
-            (38, BubbleSignature.WardDome),
             (41, BubbleSignature.FrostSpikes),
             (44, BubbleSignature.HexPlates),
         };
@@ -816,14 +828,36 @@ namespace Tests.Fixtures
         /// </remarks>
         private static readonly (int unitId, ShotSignature signature)[] ShotSignatures =
         {
+            (3, ShotSignature.Arrow),
+            (4, ShotSignature.Lobbed),
+            (11, ShotSignature.Slash),
+            (14, ShotSignature.Arrow),
+            (15, ShotSignature.Slash),
+            (16, ShotSignature.Slash),
+            (17, ShotSignature.Cleave),
+            (18, ShotSignature.Cleave),
+            (19, ShotSignature.Cleave),
+            (20, ShotSignature.Smite),
+            (21, ShotSignature.Smite),
+            (22, ShotSignature.Smite),
             (23, ShotSignature.MagicBolt),
             (24, ShotSignature.MagicBolt),
             (25, ShotSignature.MagicBolt),
-            (28, ShotSignature.MagicBolt),
-            (29, ShotSignature.MagicBolt),
-            (30, ShotSignature.MagicBolt),
+            (26, ShotSignature.Lobbed),
+            (27, ShotSignature.Lobbed),
+            (28, ShotSignature.Thorn),
+            (29, ShotSignature.Thorn),
+            (30, ShotSignature.Thorn),
             (31, ShotSignature.LongShot),
+            (32, ShotSignature.ThrownKnife),
+            (33, ShotSignature.ThrownKnife),
             (34, ShotSignature.ThrownKnife),
+            (35, ShotSignature.Lobbed),
+            (36, ShotSignature.Lobbed),
+            (37, ShotSignature.Lobbed),
+            (50, ShotSignature.Thorn),
+            (51, ShotSignature.Arrow),
+            (52, ShotSignature.Lobbed),
         };
 
         /// <summary>
@@ -879,7 +913,9 @@ namespace Tests.Fixtures
             MatchArt.Of(
                 UnitPaths.Select(Armed),
                 Clip(MovementBankPath, WalkClipName),
-                Clip(GeneralBankPath, DeathClipName));
+                Clip(GeneralBankPath, DeathClipName),
+                TowerScores.Load(),
+                TowerScores.Glow());
 
         /// <summary>One row of <see cref="UnitPaths"/>, with every path it names loaded.</summary>
         private static UnitArt Armed(
@@ -916,7 +952,8 @@ namespace Tests.Fixtures
                 MaybeClip(walk),
                 MaybeClip(death),
                 BubbleSignatureFor(row.unitId),
-                ShotSignatureFor(row.unitId));
+                ShotSignatureFor(row.unitId))
+                .WithPortrait(AssetDatabase.LoadAssetAtPath<Texture2D>(RosterThumbnails.AssetPath(row.unitId)));
         }
 
         private static GameObject MaybeModel(string path) => path == null ? null : Model(path);

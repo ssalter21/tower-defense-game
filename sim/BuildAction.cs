@@ -3,13 +3,14 @@ using System.Globalization;
 
 namespace Sim
 {
-    /// <summary>Which of the two things a defensive action does to the board.</summary>
+    /// <summary>Which of the three things a defensive action does to the board.</summary>
     /// <remarks>
-    /// The two are separate rather than one instruction the board disambiguates
-    /// by whether the cell is occupied, because each names the other's mistake:
-    /// a <c>place</c> on a taken cell and an <c>upgrade</c> on an empty one are
-    /// both refusals, and a single verb would silently do whichever the board
-    /// happened to be in a position for.
+    /// Place and upgrade are separate rather than one instruction the board
+    /// disambiguates by whether the cell is occupied, because each names the
+    /// other's mistake: a <c>place</c> on a taken cell and an <c>upgrade</c> on
+    /// an empty one are both refusals, and a single verb would silently do
+    /// whichever the board happened to be in a position for. A <c>sell</c>
+    /// names the type it expects to find for the same reason.
     /// </remarks>
     public enum ActionKind
     {
@@ -18,10 +19,14 @@ namespace Sim
 
         /// <summary>Change the type of the placement already standing on a cell, keeping its identity.</summary>
         Upgrade = 1,
+
+        Sell = 2,
+
+        Merge = 3,
     }
 
     /// <summary>
-    /// One instruction of a build phase that changes the board: which of the two
+    /// One instruction of a build phase that changes the board: which of the three
     /// things it does, the type it names, and the cell it names.
     /// </summary>
     /// <remarks>
@@ -83,15 +88,17 @@ namespace Sim
         /// </summary>
         public const int GreatestTypeId = 65535;
 
-        private BuildAction(ActionKind kind, int typeId, int column, int row)
+        private BuildAction(ActionKind kind, int typeId, int column, int row, int otherColumn, int otherRow)
         {
             Kind = kind;
             TypeId = typeId;
             Column = column;
             Row = row;
+            OtherColumn = otherColumn;
+            OtherRow = otherRow;
         }
 
-        /// <summary>Whether this stands something new or changes what stands.</summary>
+        /// <summary>Whether this stands something new, changes what stands or takes it away.</summary>
         public ActionKind Kind { get; }
 
         /// <summary>Which row of the unit table it names.</summary>
@@ -103,21 +110,51 @@ namespace Sim
         /// <summary>The row of the cell.</summary>
         public int Row { get; }
 
+        public int OtherColumn { get; }
+
+        public int OtherRow { get; }
+
         /// <summary>One action, of a kind, on a type, at a cell.</summary>
         public static BuildAction Of(ActionKind kind, int typeId, int column, int row)
         {
-            if (kind != ActionKind.Place && kind != ActionKind.Upgrade)
+            if (kind == ActionKind.Merge)
+            {
+                throw new SimulationException(
+                    "A build action of kind merge was made with one cell. A merge names the two cells it joins, "
+                    + "so it is made by BuildAction.Merge and never by naming the kind beside a single cell.");
+            }
+
+            if (kind != ActionKind.Place && kind != ActionKind.Upgrade && kind != ActionKind.Sell)
             {
                 throw new SimulationException(
                     "A build action is of kind "
                     + ((int)kind).ToString(CultureInfo.InvariantCulture)
                     + ", and the kinds there are are "
                     + ((int)ActionKind.Place).ToString(CultureInfo.InvariantCulture)
-                    + " and "
+                    + ", "
                     + ((int)ActionKind.Upgrade).ToString(CultureInfo.InvariantCulture)
+                    + ", "
+                    + ((int)ActionKind.Sell).ToString(CultureInfo.InvariantCulture)
+                    + " and "
+                    + ((int)ActionKind.Merge).ToString(CultureInfo.InvariantCulture)
                     + ". A kind nothing declares is an instruction no board has a branch for.");
             }
 
+            RequireTypeAndCell(typeId, column, row);
+
+            return new BuildAction(kind, typeId, column, row, 0, 0);
+        }
+
+        public static BuildAction Merge(int resultTypeId, int column, int row, int otherColumn, int otherRow)
+        {
+            RequireTypeAndCell(resultTypeId, column, row);
+            RequireTypeAndCell(resultTypeId, otherColumn, otherRow);
+
+            return new BuildAction(ActionKind.Merge, resultTypeId, column, row, otherColumn, otherRow);
+        }
+
+        private static void RequireTypeAndCell(int typeId, int column, int row)
+        {
             if (typeId < 1 || typeId > GreatestTypeId)
             {
                 throw new SimulationException(
@@ -139,8 +176,6 @@ namespace Sim
                     + ". A cell is two signed 16-bit coordinates, because that is what a record stores one "
                     + "as, so a cell outside that could be decided and never written down.");
             }
-
-            return new BuildAction(kind, typeId, column, row);
         }
 
         public static bool operator ==(BuildAction a, BuildAction b) => a.Equals(b);
@@ -151,19 +186,30 @@ namespace Sim
             Kind == other.Kind
             && TypeId == other.TypeId
             && Column == other.Column
-            && Row == other.Row;
+            && Row == other.Row
+            && OtherColumn == other.OtherColumn
+            && OtherRow == other.OtherRow;
 
         public override bool Equals(object? obj) => obj is BuildAction other && Equals(other);
 
-        public override int GetHashCode() => (((int)Kind * 31 ^ TypeId) * 31 ^ Column) * 31 ^ Row;
+        public override int GetHashCode() =>
+            (((((int)Kind * 31 ^ TypeId) * 31 ^ Column) * 31 ^ Row) * 31 ^ OtherColumn) * 31 ^ OtherRow;
 
         public override string ToString() =>
-            (Kind == ActionKind.Place ? "place " : "upgrade ")
+            (Kind == ActionKind.Place
+                ? "place "
+                : Kind == ActionKind.Upgrade ? "upgrade " : Kind == ActionKind.Sell ? "sell " : "merge into ")
             + "type "
             + TypeId.ToString(CultureInfo.InvariantCulture)
             + " at column "
             + Column.ToString(CultureInfo.InvariantCulture)
             + ", row "
-            + Row.ToString(CultureInfo.InvariantCulture);
+            + Row.ToString(CultureInfo.InvariantCulture)
+            + (Kind == ActionKind.Merge
+                ? " with column "
+                    + OtherColumn.ToString(CultureInfo.InvariantCulture)
+                    + ", row "
+                    + OtherRow.ToString(CultureInfo.InvariantCulture)
+                : string.Empty);
     }
 }

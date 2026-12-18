@@ -152,6 +152,8 @@ public static class ContentParsers
         // runner's declaration of it.
         new(RunContentFiles.Units, true, text => UnitTypeTable.Parse(text).ContentHash),
         new(RunContentFiles.Upgrades, true, text => UpgradeLadder.Parse(text, Types()).ContentHash),
+        new(RunContentFiles.Modifiers, true, text => ModifierTable.Parse(text).ContentHash),
+        new(RunContentFiles.Orders, true, text => OrderTable.Parse(text).ContentHash),
         new(RunContentFiles.Field, true, text => Fold(WaveScript.Parse(text, Types()))),
         new(RunContentFiles.Defense, true, text => Fold(TowerLayout.Parse(text, Types()))),
         new(RunContentFiles.Rules, true, text => Ruleset.Parse(text).ContentHash),
@@ -162,7 +164,49 @@ public static class ContentParsers
         new(typeof(WaveScript), RepoLayout.WaveFile, true, text => Fold(WaveScript.Parse(text, Types()))),
         new(typeof(CommandScript), RepoLayout.CommandScriptFile, true, text => Fold(CommandScript.Parse(text))),
         new(typeof(GoldenTrace), RepoLayout.GoldenTraceFile, false, text => Fold(GoldenTrace.Parse(text))),
+        new(typeof(LobbySettings), RepoLayout.LobbySettingsFile, false, text => Fold(LobbySettings.Parse(text))),
+        new(RunContentFiles.Terrain, true, text => Fold(TerrainRules.Parse(text))),
+        new(typeof(Puzzle), Path.Combine(RepoLayout.ContentDirectory, "puzzles", Puzzle.FileNameOf(1)), true, text => Fold(Puzzle.Parse(text).ToText())),
+        new(typeof(PuzzleSolution), Path.Combine(RepoLayout.ContentDirectory, "puzzles", Puzzle.SolutionFileNameOf(1)), true, text => Fold(PuzzleSolution.Parse("solution", text).ToText())),
     ];
+
+    private static Hash64 Fold(string written)
+    {
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(written);
+
+        return Hash64.Start("written-sweep").Add(bytes, 0, bytes.Length);
+    }
+
+    private static Hash64 Fold(TerrainRules terrain)
+    {
+        Hash64 hash = Hash64.Start("terrain-sweep");
+
+        foreach (System.Reflection.PropertyInfo property in typeof(TerrainRules).GetProperties())
+        {
+            hash = hash.Add((int)property.GetValue(terrain)!);
+        }
+
+        return hash;
+    }
+
+    private static Hash64 Fold(LobbySettings settings)
+    {
+        Hash64 hash = Hash64.Start("lobby-settings-sweep").Add(settings.Keys.Count);
+
+        foreach (string key in settings.Keys)
+        {
+            string value = settings.Value(key) ?? string.Empty;
+
+            hash = hash.Add(key.Length).Add(value.Length);
+
+            foreach (char character in key + value)
+            {
+                hash = hash.Add(character);
+            }
+        }
+
+        return hash.Add(settings.ToText().Length);
+    }
 
     private static Hash64 Fold(WaveScript wave)
     {

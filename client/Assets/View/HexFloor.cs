@@ -63,6 +63,8 @@ namespace View
 
         public MeshRenderer Skin { get; private set; }
 
+        public BonusMarks BonusMarks { get; private set; }
+
         /// <summary>The material a corridor cell is drawn with.</summary>
         public Material RoadMaterial { get; private set; }
 
@@ -97,6 +99,7 @@ namespace View
             floor.Draw(map, tiles, settings);
             floor.Smooth(map, tiles, settings);
             floor.Scatter(map, scenery, settings, dressing);
+            floor.BonusMarks = BonusMarks.Build(host.transform, map, floor.Skin.GetComponent<MeshFilter>().sharedMesh);
 
             return floor;
         }
@@ -285,6 +288,10 @@ namespace View
                 materials[HexSkin.ShadeSubmesh(level)] = shade;
                 shades.Add(shade);
             }
+
+            Material cliff = ViewMaterials.Textured("Cliff", HexSkin.CliffPalette());
+            materials[HexSkin.CliffSubmesh] = cliff;
+            shades.Add(cliff);
 
             _shades = shades.ToArray();
 

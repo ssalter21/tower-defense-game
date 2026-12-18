@@ -2,7 +2,9 @@
     "name": "View.Editor",
     "rootNamespace": "View.Editor",
     "references": [
-        "View"
+        "View",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [
         "Editor"

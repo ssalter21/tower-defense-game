@@ -54,6 +54,10 @@ namespace View
         private float _pitch;
         private float _distance;
 
+        private float _scrollLeft;
+
+        private Vector3 _shake;
+
         private Vector3 _framedPivot;
         private float _framedDistance;
 
@@ -101,6 +105,32 @@ namespace View
         /// </summary>
         public Vector3 FramedPivot => _framedPivot;
 
+        public event System.Action Steered;
+
+        public void Steer() => Steered?.Invoke();
+
+        public Vector3 Shake
+        {
+            get => _shake;
+
+            set
+            {
+                _shake = value;
+                Apply();
+            }
+        }
+
+        public void Glide(Vector3 pivot, float distance, float seconds)
+        {
+            float follow = 1f - Mathf.Exp(-SceneFraming.CameraGlidePerSecond * Mathf.Max(seconds, 0f));
+
+            PointAt(
+                Vector3.Lerp(_pivot, pivot, follow),
+                _yaw,
+                _pitch,
+                Mathf.Lerp(_distance, distance, follow));
+        }
+
         /// <summary>
         /// Builds the rig and its camera under <paramref name="parent"/>,
         /// framed on <paramref name="floor"/>.
@@ -117,12 +147,25 @@ namespace View
             host.transform.localRotation = Quaternion.identity;
 
             var camera = host.AddComponent<Camera>();
+            host.AddComponent<AudioListener>();
+            host.AddComponent<ListeningCamera>();
             camera.orthographic = false;
             camera.fieldOfView = SceneFraming.CameraFieldOfViewDegrees;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = SceneFraming.BackgroundColor;
             camera.nearClipPlane = SceneFraming.CameraNearClip;
             camera.farClipPlane = SceneFraming.CameraFarClip;
+            camera.allowHDR = true;
+            camera.allowMSAA = true;
+
+            if (!host.TryGetComponent(out UnityEngine.Rendering.Universal.UniversalAdditionalCameraData pipeline))
+            {
+                pipeline = host.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            }
+
+            pipeline.renderPostProcessing = true;
+            pipeline.renderShadows = true;
+            pipeline.antialiasing = UnityEngine.Rendering.Universal.AntialiasingMode.None;
 
             rig.Camera = camera;
             rig.Reframe(floor);
@@ -214,7 +257,7 @@ namespace View
         /// flight. The distance is held inside the dolly's limits; the pivot is
         /// held nowhere, and may be off the board or under it.
         /// </summary>
-        private void PointAt(Vector3 pivot, float yawDegrees, float pitchDegrees, float distance)
+        public void PointAt(Vector3 pivot, float yawDegrees, float pitchDegrees, float distance)
         {
             _easing = false;
             _pivot = pivot;
@@ -239,6 +282,27 @@ namespace View
         /// creep.
         /// </summary>
         public void Dolly(float steps) => PointAt(_yaw, _pitch, _distance * Mathf.Exp(-steps));
+
+        public void Scroll(float notches)
+        {
+            float steps = notches * SceneFraming.CameraDollyPerScrollUnit;
+            _scrollLeft = _scrollLeft * steps < 0f ? steps : _scrollLeft + steps;
+        }
+
+        public void Settle(float seconds)
+        {
+            if (_scrollLeft == 0f)
+            {
+                return;
+            }
+
+            float step = Mathf.Abs(_scrollLeft) < 0.001f
+                ? _scrollLeft
+                : _scrollLeft * (1f - Mathf.Exp(-SceneFraming.CameraScrollSettlePerSecond * Mathf.Max(seconds, 0f)));
+
+            _scrollLeft -= step;
+            Dolly(step);
+        }
 
         /// <summary>
         /// Moves the pivot. <paramref name="step"/> is read as right, up and
@@ -285,6 +349,7 @@ namespace View
             _easeFromYaw = _yaw;
             _easeFromPitch = _pitch;
             _easeFromDistance = _distance;
+            _scrollLeft = 0f;
         }
 
         /// <summary>
@@ -354,7 +419,7 @@ namespace View
 
             if (Camera != null)
             {
-                Camera.transform.localPosition = new Vector3(0f, 0f, -_distance);
+                Camera.transform.localPosition = new Vector3(_shake.x, _shake.y, _shake.z - _distance);
             }
         }
 
@@ -379,6 +444,7 @@ namespace View
 
                 if (mouse.rightButton.isPressed && drag != Vector2.zero)
                 {
+                    Steer();
                     Orbit(
                         drag.x * SceneFraming.CameraOrbitDegreesPerPixel,
                         drag.y * SceneFraming.CameraOrbitDegreesPerPixel);
@@ -389,6 +455,7 @@ namespace View
                 // the cursor exactly.
                 if (mouse.middleButton.isPressed && drag != Vector2.zero)
                 {
+                    Steer();
                     Fly(
                         new Vector3(-drag.x, 0f, -drag.y)
                         * SceneFraming.CameraPanDistanceFractionPerPixel);
@@ -398,9 +465,12 @@ namespace View
 
                 if (scroll != 0f)
                 {
-                    Dolly(scroll * SceneFraming.CameraDollyPerScrollUnit);
+                    Steer();
+                    Scroll(scroll);
                 }
             }
+
+            Settle(Time.unscaledDeltaTime);
 
             Keyboard keyboard = Keyboard.current;
 
@@ -408,6 +478,7 @@ namespace View
             {
                 if (keyboard.fKey.wasPressedThisFrame)
                 {
+                    Steer();
                     ResetView();
                 }
 
@@ -415,6 +486,7 @@ namespace View
 
                 if (held != Vector3.zero)
                 {
+                    Steer();
                     Fly(
                         held * (SceneFraming.CameraFlyDistanceFractionPerSecond * Time.deltaTime));
                 }

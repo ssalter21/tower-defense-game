@@ -282,6 +282,29 @@ namespace View
             Evaluate();
         }
 
+        public float Length(int slot) => _lengths[slot];
+
+        public void PoseOver(int loop, float loopSeconds, int clip, float clipSeconds, float weight)
+        {
+            if (weight >= 1f)
+            {
+                Pose(clip, _lengths[clip] <= 0f ? 0f : clipSeconds / _lengths[clip]);
+                return;
+            }
+
+            if (weight <= 0f)
+            {
+                PoseLooping(loop, loopSeconds);
+                return;
+            }
+
+            float loopLength = _lengths[loop];
+            float loopPhase = loopLength <= 0f ? 0f : Mathf.Repeat(loopSeconds / loopLength, 1f);
+            float clipPhase = _lengths[clip] <= 0f ? 0f : clipSeconds / _lengths[clip];
+
+            PoseBlend(loop, loopPhase, clip, clipPhase, weight);
+        }
+
         /// <summary>Zero delta: evaluate the pose at the times just set, advance nothing.</summary>
         private void Evaluate() => _graph.Evaluate(0f);
 
