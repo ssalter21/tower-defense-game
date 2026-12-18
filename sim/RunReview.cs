@@ -39,7 +39,7 @@ namespace Sim
         private RoundReview Reviewed(int round)
         {
             int opponents = OpponentsAt(round);
-            TowerLayout defense = _sent[round].Defense;
+            TowerLayout defense = _sent[round].FieldedDefense;
             var damage = new long[defense.Count];
             var kills = new int[defense.Count];
             var effects = new int[defense.Count];

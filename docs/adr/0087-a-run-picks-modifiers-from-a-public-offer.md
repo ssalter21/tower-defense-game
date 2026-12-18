@@ -21,7 +21,7 @@ forecast  id  label
 ```
 
 A row changes only numbers that already exist, by a percentage from −50 to 100 and never 0, rounded down and
-never below 1 where it was above 0. Labels are lowercase. A `towers` row changes the placed rows of that attack
+never below 1 where it was above 0, so a cut is never smaller than its percentage and a gain never larger. Labels are lowercase. A `towers` row changes the placed rows of that attack
 type, a `creeps` row the moving rows of that armour type, a `purse` row one number of the ruleset, and a
 `forecast` row no number at all.
 
@@ -58,6 +58,8 @@ gave it bytes. Picking nothing forfeits the offer. A pick lasts from its own bui
 so it governs that round's match and that round's purse. Refused, before anything moves and before a stored
 stream's first round is played: a pick in a round with no offer, a pick of a row the offer does not hold, two
 picks in one build phase, and a row the run already holds (round 8 can show one again).
+Because seven rows fill three offers of three only by repeating, round 8 always shows two rows an earlier offer
+showed; a row its holder already took cannot be taken again, so for that player the offer is fewer than three.
 
 ## How a pick applies
 
@@ -101,7 +103,7 @@ client's.
 `ForecastsIn`), `Modifier`; `UnitTypeTable.Modifiers`, `WithModifiers` and `Under(picks)`; on `Run`:
 `Modifiers`, `Offer` (this build phase's), `OfferAt(round)`, `Picks`, `TypesInForce`, `RulesInForce` and
 `ForecastsHeld`; `RoundOrders.Picks`, `FieldedDefense`, `FieldedWave` and `RoundOrders.Of(defense, wave, picks,
-types)`. A watched or reviewed match already holds fielded rows, so `RoundReview`, `RunReview`, the sender
-counters and `DamageModel.OneShot` read true numbers when handed a match's rows; for a row outside a match,
+types)`. A watched match holds fielded rows and a review tallies its towers and creeps by them, so `RoundReview`,
+`RunReview`, the sender counters and `DamageModel.OneShot` read true numbers when handed those rows; for a row outside a match,
 `run.Types.Under(orders.Picks).ById(id)` is that player's row. `simcli modifiers --modifiers <file> [--seed n]`
 prints the table and a seed's three offers. The bot does not pick.

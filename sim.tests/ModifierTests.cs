@@ -469,6 +469,52 @@ public class ModifierTests
     }
 
     [Fact]
+    public void A_lobby_player_s_pick_is_stored_in_the_folder_and_lands_in_every_other_player_s_match()
+    {
+        ulong seed = TheModifiers.SeedOffering(2, TheModifiers.PierceDamage);
+        var folder = new TheLobby();
+        var ann = new Lobby(TheModifiers.Fresh(seed, waves: 3), "ann");
+        var bob = new Lobby(TheModifiers.Fresh(seed, waves: 3), "bob");
+        BuildPhase walled = BuildPhase.Of(WaveSlot.Of(Minion, 1)).With(BuildAction.Of(ActionKind.Place, Archer, 6, 2));
+        UnitType archer = ann.Run.Types.ById(Archer);
+
+        Assert.Equal(ann.Run.OfferAt(2), bob.Run.OfferAt(2));
+
+        folder.PlayStage(_ => walled, ann, bob);
+        folder.PlayStage(
+            lobby => lobby == ann
+                ? BuildPhase.Of(WaveSlot.Of(Minion, 1)).Picking(TheModifiers.PierceDamage)
+                : BuildPhase.Of(WaveSlot.Of(Minion, 1)),
+            ann,
+            bob);
+
+        Assert.Equal(new[] { TheModifiers.PierceDamage }, ann.Run.Picks);
+        Assert.Empty(bob.Run.Picks);
+        Assert.Equal(
+            archer.DamageMax * 120 / 100,
+            bob.Run.MatchAt(1, 0, attacking: true).Layout.Towers.Single().Type.DamageMax);
+        Assert.Equal(
+            archer.DamageMax,
+            ann.Run.MatchAt(1, 0, attacking: true).Layout.Towers.Single().Type.DamageMax);
+        Assert.Equal(
+            archer.DamageMax * 120 / 100,
+            ann.Run.MatchAt(1, 0, attacking: false).Layout.Towers.Single().Type.DamageMax);
+    }
+
+    [Fact]
+    public void A_review_of_a_round_tallies_its_towers_under_the_picks_they_stood_under()
+    {
+        Run run = TheModifiers.Fresh(TheModifiers.SeedOffering(2, TheModifiers.PierceDamage));
+        UnitType archer = run.Types.ById(Archer);
+
+        run.Advance(BuildPhase.Of().With(BuildAction.Of(ActionKind.Place, Archer, Column, Row)));
+        run.Advance(BuildPhase.Of().Picking(TheModifiers.PierceDamage));
+
+        Assert.Equal(archer.DamageMax, RoundReview.Of(run, 0).Towers.Single().Type.DamageMax);
+        Assert.Equal(archer.DamageMax * 120 / 100, RoundReview.Of(run, 1).Towers.Single().Type.DamageMax);
+    }
+
+    [Fact]
     public void A_run_on_content_with_no_modifier_table_has_no_offer_to_pick_from()
     {
         Run run = TheBuild.Fresh();

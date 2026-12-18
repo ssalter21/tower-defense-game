@@ -738,6 +738,18 @@ public static partial class Program
     /// this verb is for reading a roster, and a second enforcer here would be one
     /// rule with two homes.
     /// </remarks>
+    private static int ShowLadder(Arguments arguments)
+    {
+        UnitTypeTable types = UnitTypeTable.Parse(File.ReadAllText(arguments.Required("units")));
+        UpgradeLadder ladder = UpgradeLadder.Parse(
+            File.ReadAllText(arguments.Required("upgrades")),
+            types);
+
+        Console.Out.Write(Ladder.ToText(types, ladder));
+
+        return 0;
+    }
+
     private static int ShowModifiers(Arguments arguments)
     {
         ModifierTable modifiers = ModifierTable.Parse(File.ReadAllText(arguments.Required("modifiers")));
@@ -758,18 +770,6 @@ public static partial class Program
                     + "\n");
             }
         }
-
-        return 0;
-    }
-
-    private static int ShowLadder(Arguments arguments)
-    {
-        UnitTypeTable types = UnitTypeTable.Parse(File.ReadAllText(arguments.Required("units")));
-        UpgradeLadder ladder = UpgradeLadder.Parse(
-            File.ReadAllText(arguments.Required("upgrades")),
-            types);
-
-        Console.Out.Write(Ladder.ToText(types, ladder));
 
         return 0;
     }

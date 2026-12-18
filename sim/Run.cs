@@ -323,15 +323,15 @@ namespace Sim
         {
             if (picks.Count == 0)
             {
-                return held as int[] ?? new List<int>(held).ToArray();
+                return ToArray(held);
             }
 
-            string wave = "The build phase of round " + round.ToString(CultureInfo.InvariantCulture);
+            string phase = "The build phase of round " + round.ToString(CultureInfo.InvariantCulture);
 
             if (picks.Count > 1)
             {
                 throw new SimulationException(
-                    wave
+                    phase
                     + " picks "
                     + picks.Count.ToString(CultureInfo.InvariantCulture)
                     + " modifiers. An offer is taken once: one of its three, or none.");
@@ -343,7 +343,7 @@ namespace Sim
             if (offer.Count == 0)
             {
                 throw new SimulationException(
-                    wave
+                    phase
                     + " picks modifier id "
                     + pick.ToString(CultureInfo.InvariantCulture)
                     + ", and round "
@@ -363,7 +363,7 @@ namespace Sim
             if (!offered)
             {
                 throw new SimulationException(
-                    wave
+                    phase
                     + " picks modifier id "
                     + pick.ToString(CultureInfo.InvariantCulture)
                     + ", which is not in its offer of "
@@ -377,7 +377,7 @@ namespace Sim
             if (kept.Contains(pick))
             {
                 throw new SimulationException(
-                    wave
+                    phase
                     + " picks modifier id "
                     + pick.ToString(CultureInfo.InvariantCulture)
                     + ", which this run already holds. A modifier is held once, for the rest of the run.");

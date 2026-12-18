@@ -150,8 +150,6 @@ namespace Sim
 
         private static readonly string[] KindWords = { "towers", "creeps", "purse", "forecast" };
 
-        private static readonly string[] RowWords = { "towers", "creeps", "purse", "forecast" };
-
         private static readonly int[] FieldCounts = { 6, 6, 5, 3 };
 
         private static readonly ModifiedStat[] TowerStats =
@@ -211,7 +209,7 @@ namespace Sim
                     continue;
                 }
 
-                DataText.RequireRow(source, row, RowWords);
+                DataText.RequireRow(source, row, KindWords);
 
                 if (!declared)
                 {
@@ -306,12 +304,18 @@ namespace Sim
             return false;
         }
 
-        public static string OfferRoundsInWords() =>
-            OfferRounds[0].ToString(CultureInfo.InvariantCulture)
-            + ", "
-            + OfferRounds[1].ToString(CultureInfo.InvariantCulture)
-            + " and "
-            + OfferRounds[2].ToString(CultureInfo.InvariantCulture);
+        public static string OfferRoundsInWords()
+        {
+            var words = new StringBuilder();
+
+            for (int index = 0; index < OfferRounds.Count; index++)
+            {
+                words.Append(index == 0 ? string.Empty : index == OfferRounds.Count - 1 ? " and " : ", ")
+                    .Append(OfferRounds[index].ToString(CultureInfo.InvariantCulture));
+            }
+
+            return words.ToString();
+        }
 
         public IReadOnlyList<int> OfferAt(ulong seed, int round)
         {
