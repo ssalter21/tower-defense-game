@@ -155,6 +155,9 @@ namespace Sim
             return Shot(rules, shooter, target, roll, target.Armour);
         }
 
+        public static bool CanStrike(UnitType shooter, UnitType target) =>
+            (shooter.AttackType == AttackType.None) == (target.ArmourType == ArmourType.None);
+
         internal static int Shot(Ruleset rules, UnitType shooter, UnitType target, int roll, int armourPoints)
         {
             if (shooter is null)
@@ -169,7 +172,7 @@ namespace Sim
                 return roll;
             }
 
-            if (shooter.AttackType == AttackType.None || armour == ArmourType.None)
+            if (!CanStrike(shooter, target))
             {
                 throw new SimulationException(
                     shooter.ToString()

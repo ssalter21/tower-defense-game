@@ -82,8 +82,6 @@ namespace View
 
         private RoundReview _lastRound;
 
-        private UnitType _against;
-
         /// <summary>
         /// A round composed against everything a <see cref="BuildPhase"/> is
         /// resolved against.
@@ -164,22 +162,7 @@ namespace View
             return round;
         }
 
-        public event Action AgainstChanged;
-
-        public UnitType Against
-        {
-            get => _against;
-            set
-            {
-                if (ReferenceEquals(value, _against))
-                {
-                    return;
-                }
-
-                _against = value;
-                AgainstChanged?.Invoke();
-            }
-        }
+        public UnitType Against { get; set; }
 
         public RoundReview LastRound
         {

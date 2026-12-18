@@ -42,7 +42,7 @@ namespace View
             !(tower is null)
             && !(creep is null)
             && tower.DamageMax > 0
-            && (tower.AttackType == AttackType.None) == (creep.ArmourType == ArmourType.None);
+            && DamageModel.CanStrike(tower, creep);
 
         public static string HitOf(Ruleset rules, UnitType tower, UnitType creep)
         {

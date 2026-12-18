@@ -73,12 +73,7 @@ namespace Sim
 
         private CreepTally[] CreepTallies(int round, int opponents)
         {
-            var types = new List<UnitType>();
-            var sent = new List<int>();
-            var furthest = new List<int>();
-            var thousandths = new List<long>();
-            var leaked = new List<int>();
-            var cost = new List<long>();
+            var counts = new List<CreepCount>();
 
             for (int opponent = 0; opponent < opponents; opponent++)
             {
@@ -87,24 +82,10 @@ namespace Sim
                 match.Resolve();
 
                 IReadOnlyList<UnitOrder> orders = match.Wave.Orders;
-                long route = match.RouteLength.Raw;
 
                 for (int order = 0; order < orders.Count; order++)
                 {
-                    int at = TallyFor(types, orders[order].Type, sent, furthest, thousandths, leaked, cost);
-
-                    sent[at] += match.EndedByOrder[order];
-
-                    if (route > 0)
-                    {
-                        thousandths[at] += match.TravelledByOrder[order].Raw * 1000L / route;
-                        int share = Rates.ShareInThousandths(match.FurthestByOrder[order], match.RouteLength);
-
-                        if (share > furthest[at])
-                        {
-                            furthest[at] = share;
-                        }
-                    }
+                    CreepCount.For(counts, orders[order].Type).Walked(match, order);
                 }
 
                 IReadOnlyList<LeakedBody> bodies = match.LeakedBodies;
@@ -114,60 +95,92 @@ namespace Sim
                     LeakedBody body = bodies[index];
                     UnitType type = orders[body.OrderIndex].Type;
                     UnitType? priced = body.Raised ? type.Raises : type;
-                    int at = types.IndexOf(type);
 
-                    if (!body.Raised)
-                    {
-                        leaked[at]++;
-                    }
-
-                    if (priced is not null)
-                    {
-                        cost[at] += body.CostAt(Costs.PriceOf(Purchase.Unit(priced.Id)));
-                    }
+                    CreepCount.For(counts, type).Leaked(body, priced is null ? 0 : Costs.PriceOf(Purchase.Unit(priced.Id)));
                 }
             }
 
-            var tallies = new CreepTally[types.Count];
+            var tallies = new CreepTally[counts.Count];
 
             for (int index = 0; index < tallies.Length; index++)
             {
-                tallies[index] = new CreepTally(
-                    types[index],
-                    sent[index],
-                    furthest[index],
-                    sent[index] == 0 ? 0 : (int)(thousandths[index] / sent[index]),
-                    leaked[index],
-                    cost[index] > int.MaxValue ? int.MaxValue : (int)cost[index]);
+                tallies[index] = counts[index].Tally();
             }
 
             return tallies;
         }
 
-        private static int TallyFor(
-            List<UnitType> types,
-            UnitType type,
-            List<int> sent,
-            List<int> furthest,
-            List<long> thousandths,
-            List<int> leaked,
-            List<long> cost)
+        private sealed class CreepCount
         {
-            int at = types.IndexOf(type);
+            private readonly UnitType _type;
 
-            if (at >= 0)
+            private int _sent;
+
+            private int _furthest;
+
+            private long _thousandths;
+
+            private int _leaked;
+
+            private long _cost;
+
+            private CreepCount(UnitType type) => _type = type;
+
+            public static CreepCount For(List<CreepCount> counts, UnitType type)
             {
-                return at;
+                for (int index = 0; index < counts.Count; index++)
+                {
+                    if (ReferenceEquals(counts[index]._type, type))
+                    {
+                        return counts[index];
+                    }
+                }
+
+                var added = new CreepCount(type);
+                counts.Add(added);
+
+                return added;
             }
 
-            types.Add(type);
-            sent.Add(0);
-            furthest.Add(0);
-            thousandths.Add(0);
-            leaked.Add(0);
-            cost.Add(0);
+            public void Walked(Match match, int order)
+            {
+                long route = match.RouteLength.Raw;
 
-            return types.Count - 1;
+                _sent += match.EndedByOrder[order];
+
+                if (route <= 0)
+                {
+                    return;
+                }
+
+                _thousandths += match.TravelledByOrder[order].Raw * 1000L / route;
+
+                int share = Rates.ShareInThousandths(match.FurthestByOrder[order], match.RouteLength);
+
+                if (share > _furthest)
+                {
+                    _furthest = share;
+                }
+            }
+
+            public void Leaked(LeakedBody body, int price)
+            {
+                if (!body.Raised)
+                {
+                    _leaked++;
+                }
+
+                _cost += body.CostAt(price);
+            }
+
+            public CreepTally Tally() =>
+                new CreepTally(
+                    _type,
+                    _sent,
+                    _furthest,
+                    _sent == 0 ? 0 : (int)(_thousandths / _sent),
+                    _leaked,
+                    _cost > int.MaxValue ? int.MaxValue : (int)_cost);
         }
 
         private void RequirePlayed(int round)
