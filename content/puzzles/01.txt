@@ -1,0 +1,9 @@
+layout     1
+puzzle     1 one-line hold
+map        100
+purse      540
+capstones  0
+par        359
+bronze     449
+content    680D9F2703C8A66E
+build    1   1 12

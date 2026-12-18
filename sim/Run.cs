@@ -203,6 +203,8 @@ namespace Sim
 
         private int[] _held = new int[0];
 
+        private readonly int _capstoneTokensHanded;
+
         /// <summary>
         /// Builds a run. Everything it will ever know arrives here: nothing in
         /// this assembly can open a file, read a clock or ask the machine
@@ -277,6 +279,25 @@ namespace Sim
             Purse = Purse.Holding(rules.StartingPurseGold);
 
             _outcome = Folded(_rounds);
+        }
+
+        internal Run(
+            HexMap map,
+            Ruleset rules,
+            UnitTypeTable types,
+            UpgradeLadder ladder,
+            RoundOrders opponent,
+            ulong seed,
+            Board board,
+            int gold,
+            int capstoneTokens,
+            IReadOnlyList<int> picks)
+            : this(map, rules, types, ladder, FieldPool.Of(new[] { opponent }), seed, 1, 1, false)
+        {
+            Board = board ?? throw new ArgumentNullException(nameof(board));
+            Purse = Purse.Holding(gold);
+            _capstoneTokensHanded = capstoneTokens;
+            _held = ModifierTable.Ascending(picks);
         }
 
         /// <summary>The seed every draw in this run is derived from.</summary>
@@ -472,7 +493,7 @@ namespace Sim
         /// priced in it.
         /// </remarks>
         public int CapstoneTokens =>
-            CapstoneTokensGrantedThrough(Round + 1) - _capstoneTokensSpent;
+            CapstoneTokensGrantedThrough(Round + 1) + _capstoneTokensHanded - _capstoneTokensSpent;
 
         /// <summary>
         /// How many capstone tokens a run has been granted by the time round

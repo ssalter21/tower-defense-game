@@ -89,8 +89,7 @@ at each order's tick.
 ## After the round
 
 The score sheet gains **Your orders** under *Your wave*: per order its name, *Fired at*, *Caught* (bodies the order
-slowed or stripped, `OrderTally.Effects`; a dash for a strike, because the simulation counts a body an effect
-lands on and not one a strike hits), *Damage* and *Kills*, from `RoundReview.Orders`, summed over every defense as the other sections are;
+slowed, stripped or struck, `OrderTally.Effects`), *Damage* and *Kills*, from `RoundReview.Orders`, summed over every defense as the other sections are;
 *No orders were given this wave* when there were none.
 
 ## The forecast

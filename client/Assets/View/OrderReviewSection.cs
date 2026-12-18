@@ -145,7 +145,7 @@ namespace View
             row.Add(name);
             row.Add(track);
             row.Add(Figure(OrderWords.Clock(order.Tick), FiredName, ChromeTheme.Palette.TextMuted));
-            row.Add(Figure(order.Type.Strikes ? OrderWords.NotCounted : ScoreSheet.Value(order.Effects), CaughtName, ChromeTheme.Palette.Text));
+            row.Add(Figure(ScoreSheet.Value(order.Effects), CaughtName, ChromeTheme.Palette.Text));
             row.Add(Figure(ScoreSheet.Value(order.Damage), DamageName, ChromeTheme.Palette.Text));
             row.Add(Figure(ScoreSheet.Value(order.Kills), KillsName, ChromeTheme.Palette.Mine));
 

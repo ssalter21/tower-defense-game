@@ -108,6 +108,19 @@ $files = @(
 
 if (-not (Test-Path $source)) { throw "No authored content at $source." }
 
+# The puzzles are a folder of their own, one file per puzzle and one per par
+# answer, and every file in it ships: the client lists the folder to show the
+# set, so the list here is the folder rather than a name per puzzle.
+$puzzleSource = Join-Path $source 'puzzles'
+if (Test-Path $puzzleSource) {
+    foreach ($puzzle in Get-ChildItem -LiteralPath $puzzleSource -File -Filter '*.txt' | Sort-Object Name) {
+        $files += "puzzles/$($puzzle.Name)"
+    }
+    if (-not $Check -and -not (Test-Path (Join-Path $target 'puzzles'))) {
+        $null = New-Item -ItemType Directory -Path (Join-Path $target 'puzzles') -Force
+    }
+}
+
 if (-not $Check -and -not (Test-Path $target)) {
     $null = New-Item -ItemType Directory -Path $target -Force
 }
@@ -154,6 +167,16 @@ if (Test-Path $target) {
         if ($files -notcontains $extra.Name) {
             Write-Host "  STRAY       $($extra.Name) -- not in the sync list. Delete it, or add it." -ForegroundColor Red
             $stale += $extra.Name
+        }
+    }
+    $puzzleTarget = Join-Path $target 'puzzles'
+    if (Test-Path $puzzleTarget) {
+        foreach ($extra in Get-ChildItem -LiteralPath $puzzleTarget -File) {
+            if ($extra.Extension -eq '.meta') { continue }
+            if ($files -notcontains "puzzles/$($extra.Name)") {
+                Write-Host "  STRAY       puzzles/$($extra.Name) -- not in content/puzzles. Delete it, or add it." -ForegroundColor Red
+                $stale += "puzzles/$($extra.Name)"
+            }
         }
     }
 }

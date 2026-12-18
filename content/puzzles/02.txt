@@ -1,0 +1,14 @@
+layout     1
+puzzle     2 counter break
+map        101
+purse      150
+capstones  0
+par        130
+bronze     97
+content    C57CE04784C855A2
+sends      39 43 45
+build    1
+place    1  35  10 5
+place    1  35  3  4
+place    1  35  15 7
+place    1  28  11 8

@@ -1,0 +1,15 @@
+layout     1
+solution   1 830FB9F15F74EC23 par
+build    1
+place    1  35  13 7
+place    1  35  3  7
+place    1  35  17 5
+place    1  28  10 3
+place    1  20  0  10
+place    1  20  18 10
+upgrade  1  23  3  7
+upgrade  1  32  13 7
+upgrade  1  23  0  10
+place    1  35  14 7
+upgrade  1  23  14 7
+place    1  35  10 9

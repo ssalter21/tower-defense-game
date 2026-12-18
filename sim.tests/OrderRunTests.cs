@@ -246,6 +246,29 @@ public class OrderRunTests
 
         Assert.Equal(damage, review.Orders[0].Damage);
     }
+
+    [Fact]
+    public void A_strike_counts_every_body_it_hits_as_caught()
+    {
+        int arrives = FirstArrivalOnTheRoad(4);
+        Run played = TheOrders.Fresh();
+
+        played.Advance(Building().Ordering(StrikeOnTheRoad(played.Map, 4, arrives)));
+
+        RoundReview review = RoundReview.Of(played, 0);
+        int hit = 0;
+
+        for (int opponent = 0; opponent < review.Waves; opponent++)
+        {
+            Match match = played.MatchAt(0, opponent, attacking: false);
+
+            match.Resolve();
+            hit += match.EffectsByOrder[0];
+        }
+
+        Assert.True(review.Orders[0].Effects > 0, "The strike caught nobody.");
+        Assert.Equal(hit, review.Orders[0].Effects);
+    }
 }
 
 public class OrderCommandLineTests

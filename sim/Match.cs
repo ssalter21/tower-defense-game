@@ -1575,6 +1575,7 @@ namespace Sim
 
                     if (type.Strikes)
                     {
+                        _effectsByOrder[_nextOrder]++;
                         Damage(creep, type.Damage, null, events);
                     }
                     else

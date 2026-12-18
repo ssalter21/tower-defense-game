@@ -317,6 +317,11 @@ public static class TheRun
             deathEndsTheRun);
     }
 
+    public static UnitTypeTable RetabledTypes(Func<string[], string, string[]> rewrite) =>
+        UnitTypeTable.Parse(Retable(rewrite));
+
+    public static string[] WithField(string[] fields, int field, int value) => Set(fields, field, value);
+
     /// <summary>The committed table with every walking unit given health nothing can spend.</summary>
     public static UnitTypeTable UnkillableTypes() =>
         UnitTypeTable.Parse(Retable(

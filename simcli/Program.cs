@@ -356,7 +356,7 @@ public static partial class Program
     {
         if (args.Length == 0)
         {
-            throw new UsageException("No verb. This program does one of eleven things.");
+            throw new UsageException("No verb. This program does one of seventeen things.");
         }
 
         switch (args[0])
@@ -426,6 +426,34 @@ public static partial class Program
             // picture depends on.
             case "draw-map":
                 return DrawMap(Arguments.Parse("draw-map", args, 1, new[] { "map", "out" }));
+
+            case "puzzle-make":
+                return PuzzleMake(Arguments.Parse(
+                    "puzzle-make",
+                    args,
+                    1,
+                    PuzzleContentOptions.Concat(new[] { "seed", "kind", "step", "id", "label", "tries", "out" }).ToArray()));
+
+            case "puzzle-run":
+                return PuzzleRun(Arguments.Parse(
+                    "puzzle-run",
+                    args,
+                    1,
+                    PuzzleContentOptions.Concat(new[] { "puzzle", "solution", "script" }).ToArray()));
+
+            case "puzzle-list":
+                return PuzzleList(Arguments.Parse(
+                    "puzzle-list",
+                    args,
+                    1,
+                    PuzzleContentOptions.Concat(new[] { PuzzlesOption }).ToArray()));
+
+            case "puzzle-daily":
+                return PuzzleDaily(Arguments.Parse(
+                    "puzzle-daily",
+                    args,
+                    1,
+                    PuzzleContentOptions.Concat(new[] { "date", "out" }).ToArray()));
 
             case "map":
                 return PrintMap(Arguments.Parse(
@@ -1068,7 +1096,7 @@ public static partial class Program
 
         if (withUsage)
         {
-            Console.Error.Write("\n" + string.Join("\n", Usage.Concat(LobbyUsage)) + "\n");
+            Console.Error.Write("\n" + string.Join("\n", Usage.Concat(LobbyUsage).Concat(PuzzleUsage)) + "\n");
         }
 
         return 1;

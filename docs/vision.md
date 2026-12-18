@@ -360,6 +360,13 @@ other moment.
   average**; place players against a **histogram, not a leaderboard**; choose the highlights rather than
   recording them.
 
+**A puzzle is solved by retrying, and that does not contradict any of this.** A puzzle is one round with
+everything fixed but the answer — hold a known wave for the least gold, or break a known defense for the most leak
+cost — scored against a par and placed on a histogram of everyone's verified solutions; there is a daily, made
+from the date. The player may play it again as often as they like, because its opponent is fixed and known: the
+output is stable and computable, and computing it is the puzzle. A run's field is drawn from a pool nobody has
+seen, so there is nothing to retry against ([ADR-0091](adr/0091-a-puzzle-is-one-round-with-everything-fixed-but-the-answer.md)).
+
 Two constraints:
 
 - **The price is charged on data, never on compute.** Anything the client holds the data for, a third-party

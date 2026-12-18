@@ -1,0 +1,23 @@
+layout     1
+puzzle     10 slowed break
+map        505
+purse      350
+capstones  0
+par        261
+bronze     195
+content    D91BE6BAC4867610
+sends      41 45 46 47 48
+build    1
+place    1  35  15 4
+place    1  35  3  3
+place    1  28  8  1
+place    1  28  16 7
+place    1  20  18 0
+upgrade  1  23  15 4
+upgrade  1  32  15 4
+upgrade  1  23  16 7
+upgrade  1  32  16 7
+upgrade  1  23  3  3
+upgrade  1  32  3  3
+upgrade  1  23  8  1
+order    1  1   8  4  571

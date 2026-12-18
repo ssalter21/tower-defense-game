@@ -1,0 +1,17 @@
+layout     1
+solution   5 1C19E8AE21CDAA6C par
+build    1
+place    1  35  11 7
+place    1  28  2  8
+place    1  35  8  0
+place    1  28  15 11
+place    1  28  6  6
+upgrade  1  23  15 11
+upgrade  1  23  2  8
+place    1  35  13 4
+place    1  35  10 7
+place    1  35  9  7
+place    1  35  8  7
+place    1  35  10 8
+place    1  35  9  8
+place    1  35  9  9

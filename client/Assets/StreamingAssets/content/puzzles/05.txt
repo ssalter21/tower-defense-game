@@ -1,0 +1,9 @@
+layout     1
+puzzle     5 armour hold
+map        300
+purse      640
+capstones  0
+par        424
+bronze     534
+content    9411D109869984D9
+build    1   13 7

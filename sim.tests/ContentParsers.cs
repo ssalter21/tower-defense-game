@@ -166,7 +166,16 @@ public static class ContentParsers
         new(typeof(GoldenTrace), RepoLayout.GoldenTraceFile, false, text => Fold(GoldenTrace.Parse(text))),
         new(typeof(LobbySettings), RepoLayout.LobbySettingsFile, false, text => Fold(LobbySettings.Parse(text))),
         new(RunContentFiles.Terrain, true, text => Fold(TerrainRules.Parse(text))),
+        new(typeof(Puzzle), Path.Combine(RepoLayout.ContentDirectory, "puzzles", Puzzle.FileNameOf(1)), true, text => Fold(Puzzle.Parse(text).ToText())),
+        new(typeof(PuzzleSolution), Path.Combine(RepoLayout.ContentDirectory, "puzzles", Puzzle.SolutionFileNameOf(1)), true, text => Fold(PuzzleSolution.Parse("solution", text).ToText())),
     ];
+
+    private static Hash64 Fold(string written)
+    {
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(written);
+
+        return Hash64.Start("written-sweep").Add(bytes, 0, bytes.Length);
+    }
 
     private static Hash64 Fold(TerrainRules terrain)
     {

@@ -55,8 +55,6 @@ namespace View
 
         public const string NothingGiven = "No orders were given this wave";
 
-        public const string NotCounted = "-";
-
         public const int SecondTicks = Match.TicksPerSecond;
 
         public const int HoldStepTicks = 5 * SecondTicks;

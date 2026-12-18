@@ -1,0 +1,20 @@
+layout     1
+puzzle     8 capstone break
+map        403
+purse      300
+capstones  0
+par        1770
+bronze     1327
+content    3013054EEFBD58AB
+sends      1 2 38 39
+build    1
+place    1  35  14 9
+place    1  28  4  8
+place    1  35  10 2
+place    1  28  17 3
+place    1  20  6  2
+place    1  20  0  11
+upgrade  1  23  14 9
+upgrade  1  32  14 9
+upgrade  1  23  4  8
+upgrade  1  23  10 2

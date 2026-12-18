@@ -237,6 +237,68 @@ public sealed class FusionTests
         Assert.Null(run.Board.TypeOn(soldColumn, soldRow));
     }
 
+    [Fact]
+    public void A_signal_flare_hastens_a_tower_standing_near_where_its_shell_lands()
+    {
+        UnitTypeTable types = TheRun.UnkillableTypes();
+        HexMap map = TheMatch.Map();
+        WaveScript wave = TheMatch.Wave(types);
+        (int column, int row) = (4, 3);
+        (int flareColumn, int flareRow) = NearestFreeCellAfter(map, column, row);
+
+        int alone = ShotsByTheFirstTower(map, types, wave, $"tower 3 {column} {row}\n");
+        int beside = ShotsByTheFirstTower(
+            map, types, wave, $"tower 3 {column} {row}\ntower {SignalFlare} {flareColumn} {flareRow}\n");
+
+        Assert.True(alone > 0, "The archer never fired.");
+        Assert.True(
+            beside > alone,
+            $"The archer fired {beside} times beside a signal flare and {alone} times alone.");
+    }
+
+    private static int ShotsByTheFirstTower(HexMap map, UnitTypeTable types, WaveScript wave, string defense)
+    {
+        var match = new Match(map, TheRuleset.Committed(), TowerLayout.Parse(defense, types), wave, TheMatch.Seed);
+        var log = new TheMatch.EventLog();
+
+        match.Resolve(log);
+
+        int shots = 0;
+
+        for (int index = 0; index < log.Count; index++)
+        {
+            if (log.Kinds[index] == "fired" && log.Subjects[index] == 1)
+            {
+                shots++;
+            }
+        }
+
+        return shots;
+    }
+
+    private static (int Column, int Row) NearestFreeCellAfter(HexMap map, int column, int row)
+    {
+        Hex centre = Hex.FromOddRowOffset(column, row);
+
+        for (int distance = 1; distance < 4; distance++)
+        {
+            for (int other = 0; other < map.Height; other++)
+            {
+                for (int across = 0; across < map.Width; across++)
+                {
+                    if ((other > row || (other == row && across > column))
+                        && map.IsBuildable(across, other)
+                        && Hex.FromOddRowOffset(across, other).DistanceTo(centre) == distance)
+                    {
+                        return (across, other);
+                    }
+                }
+            }
+        }
+
+        throw new InvalidOperationException("No free cell near the archer.");
+    }
+
     private static Run Fresh()
     {
         UnitTypeTable types = TheMatch.Types();
