@@ -95,6 +95,7 @@ $files = @(
     'map.txt',
     'units.txt',
     'upgrades.txt',
+    'modifiers.txt',
     'ruleset.txt',
     'defense.txt',
     'wave.txt',

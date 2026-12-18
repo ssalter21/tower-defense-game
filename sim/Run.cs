@@ -201,6 +201,8 @@ namespace Sim
         /// </summary>
         private int _capstoneTokensSpent;
 
+        private int[] _held = new int[0];
+
         /// <summary>
         /// Builds a run. Everything it will ever know arrives here: nothing in
         /// this assembly can open a file, read a clock or ask the machine
@@ -302,6 +304,101 @@ namespace Sim
         /// run reads the tables the run is actually playing.
         /// </summary>
         public Ruleset Rules { get; }
+
+        public ModifierTable Modifiers => Types.Modifiers;
+
+        public IReadOnlyList<int> Picks => _held;
+
+        public UnitTypeTable TypesInForce => Types.Under(_held);
+
+        public Ruleset RulesInForce => Modifiers.Under(Rules, _held);
+
+        public int ForecastsHeld => Modifiers.ForecastsIn(_held);
+
+        public IReadOnlyList<int> Offer => OfferAt(Round + 1);
+
+        public IReadOnlyList<int> OfferAt(int round) => Modifiers.OfferAt(Seed, round);
+
+        internal int[] PicksAfter(int round, IReadOnlyList<int> held, IReadOnlyList<int> picks)
+        {
+            if (picks.Count == 0)
+            {
+                return held as int[] ?? new List<int>(held).ToArray();
+            }
+
+            string wave = "The build phase of round " + round.ToString(CultureInfo.InvariantCulture);
+
+            if (picks.Count > 1)
+            {
+                throw new SimulationException(
+                    wave
+                    + " picks "
+                    + picks.Count.ToString(CultureInfo.InvariantCulture)
+                    + " modifiers. An offer is taken once: one of its three, or none.");
+            }
+
+            int pick = picks[0];
+            IReadOnlyList<int> offer = OfferAt(round);
+
+            if (offer.Count == 0)
+            {
+                throw new SimulationException(
+                    wave
+                    + " picks modifier id "
+                    + pick.ToString(CultureInfo.InvariantCulture)
+                    + ", and round "
+                    + round.ToString(CultureInfo.InvariantCulture)
+                    + " has no offer. Modifiers are offered in the build phases of rounds "
+                    + ModifierTable.OfferRoundsInWords()
+                    + (Modifiers.Count == 0 ? ", and this run's content carries no modifier table." : "."));
+            }
+
+            bool offered = false;
+
+            for (int index = 0; index < offer.Count; index++)
+            {
+                offered |= offer[index] == pick;
+            }
+
+            if (!offered)
+            {
+                throw new SimulationException(
+                    wave
+                    + " picks modifier id "
+                    + pick.ToString(CultureInfo.InvariantCulture)
+                    + ", which is not in its offer of "
+                    + string.Join(", ", Array.ConvertAll(ToArray(offer), id => id.ToString(CultureInfo.InvariantCulture)))
+                    + ". A pick is one of the three the round offers, which every player of the run's seed is "
+                    + "offered alike.");
+            }
+
+            var kept = new List<int>(held);
+
+            if (kept.Contains(pick))
+            {
+                throw new SimulationException(
+                    wave
+                    + " picks modifier id "
+                    + pick.ToString(CultureInfo.InvariantCulture)
+                    + ", which this run already holds. A modifier is held once, for the rest of the run.");
+            }
+
+            kept.Add(pick);
+
+            return ModifierTable.Ascending(kept);
+        }
+
+        private static int[] ToArray(IReadOnlyList<int> values)
+        {
+            var array = new int[values.Count];
+
+            for (int index = 0; index < array.Length; index++)
+            {
+                array[index] = values[index];
+            }
+
+            return array;
+        }
 
         /// <summary>The unit table every creep and every cost in this run is read out of.</summary>
         public UnitTypeTable Types { get; }
@@ -580,9 +677,10 @@ namespace Sim
                 throw new ArgumentNullException(nameof(phase));
             }
 
+            int[] held = PicksAfter(Round + 1, _held, phase.Picks);
             Build build = phase.Resolve(
                 Round + 1, Carrying, Ladder, Purse, CapstoneTokens, Costs, Types, Map, Rules, Board);
-            RoundOrders orders = RoundOrders.Of(build.Board.Layout(), build.Wave);
+            RoundOrders orders = RoundOrders.Of(build.Board.Layout(), build.Wave, held, Types);
 
             RequireUnfinished();
 
@@ -738,7 +836,8 @@ namespace Sim
             // off anybody to pay any of it: the wave is paid for the damage it
             // dealt and not against whichever opponent it was drawn against, and
             // a bounty comes out of nowhere rather than out of the sender.
-            WavePayment payment = purse.CloseWave(Rules, outcome.LeakCostDealt, outcome.BountyEarned);
+            WavePayment payment = purse.CloseWave(
+                Modifiers.Under(Rules, orders.Picks), outcome.LeakCostDealt, outcome.BountyEarned);
 
             Commit(orders, outcome, payment.Purse, tokensSpent, board, FoldedWith(outcome), lobby);
 
@@ -806,6 +905,7 @@ namespace Sim
             _boards.Add(board);
             Purse = purse;
             _capstoneTokensSpent += tokensSpent;
+            _held = ToArray(orders.Picks);
             Board = board;
             _outcome = folded;
         }
@@ -1129,11 +1229,11 @@ namespace Sim
         /// two walks is the side and nothing else.
         /// </summary>
         private static WaveScript Walking(RoundOrders sent, RoundOrders against, Side side) =>
-            side == Side.Defending ? against.Wave : sent.Wave;
+            side == Side.Defending ? against.FieldedWave : sent.FieldedWave;
 
         /// <summary>Whose defense stands in one side of a pairing: the other one's.</summary>
         private static TowerLayout Standing(RoundOrders sent, RoundOrders against, Side side) =>
-            side == Side.Defending ? sent.Defense : against.Defense;
+            side == Side.Defending ? sent.FieldedDefense : against.FieldedDefense;
 
         /// <summary>
         /// A stream position derived from the run's seed and from where in the

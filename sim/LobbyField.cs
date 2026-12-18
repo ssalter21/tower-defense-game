@@ -189,8 +189,8 @@ namespace Sim
             new Match(
                 map,
                 rules,
-                standing.Orders.Defense,
-                sending.Orders.Wave,
+                standing.Orders.FieldedDefense,
+                sending.Orders.FieldedWave,
                 Seed(stage, sending.Id, standing.Id));
 
         public static RoundOutcome Averaged(long dealt, long taken, long earned, int opponents) =>

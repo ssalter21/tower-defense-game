@@ -735,6 +735,7 @@ namespace Sim
             // decisions before it left standing.
             WaveScript carried = run.Carrying;
             int round = run.Round;
+            IReadOnlyList<int> held = run.Picks;
 
             for (int index = 0; index < _commands.Length; index++)
             {
@@ -754,11 +755,16 @@ namespace Sim
                         + "played at another round is a round nobody decided.");
                 }
 
-                Build build = command.ToPhase().Resolve(
+                BuildPhase phase = command.ToPhase();
+
+                held = run.PicksAfter(round, held, phase.Picks);
+
+                Build build = phase.Resolve(
                     round, carried, run.Ladder, purse, tokens, run.Costs, run.Types, run.Map, run.Rules, board);
 
                 purse = build.Purse
-                    .CloseWaveAtBest(run.Rules, build.Wave.FullPrice(run.Costs), run.MostBountyEarnable)
+                    .CloseWaveAtBest(
+                        run.Modifiers.Under(run.Rules, held), build.Wave.FullPrice(run.Costs), run.MostBountyEarnable)
                     .Purse;
                 tokens = tokens - build.CapstoneTokensSpent + Run.CapstoneTokensGrantedAt(round + 1);
                 board = build.Board;

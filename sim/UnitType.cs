@@ -91,6 +91,41 @@ namespace Sim
             DyingTicks = dyingTicks;
         }
 
+        internal UnitType With(
+            int maxHp,
+            int speedMilliHexPerTick,
+            int rangeMilliHex,
+            int cooldownTicks,
+            int damageMin,
+            int damageMax,
+            int armour) =>
+            new UnitType(
+                Id,
+                Label,
+                Role,
+                maxHp,
+                speedMilliHexPerTick,
+                rangeMilliHex,
+                cooldownTicks,
+                WindupTicks,
+                BackswingTicks,
+                damageMin,
+                damageMax,
+                Delivery,
+                ProjectileFlightTicks,
+                DyingTicks,
+                Cost,
+                AttackType,
+                ArmourType,
+                armour,
+                Shield,
+                Targets,
+                Bubble,
+                RaisePeriodTicks,
+                Bounty,
+                ImmuneToSlow,
+                SightingPercent);
+
         public int Id { get; }
 
         public string Label { get; }

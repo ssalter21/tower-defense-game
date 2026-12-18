@@ -71,11 +71,6 @@ step 6, since nothing before it reads a pool. **The rotation carries more than t
 choice sets how long a *preparation* problem stays learnable as well as how long a map does. Both want the same
 answer — long enough to learn — which is a mild argument for slow.
 
-**Whether a run carries a modifier, and what one would be.** A per-run mutator drawn at run start, changing one
-rule for the whole run. Deliberately not opened: the field of ten is already the primary replay engine, since
-your ten opponents differ every run, and a modifier pool is a whole system — balance interactions with
-everything else, and a sweep that gains a dimension per modifier.
-
 **How big the map archive has to be, and whether a map may ever repeat.** Whether the archive is large enough
 that no player sees a map twice, or small enough that maps become known quantities with a metagame, is a design
 choice and not a capacity one — and it is the cadence question viewed from the other end.

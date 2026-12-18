@@ -130,11 +130,19 @@ namespace Sim
         private readonly UnitType[] _types;
 
         private UnitTypeTable(UnitType[] types, int layout, Hash64 contentHash)
+            : this(types, layout, contentHash, ModifierTable.Empty)
+        {
+        }
+
+        private UnitTypeTable(UnitType[] types, int layout, Hash64 contentHash, ModifierTable modifiers)
         {
             _types = types;
             Layout = layout;
             ContentHash = contentHash;
+            Modifiers = modifiers;
         }
+
+        public ModifierTable Modifiers { get; }
 
         /// <summary>The rows, in file order -- which is ascending id order.</summary>
         public IReadOnlyList<UnitType> Types => _types;
@@ -504,7 +512,70 @@ namespace Sim
             return new UnitTypeTable(
                 _types,
                 Layout,
-                ContentHash.Add(unchecked((long)ladder.ContentHash.Value)));
+                ContentHash.Add(unchecked((long)ladder.ContentHash.Value)),
+                Modifiers);
+        }
+
+        public UnitTypeTable WithModifiers(ModifierTable modifiers)
+        {
+            if (modifiers is null)
+            {
+                throw new ArgumentNullException(nameof(modifiers));
+            }
+
+            if (Modifiers.Count > 0)
+            {
+                throw new SimulationException(
+                    "A unit table that already carries a modifier table was handed a second one. The table "
+                    + "folds into the content hash once, and a second fold would stamp records with a hash no "
+                    + "loader of the content files produces.");
+            }
+
+            if (modifiers.Count == 0)
+            {
+                return this;
+            }
+
+            return new UnitTypeTable(
+                _types,
+                Layout,
+                ContentHash.Add(unchecked((long)modifiers.ContentHash.Value)),
+                modifiers);
+        }
+
+        public UnitTypeTable Under(IReadOnlyList<int> picks)
+        {
+            if (picks is null)
+            {
+                throw new ArgumentNullException(nameof(picks));
+            }
+
+            if (picks.Count == 0 || !Modifiers.TouchesAny(_types, picks))
+            {
+                return this;
+            }
+
+            var copies = new UnitType[_types.Length];
+
+            for (int index = 0; index < copies.Length; index++)
+            {
+                copies[index] = Modifiers.Applied(_types[index], picks);
+            }
+
+            for (int index = 0; index < copies.Length; index++)
+            {
+                if (_types[index].Becomes is UnitType successor)
+                {
+                    copies[index].LinkBecomes(copies[Array.IndexOf(_types, successor)]);
+                }
+
+                if (_types[index].Raises is UnitType raised)
+                {
+                    copies[index].LinkRaises(copies[Array.IndexOf(_types, raised)]);
+                }
+            }
+
+            return new UnitTypeTable(copies, Layout, ContentHash, Modifiers);
         }
 
         /// <summary>

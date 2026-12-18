@@ -14,10 +14,11 @@ namespace Sim
 
             RequireUnfinished();
 
+            int[] held = PicksAfter(Round + 1, _held, phase.Picks);
             Build build = phase.Resolve(
                 Round + 1, Carrying, Ladder, Purse, CapstoneTokens, Costs, Types, Map, Rules, Board);
 
-            return RoundOrders.Of(build.Board.Layout(), build.Wave);
+            return RoundOrders.Of(build.Board.Layout(), build.Wave, held, Types);
         }
 
         internal RoundReport Advance(BuildPhase phase, LobbyField lobby)
@@ -43,9 +44,10 @@ namespace Sim
                     + "field from any other stage is a barrier that was cleared for a different round.");
             }
 
+            int[] held = PicksAfter(Round + 1, _held, phase.Picks);
             Build build = phase.Resolve(
                 Round + 1, Carrying, Ladder, Purse, CapstoneTokens, Costs, Types, Map, Rules, Board);
-            RoundOrders orders = RoundOrders.Of(build.Board.Layout(), build.Wave);
+            RoundOrders orders = RoundOrders.Of(build.Board.Layout(), build.Wave, held, Types);
 
             RequireUnfinished();
             RequireStoredAs(orders, lobby);

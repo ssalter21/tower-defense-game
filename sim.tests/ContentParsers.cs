@@ -152,6 +152,7 @@ public static class ContentParsers
         // runner's declaration of it.
         new(RunContentFiles.Units, true, text => UnitTypeTable.Parse(text).ContentHash),
         new(RunContentFiles.Upgrades, true, text => UpgradeLadder.Parse(text, Types()).ContentHash),
+        new(RunContentFiles.Modifiers, true, text => ModifierTable.Parse(text).ContentHash),
         new(RunContentFiles.Field, true, text => Fold(WaveScript.Parse(text, Types()))),
         new(RunContentFiles.Defense, true, text => Fold(TowerLayout.Parse(text, Types()))),
         new(RunContentFiles.Rules, true, text => Ruleset.Parse(text).ContentHash),

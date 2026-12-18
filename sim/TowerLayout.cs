@@ -124,6 +124,23 @@ namespace Sim
         /// <summary>How many towers there are.</summary>
         public int Count => _towers.Length;
 
+        internal TowerLayout Under(UnitTypeTable types)
+        {
+            var towers = new PlacedTower[_towers.Length];
+            bool moved = false;
+
+            for (int index = 0; index < towers.Length; index++)
+            {
+                PlacedTower tower = _towers[index];
+                UnitType type = types.ById(tower.Type.Id);
+
+                moved |= !ReferenceEquals(type, tower.Type);
+                towers[index] = new PlacedTower(type, tower.Column, tower.Row, tower.Line);
+            }
+
+            return moved ? new TowerLayout(towers) : this;
+        }
+
         /// <summary>Parses a defense from text, against the types it is allowed to name.</summary>
         public static TowerLayout Parse(string text, UnitTypeTable types) => Parse("defense", text, types);
 

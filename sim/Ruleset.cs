@@ -294,6 +294,27 @@ namespace Sim
             return new Ruleset(this, values);
         }
 
+        internal Ruleset Scaled(Modifier modifier)
+        {
+            Field field = modifier.Rule switch
+            {
+                ModifiedRule.Interest => Field.InterestPercentPerWave,
+                ModifiedRule.Income => Field.IncomeBasePerWave,
+                ModifiedRule.Bonus => Field.BonusPercentOfLeakCost,
+                _ => throw new SimulationException(
+                    "Modifier " + modifier.ToString() + " changes no number of the ruleset."),
+            };
+
+            var values = (int[])_values.Clone();
+            Column column = ColumnByField[(int)field];
+
+            int scaled = modifier.Scaled(values[(int)field]);
+
+            values[(int)field] = scaled < column.Minimum ? column.Minimum : scaled > column.Maximum ? column.Maximum : scaled;
+
+            return new Ruleset(this, values);
+        }
+
         /// <summary>
         /// The content hash: every parsed integer under the layout label, in the
         /// order <see cref="Rules"/> declares the rules that hold them. Computed

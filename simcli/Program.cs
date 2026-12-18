@@ -209,6 +209,12 @@ public static partial class Program
         "         is the type id it sends; left out, it is the roster's first",
         "         walker.",
         string.Empty,
+        "  modifiers  --modifiers <file> [--seed <n>]",
+        string.Empty,
+        "         Prints every modifier a run can be offered, one per line, and",
+        "         with --seed the three a run on that seed is offered in each of",
+        "         the build phases that offer any.",
+        string.Empty,
         "  ladder     --units <file> --upgrades <file>",
         string.Empty,
         "         Prints which unit follows which, with the price of each tier,",
@@ -402,6 +408,9 @@ public static partial class Program
             // answer depends on.
             case "ladder":
                 return ShowLadder(Arguments.Parse("ladder", args, 1, new[] { "units", "upgrades" }));
+
+            case "modifiers":
+                return ShowModifiers(Arguments.Parse("modifiers", args, 1, new[] { "modifiers", "seed" }));
 
             // One file in and one file out, for the same reason the ladder
             // takes two: a map is read against nothing at all, so asking for a
@@ -729,6 +738,30 @@ public static partial class Program
     /// this verb is for reading a roster, and a second enforcer here would be one
     /// rule with two homes.
     /// </remarks>
+    private static int ShowModifiers(Arguments arguments)
+    {
+        ModifierTable modifiers = ModifierTable.Parse(File.ReadAllText(arguments.Required("modifiers")));
+
+        Console.Out.Write(modifiers.ToText());
+
+        if (arguments.Given("seed"))
+        {
+            ulong seed = arguments.RequiredUnsigned("seed");
+
+            foreach (int round in ModifierTable.OfferRounds)
+            {
+                Console.Out.Write(
+                    "offer at round "
+                    + round.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + ": "
+                    + string.Join(", ", modifiers.OfferAt(seed, round).Select(id => modifiers.ById(id).Label))
+                    + "\n");
+            }
+        }
+
+        return 0;
+    }
+
     private static int ShowLadder(Arguments arguments)
     {
         UnitTypeTable types = UnitTypeTable.Parse(File.ReadAllText(arguments.Required("units")));
@@ -809,7 +842,7 @@ public static partial class Program
             !arguments.Given("no-death"));
 
     /// <summary>
-    /// The seven files every run verb is handed, opened here and parsed there.
+    /// The eight files every run verb is handed, opened here and parsed there.
     /// </summary>
     /// <remarks>
     /// The order is the one <see cref="RunContent.Of"/> layers the content in,
@@ -842,6 +875,7 @@ public static partial class Program
             TextOf(arguments, RunContentFiles.Map),
             TextOf(arguments, RunContentFiles.Units),
             TextOf(arguments, RunContentFiles.Upgrades),
+            TextOf(arguments, RunContentFiles.Modifiers),
             TextOf(arguments, RunContentFiles.Rules),
             TextOf(arguments, RunContentFiles.Defense),
             TextOf(arguments, RunContentFiles.Field));

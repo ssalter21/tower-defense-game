@@ -218,6 +218,12 @@ armour is one percent of base effective health. **Hard counters come from `bonus
 
 **One public offering per build phase**, drawn fresh each round, identical for everyone in the match.
 
+**Rounds 2, 5 and 8 also offer three modifiers**, drawn from the run's seed and the same for every player of a
+lobby. A run picks one or none, and a pick lasts the rest of the run. A modifier changes one number that already
+exists by a percentage — a stat of one attack type's towers or one armour type's creeps, read only on the side
+that holds it, or one number of its holder's purse — and never a price; or it grants one forecast
+([ADR-0087](adr/0087-a-run-picks-modifiers-from-a-public-offer.md)).
+
 **Scouting differs by mode.** In the **lobby**, the opponent's defense as of the end of the previous round —
 stale, never live. In the **round-robin**, no defense at all; what you buy instead is **snapshots of incoming
 waves**, some free and the rest priced. One mechanic at every latency: *pay to reduce the blur on what you are
@@ -327,7 +333,8 @@ They return only if the destination is redrawn.
 **Nothing happens during a wave**, so **every axis of skill is collected in one phase** where the comparison
 games spread it across two. The build phase is the entire game and is budgeted like one.
 
-**Nothing is forecast.**
+**Nothing is forecast, save the one forecast a run can pick.** The `forecast` modifier grants one for the run;
+what it shows is decided with the screen that shows it, and everything below holds for every other moment.
 
 - **Mechanism is free, total and always on**: range overlays, costs, interest, the offering, and the
   expression evaluated live for any attacker against any target. **"Damage preview" means one shot, not one

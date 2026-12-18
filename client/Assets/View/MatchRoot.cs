@@ -303,7 +303,7 @@ namespace View
         /// </remarks>
         public Run RunOn(ulong seed)
         {
-            UnitTypeTable types = StreamingContent.ReadUnitTypes();
+            UnitTypeTable types = StreamingContent.ReadRunTypes();
             Ruleset rules = StreamingContent.ReadRuleset();
             UpgradeLadder ladder = StreamingContent.ReadUpgrades(types);
 

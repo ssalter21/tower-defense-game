@@ -725,17 +725,6 @@ namespace Sim
 
         private void RequireSupported(int wave)
         {
-            if (_picks.Length > 0)
-            {
-                throw new SimulationException(
-                    "A build phase at wave "
-                    + wave.ToString(CultureInfo.InvariantCulture)
-                    + " picks modifier id "
-                    + _picks[0].ToString(CultureInfo.InvariantCulture)
-                    + ". Picking a modifier is not supported yet: the record carries a pick so that the "
-                    + "format moves once, and no build of the simulation applies one.");
-            }
-
             if (_orders.Length > 0)
             {
                 throw new SimulationException(

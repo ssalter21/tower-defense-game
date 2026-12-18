@@ -323,7 +323,7 @@ public class CommandStreamTests
             .ToArray();
 
         Assert.Equal(
-            new[] { "Advance(BuildPhase)", "MatchAt(Int32, Int32, Boolean)" },
+            new[] { "Advance(BuildPhase)", "MatchAt(Int32, Int32, Boolean)", "OfferAt(Int32)" },
             moves);
 
         // And Advance is still the only one of them that takes anything a view

@@ -75,14 +75,14 @@ public class TimedRecordTests
     }
 
     [Fact]
-    public void A_pick_is_refused_when_a_round_is_played_as_not_supported_yet()
+    public void A_pick_in_a_round_with_no_offer_is_refused_when_the_round_is_played()
     {
         Run run = TheBuild.Fresh();
 
         SimulationException thrown = Assert.Throws<SimulationException>(
             () => run.Advance(BuildPhase.Of().Picking(4)));
 
-        Assert.Contains("Picking a modifier is not supported yet", thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("round 1 has no offer", thrown.Message, StringComparison.Ordinal);
         Assert.Equal(0, run.Round);
     }
 

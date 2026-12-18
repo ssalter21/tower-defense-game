@@ -250,8 +250,27 @@ namespace Sim
         /// neither drops the row -- a stored round read with a tower or an order
         /// missing is an opponent nobody played against.
         /// </remarks>
-        public RoundOrders ToOrders(UnitTypeTable types) =>
-            RoundOrders.Of(Ghost.ToLayout(types), Wave.ToScript(types));
+        public RoundOrders ToOrders(UnitTypeTable types)
+        {
+            if (types is null)
+            {
+                throw new ArgumentNullException(nameof(types));
+            }
+
+            TowerLayout defense = Ghost.ToLayout(types);
+            WaveScript wave = Wave.ToScript(types);
+
+            try
+            {
+                return RoundOrders.Of(defense, wave, _picks, types);
+            }
+            catch (SimulationException refused)
+            {
+                throw new RecordException(
+                    "stored round",
+                    "holds a pick this content cannot apply. " + refused.Message);
+            }
+        }
 
         public override string ToString() =>
             Header.ToString()

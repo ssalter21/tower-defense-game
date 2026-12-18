@@ -68,6 +68,8 @@ public static class RepoLayout
     /// </summary>
     public static string UpgradesFile => InContent(RunContentFiles.Upgrades);
 
+    public static string ModifiersFile => InContent(RunContentFiles.Modifiers);
+
     public static string MapFile => InContent(RunContentFiles.Map);
 
     public static string DefenseFile => InContent(RunContentFiles.Defense);

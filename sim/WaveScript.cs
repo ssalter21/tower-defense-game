@@ -99,6 +99,23 @@ namespace Sim
         /// <summary>How many orders there are.</summary>
         public int Count => _orders.Length;
 
+        internal WaveScript Under(UnitTypeTable types)
+        {
+            var orders = new UnitOrder[_orders.Length];
+            bool moved = false;
+
+            for (int index = 0; index < orders.Length; index++)
+            {
+                UnitOrder order = _orders[index];
+                UnitType type = types.ById(order.TypeId);
+
+                moved |= !ReferenceEquals(type, order.Type);
+                orders[index] = new UnitOrder(order.TickOffset, type, order.Count, order.Corridor);
+            }
+
+            return moved ? new WaveScript(orders, TotalUnits) : this;
+        }
+
         /// <summary>Every unit this wave sends, summed.</summary>
         public int TotalUnits { get; }
 

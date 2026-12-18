@@ -118,3 +118,4 @@ The entries are one file per month, so that a link to one lands on one month and
 - [18 December 2026, later — a wave is watched through a director's clock and camera, with a damage meter](decision-log/2026-12.md#18-december-2026-later--a-wave-is-watched-through-a-directors-clock-and-camera-with-a-damage-meter)
 - [18 December 2026, later still — two touching towers merge for a capstone, and the records carry picks, orders and delays](decision-log/2026-12.md#18-december-2026-later-still--two-touching-towers-merge-for-a-capstone-and-the-records-carry-picks-orders-and-delays)
 - [18 December 2026, last — three fusion towers, and the wheel that offers them](decision-log/2026-12.md#18-december-2026-last--three-fusion-towers-and-the-wheel-that-offers-them)
+- [18 December 2026, after the fusions — a run picks one of three modifiers at rounds 2, 5 and 8](decision-log/2026-12.md#18-december-2026-after-the-fusions--a-run-picks-one-of-three-modifiers-at-rounds-2-5-and-8)

@@ -46,7 +46,7 @@ internal readonly struct RunShape
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The caller opened seven files; the simulation was handed seven
+/// <b>The caller opened eight files; the simulation was handed eight
 /// strings.</b> Nothing in the simulation assembly can open anything --
 /// <c>System.IO</c> is a banned namespace there and the build gate scans the
 /// compiled image for it -- so reading the content is this program's job and
@@ -144,7 +144,7 @@ internal sealed class RunContent
     public UpgradeLadder Ladder { get; }
 
     /// <summary>
-    /// Parses the seven files a run needs. Order matters: the ladder and the
+    /// Parses the eight files a run needs. Order matters: the ladder and the
     /// three tables all check against the roster, and the roster the rest are
     /// read against is the one the ladder has been folded into.
     /// </summary>
@@ -152,13 +152,14 @@ internal sealed class RunContent
         string mapText,
         string unitsText,
         string upgradesText,
+        string modifiersText,
         string rulesText,
         string defenseText,
         string fieldText)
     {
         UnitTypeTable roster = UnitTypeTable.Parse(unitsText);
         UpgradeLadder ladder = UpgradeLadder.Parse(upgradesText, roster);
-        UnitTypeTable types = roster.WithLadder(ladder);
+        UnitTypeTable types = roster.WithLadder(ladder).WithModifiers(ModifierTable.Parse(modifiersText));
 
         return new RunContent(
             HexMap.Parse(mapText),
