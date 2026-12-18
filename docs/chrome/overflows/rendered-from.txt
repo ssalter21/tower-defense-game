@@ -10,8 +10,8 @@
 #
 #       picture                        drawn from
 
-picture  offer.png                       59E884B9D85DCA90
-picture  tokens-w2.png                   59E884B9D85DCA90
-picture  tokens-w4-spent.png             59E884B9D85DCA90
-picture  tokens-w4.png                   59E884B9D85DCA90
-picture  wave-bar.png                    59E884B9D85DCA90
+picture  offer.png                       F32F6D6C8A8AF65E
+picture  tokens-w2.png                   F32F6D6C8A8AF65E
+picture  tokens-w4-spent.png             F32F6D6C8A8AF65E
+picture  tokens-w4.png                   F32F6D6C8A8AF65E
+picture  wave-bar.png                    F32F6D6C8A8AF65E

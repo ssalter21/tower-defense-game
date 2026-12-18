@@ -10,12 +10,12 @@
 #
 #       picture                        drawn from
 
-picture  1a-empty-every-root.png         59E884B9D85DCA90
-picture  1b-empty-affordable-roots.png   59E884B9D85DCA90
-picture  1c-empty-roots-with-ladders.png  59E884B9D85DCA90
-picture  2-occupied-archer.png           59E884B9D85DCA90
-picture  3a-wave-on-the-bar.png          59E884B9D85DCA90
-picture  3b-wave-on-the-entrance.png     59E884B9D85DCA90
-picture  4a-opened-on-hover.png          59E884B9D85DCA90
-picture  4b-opened-on-click.png          59E884B9D85DCA90
-picture  hex-wheel-sheet.png             59E884B9D85DCA90
+picture  1a-empty-every-root.png         F32F6D6C8A8AF65E
+picture  1b-empty-affordable-roots.png   F32F6D6C8A8AF65E
+picture  1c-empty-roots-with-ladders.png  F32F6D6C8A8AF65E
+picture  2-occupied-archer.png           F32F6D6C8A8AF65E
+picture  3a-wave-on-the-bar.png          F32F6D6C8A8AF65E
+picture  3b-wave-on-the-entrance.png     F32F6D6C8A8AF65E
+picture  4a-opened-on-hover.png          F32F6D6C8A8AF65E
+picture  4b-opened-on-click.png          F32F6D6C8A8AF65E
+picture  hex-wheel-sheet.png             F32F6D6C8A8AF65E

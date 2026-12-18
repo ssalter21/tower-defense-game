@@ -201,7 +201,14 @@ namespace View.Editor.ChromeCandidates
             wheel.Open(column, row, wedges);
             HexWheelStage.RequireWedges(wheel, "the archer");
 
-            if (!wedges[wedges.Count - 1].Undesigned)
+            bool capstonePlace = false;
+
+            foreach (HexWheelWedge wedge in wedges)
+            {
+                capstonePlace |= wedge.Undesigned;
+            }
+
+            if (!capstonePlace)
             {
                 throw new InvalidOperationException("The archer's wheel has no capstone place on it, so the frame would not show where the capstone goes.");
             }
