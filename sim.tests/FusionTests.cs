@@ -221,6 +221,10 @@ public sealed class FusionTests
             Assert.True(tower.Damage > 0, tower.Type.Label + " dealt no damage in the round it was merged.");
         }
 
+        Assert.All(
+            review.Towers.Where(tower => tower.Type.Id != SignalFlare),
+            tower => Assert.True(tower.Effects > 0, tower.Type.Label + " landed no slow or strip."));
+
         Assert.Equal(6, RoundReview.Of(run, run.Round - 2).Towers.Count);
 
         (_, _, int soldColumn, int soldRow) = TheSixParents[2];

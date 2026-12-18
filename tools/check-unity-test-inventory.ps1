@@ -55,7 +55,7 @@ $declaration = @'
  10  client/Assets/Tests/EditMode/EffectLookTests.cs
   6  client/Assets/Tests/EditMode/EffectMeshTests.cs
  13  client/Assets/Tests/EditMode/EntityViewPoolTests.cs
-  5  client/Assets/Tests/EditMode/FusionWheelTests.cs
+  6  client/Assets/Tests/EditMode/FusionWheelTests.cs
   8  client/Assets/Tests/EditMode/GeneratedProjectFilesTests.cs
   9  client/Assets/Tests/EditMode/HexWheelChoicesTests.cs
  19  client/Assets/Tests/EditMode/ImportedArtTests.cs

@@ -20,9 +20,10 @@ is the rule a merge follows. This record is the content it was waiting for and t
   the Volley is the only multi-target row that weakens what it hits; the Signal Flare is the only aura carried to
   where the fight is rather than pulsed from where the tower stands. Every one is authored from columns
   `content/units.txt` already has: no column, no layout version.
-- **The body and the attack type are the ranged parent's.** Each fusion stands and shoots as its longer-reaching
-  parent, so the range, cooldown, windup and backswing are that parent's, and it carries that parent's attack
-  type. That gives one fusion of each type.
+- **The body is the longer-reaching parent's, and the attack type is picked so each type is carried once.** Each
+  fusion stands and shoots as its longer-reaching parent, so the range, cooldown, windup and backswing are that
+  parent's. The Snare and the Signal Flare carry that parent's attack type too; the Volley carries the Bishop's
+  magic rather than the Ranger's pierce, because two pierce fusions and no magic one would leave a type out.
 
 ## The numbers
 

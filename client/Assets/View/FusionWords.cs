@@ -31,7 +31,14 @@ namespace View
         }
 
         public static string Line(UnitType partner, UnitType result) =>
-            "Beside a " + RosterNames.Of(partner) + ", fuses into a " + RosterNames.Of(result) + " for a capstone.";
+            "Beside " + WithArticle(partner) + ", fuses into " + WithArticle(result) + " for a capstone.";
+
+        private static string WithArticle(UnitType type)
+        {
+            string name = RosterNames.Of(type);
+
+            return ("AEIOU".IndexOf(name.Length > 0 ? name[0] : 'x') >= 0 ? "an " : "a ") + name;
+        }
 
         public static string Joining(UnitType partner) =>
             "Joins the " + RosterNames.Of(partner) + " on the marked hex, which is freed. Both towers' gold stays in it.";

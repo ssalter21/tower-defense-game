@@ -202,9 +202,19 @@ namespace View
                 return null;
             }
 
+            var sold = new HashSet<(int, int)>();
+
             foreach (BuildAction action in _phase.Actions)
             {
-                if (action.Kind == ActionKind.Merge && action.Column == column && action.Row == row)
+                if (action.Kind == ActionKind.Sell)
+                {
+                    sold.Add((action.Column, action.Row));
+                }
+
+                if (action.Kind == ActionKind.Merge
+                    && action.Column == column
+                    && action.Row == row
+                    && !sold.Contains((action.OtherColumn, action.OtherRow)))
                 {
                     kept = kept.JoinedBy(TallyAt(review, action.OtherColumn, action.OtherRow));
                 }

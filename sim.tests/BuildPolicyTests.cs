@@ -78,8 +78,7 @@ public class BuildPolicyTests
         // 40: archer, ranger. 41: sergeant, shield-wall. 43: cutthroat
         Archer, Ranger, 15, 16, 33,
 
-        // 50: berserker, slam. 60: overwatch. 68: signal-flare. 71: snare.
-        // 72: volley
+        // 50: berserker, slam. 60: overwatch
         18, 19, 31, 52, 50, 51,
 
         // 92: mage. 124: sorcerer, unravel. 129: fan-of-knives

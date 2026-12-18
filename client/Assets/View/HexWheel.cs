@@ -903,32 +903,22 @@ namespace View
             Painter2D painter = context.painter2D;
             painter.lineJoin = LineJoin.Round;
 
+            bool offset = (Anchor - Centre).magnitude > 1f;
+
             if (MarksPartner)
             {
                 DrawHex(painter, _partnerCorners, ChromeTheme.Palette.Capstone);
+            }
+
+            if (MarksPartner || offset)
+            {
                 DrawHex(painter, _anchorCorners, ChromeTheme.Palette.Gold);
             }
 
-            if ((Anchor - Centre).magnitude <= 1f)
+            if (offset)
             {
-                return;
+                DrawAnchor(painter);
             }
-
-            painter.fillColor = ChromeTheme.Fade(ChromeTheme.Palette.Gold, MarkerFill);
-            Outline(painter, _anchorCorners);
-            painter.Fill();
-
-            painter.strokeColor = ChromeTheme.Palette.InkSolid;
-            painter.lineWidth = 6f;
-            Outline(painter, _anchorCorners);
-            painter.Stroke();
-
-            painter.strokeColor = ChromeTheme.Palette.Gold;
-            painter.lineWidth = 3f;
-            Outline(painter, _anchorCorners);
-            painter.Stroke();
-
-            DrawAnchor(painter);
         }
 
         private static void DrawHex(Painter2D painter, Vector2[] corners, Color colour)

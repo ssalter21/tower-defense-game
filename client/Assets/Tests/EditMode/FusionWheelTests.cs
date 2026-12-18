@@ -44,6 +44,18 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void AFusionLineNamesThePartnerAndTheResultWithTheirArticles()
+        {
+            UnitTypeTable types = StreamingContent.ReadUnitTypes();
+            UpgradeLadder ladder = StreamingContent.ReadUpgrades(types);
+
+            Assert.That(
+                FusionWords.Of(ladder, types.ById, types.ById(15)),
+                Is.EqualTo("Beside an Elder, fuses into a Snare for a capstone."));
+            Assert.That(FusionWords.Of(ladder, types.ById, types.ById(ArcherId)), Is.Empty);
+        }
+
+        [Test]
         public void TwoTouchingMiddleRungsOfferTheirFusionWithTheCapstoneMarkAndThePartnerCell()
         {
             ComposedRound round = Composed(100000, 0);

@@ -587,8 +587,8 @@ the six committed defense slots are Archers, so retuning this row moves most of 
 
 **Three rows reached by a merge and by nothing else**: two of your middle rungs on touching hexes, one from each
 of two lines, become one tower on the first hex for a capstone and no gold, and the second hex is freed. One
-fusion per pairing of the three attack types; each stands and shoots as its longer-reaching parent and carries
-that parent's attack type; each deals what its two parents dealt together and adds a job neither of them has
+fusion per pairing of the three attack types; each stands and shoots as its longer-reaching parent; each
+attack type is carried by one of them, so the Volley carries the Bishop's magic; each deals what its two parents dealt together and adds a job neither of them has
 ([ADR-0086](adr/0086-three-fusion-towers.md)). **Every name, number and look here is an unattended pick of 18
 December 2026 and awaits Sam.**
 
