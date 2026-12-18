@@ -89,6 +89,9 @@ internal static class RunContentFiles
     public static ContentFile Modifiers { get; } =
         new ContentFile("modifiers", "modifiers.txt", typeof(ModifierTable));
 
+    public static ContentFile Orders { get; } =
+        new ContentFile("orders", "orders.txt", typeof(OrderTable));
+
     /// <summary>Every number a shot and a purse resolve through.</summary>
     public static ContentFile Rules { get; } = new ContentFile("rules", "ruleset.txt", typeof(Ruleset));
 
@@ -112,7 +115,7 @@ internal static class RunContentFiles
 
     public static ContentFile Terrain { get; } = new ContentFile("terrain", "terrain.txt", typeof(TerrainRules));
 
-    /// <summary>The seven, in the order the content is layered.</summary>
+    /// <summary>The eight, in the order the content is layered.</summary>
     public static IReadOnlyList<ContentFile> All { get; } =
-        new[] { Map, Units, Upgrades, Modifiers, Rules, Defense, Field };
+        new[] { Map, Units, Upgrades, Modifiers, Orders, Rules, Defense, Field };
 }

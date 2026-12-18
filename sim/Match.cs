@@ -60,8 +60,9 @@ namespace Sim
     /// <para>
     /// <b>The order of work inside a tick is part of the rules.</b> Whatever has
     /// run out expires, then creeps move, then dying creeps age, then
-    /// projectiles fly and land, then towers act, then auras pulse, then the
-    /// dead are cleared away, then the tick number advances, whatever raises
+    /// projectiles fly and land, then towers act, then auras pulse, then
+    /// orders fire, then the dead are cleared away, then the tick number
+    /// advances, whatever raises
     /// raises and the wave releases whatever is due. Changing that
     /// order changes replays even
     /// though no number in any file moved, which is exactly what the simulation
@@ -300,6 +301,20 @@ namespace Sim
 
         private int _credited = NoTower;
 
+        private const int NoOrder = -1;
+
+        private readonly PlacedOrder[] _orders;
+
+        private int _nextOrder;
+
+        private int _firing = NoOrder;
+
+        private readonly long[] _damageByOrder;
+
+        private readonly int[] _killsByOrder;
+
+        private readonly int[] _effectsByOrder;
+
         private int _spawnOrdinal;
 
         private int _releasedTotal;
@@ -487,6 +502,27 @@ namespace Sim
             }
 
             _towersPulse = towersPulse;
+
+            _orders = new PlacedOrder[layout.Orders.Count];
+
+            for (int index = 0; index < _orders.Length; index++)
+            {
+                PlacedOrder order = layout.Orders[index];
+
+                if (!map.IsOnTheGrid(order.Column, order.Row))
+                {
+                    throw new SimulationException(
+                        "The defense gives "
+                        + order.ToString()
+                        + ", which is off the map. An order lands on a hex of the board.");
+                }
+
+                _orders[index] = order;
+            }
+
+            _damageByOrder = new long[_orders.Length];
+            _killsByOrder = new int[_orders.Length];
+            _effectsByOrder = new int[_orders.Length];
 
             _towerTargets = new int[layout.Count * _targetsPerTower];
             _damageByTower = new long[layout.Count];
@@ -853,6 +889,12 @@ namespace Sim
 
         public IReadOnlyList<int> EffectsByTower => _effectsByTower;
 
+        public IReadOnlyList<long> DamageByOrder => _damageByOrder;
+
+        public IReadOnlyList<int> KillsByOrder => _killsByOrder;
+
+        public IReadOnlyList<int> EffectsByOrder => _effectsByOrder;
+
         /// <summary>
         /// What those kills have paid, in gold. Income earned inside a match,
         /// which is what makes it the one number here a build phase reads.
@@ -1029,6 +1071,7 @@ namespace Sim
             FlyProjectiles(events);
             RunTowers(events);
             PulseAuras(events);
+            FireOrders(events);
             ClearAwayTheGone();
 
             Tick++;
@@ -1499,6 +1542,49 @@ namespace Sim
                 creep.PulseIn = creep.Type.Bubble.PeriodTicks - 1;
                 events?.AuraPulsed(creep.Id, creep.Type.Bubble.RadiusMilliHex, creep.Type.Bubble.Payload);
                 Spread(creep.Type, CellUnder(creep.Distance), centredOnTower: false, roll: 0, events: null);
+            }
+        }
+
+        private void FireOrders(IMatchEvents? events)
+        {
+            while (_nextOrder < _orders.Length && _orders[_nextOrder].Tick == Tick)
+            {
+                PlacedOrder order = _orders[_nextOrder];
+                OrderType type = order.Type;
+
+                events?.OrderFired(type.Id, order.Column, order.Row, Tick, type.RadiusMilliHex);
+
+                _firing = _nextOrder;
+
+                Hex centre = order.Hex;
+                int level = Map.LevelAt(centre);
+
+                for (int creep = 0; creep < _creepCount; creep++)
+                {
+                    if (_creeps[creep].Phase != CreepPhase.Walking)
+                    {
+                        continue;
+                    }
+
+                    Hex cell = CellUnder(_creeps[creep].Distance);
+
+                    if (cell != centre && !Reach.Encloses(centre, level, type.RadiusMilliHex, cell, Map.LevelAt(cell)))
+                    {
+                        continue;
+                    }
+
+                    if (type.Strikes)
+                    {
+                        Damage(creep, type.Damage, null, events);
+                    }
+                    else
+                    {
+                        Afflict(creep, type.Bubble);
+                    }
+                }
+
+                _firing = NoOrder;
+                _nextOrder++;
             }
         }
 
@@ -2034,6 +2120,10 @@ namespace Sim
             {
                 _effectsByTower[_credited]++;
             }
+            else if (_firing != NoOrder)
+            {
+                _effectsByOrder[_firing]++;
+            }
 
             if (speedMoved)
             {
@@ -2169,7 +2259,7 @@ namespace Sim
         /// <param name="roll">What the dice gave when the shot was fired.</param>
         /// <param name="shooter">The row that fired it, which carries its attack type.</param>
         /// <param name="events">Where to say what landed, or null.</param>
-        private void Damage(int creep, int roll, UnitType shooter, IMatchEvents? events)
+        private void Damage(int creep, int roll, UnitType? shooter, IMatchEvents? events)
         {
             if (creep < 0)
             {
@@ -2199,13 +2289,17 @@ namespace Sim
                 Become(ref target, next, events);
             }
 
-            int amount = Resolved(shooter, past, ref target);
+            int amount = shooter is null ? past : Resolved(shooter, past, ref target);
 
             events?.CreepDamaged(target.Id, amount);
 
             if (_credited != NoTower && amount > 0)
             {
                 _damageByTower[_credited] += amount < target.Hp ? amount : target.Hp;
+            }
+            else if (_firing != NoOrder && amount > 0)
+            {
+                _damageByOrder[_firing] += amount < target.Hp ? amount : target.Hp;
             }
 
             target.Hp -= amount;
@@ -2225,6 +2319,11 @@ namespace Sim
             {
                 _killsByTower[_credited]++;
             }
+            else if (_firing != NoOrder)
+            {
+                _killsByOrder[_firing]++;
+            }
+
             events?.CreepDied(target.Id);
 
             // The row standing here at the moment of the kill, which is not

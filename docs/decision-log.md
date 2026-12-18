@@ -120,3 +120,4 @@ The entries are one file per month, so that a link to one lands on one month and
 - [18 December 2026, last — three fusion towers, and the wheel that offers them](decision-log/2026-12.md#18-december-2026-last--three-fusion-towers-and-the-wheel-that-offers-them)
 - [18 December 2026, after the fusions — a run picks one of three modifiers at rounds 2, 5 and 8](decision-log/2026-12.md#18-december-2026-after-the-fusions--a-run-picks-one-of-three-modifiers-at-rounds-2-5-and-8)
 - [18 December 2026, after the modifiers — the offer on screen, true numbers under the picks, and the one forecast](decision-log/2026-12.md#18-december-2026-after-the-modifiers--the-offer-on-screen-true-numbers-under-the-picks-and-the-one-forecast)
+- [18 December 2026, after the forecast — a defense gives timed orders and a sender holds slots back](decision-log/2026-12.md#18-december-2026-after-the-forecast--a-defense-gives-timed-orders-and-a-sender-holds-slots-back)

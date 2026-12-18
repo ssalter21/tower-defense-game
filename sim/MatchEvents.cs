@@ -116,5 +116,7 @@ namespace Sim
         /// <param name="radiusMilliHex">Thousandths of a hex, read as a sphere. Zero is the emitter alone.</param>
         /// <param name="payload">What the pulse carried into everything it enclosed.</param>
         void AuraPulsed(int emitterId, int radiusMilliHex, BubblePayload payload);
+
+        void OrderFired(int orderId, int column, int row, int tick, int radiusMilliHex);
     }
 }

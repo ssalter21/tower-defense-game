@@ -294,6 +294,10 @@ namespace Sim
         {
         }
 
+        public void OrderFired(int orderId, int column, int row, int tick, int radiusMilliHex)
+        {
+        }
+
         /// <summary>
         /// The row for a moment that never happened. Words rather than a tick of
         /// zero, because zero is a tick a real landmark could sit on.

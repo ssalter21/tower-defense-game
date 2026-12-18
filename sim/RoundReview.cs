@@ -93,13 +93,50 @@ namespace Sim
         public int LeakCost { get; }
     }
 
+    public sealed class OrderTally
+    {
+        internal OrderTally(PlacedOrder order, long damage, int kills, int effects)
+        {
+            Type = order.Type;
+            Column = order.Column;
+            Row = order.Row;
+            Tick = order.Tick;
+            Damage = damage;
+            Kills = kills;
+            Effects = effects;
+        }
+
+        public OrderType Type { get; }
+
+        public int Column { get; }
+
+        public int Row { get; }
+
+        public int Tick { get; }
+
+        public long Damage { get; }
+
+        public int Kills { get; }
+
+        public int Effects { get; }
+    }
+
     public sealed class RoundReview
     {
         private readonly TowerTally[] _towers;
 
         private readonly CreepTally[] _creeps;
 
-        internal RoundReview(int round, int waves, int leaked, int killed, TowerTally[] towers, CreepTally[] creeps)
+        private readonly OrderTally[] _orders;
+
+        internal RoundReview(
+            int round,
+            int waves,
+            int leaked,
+            int killed,
+            TowerTally[] towers,
+            CreepTally[] creeps,
+            OrderTally[] orders)
         {
             Round = round;
             Waves = waves;
@@ -107,6 +144,7 @@ namespace Sim
             Killed = killed;
             _towers = towers;
             _creeps = creeps;
+            _orders = orders;
         }
 
         public static RoundReview Of(Run run, int round)
@@ -130,6 +168,8 @@ namespace Sim
         public IReadOnlyList<TowerTally> Towers => _towers;
 
         public IReadOnlyList<CreepTally> Creeps => _creeps;
+
+        public IReadOnlyList<OrderTally> Orders => _orders;
 
         public int LeakCost
         {

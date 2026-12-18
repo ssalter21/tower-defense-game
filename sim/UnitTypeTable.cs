@@ -135,14 +135,22 @@ namespace Sim
         }
 
         private UnitTypeTable(UnitType[] types, int layout, Hash64 contentHash, ModifierTable modifiers)
+            : this(types, layout, contentHash, modifiers, OrderTable.Empty)
+        {
+        }
+
+        private UnitTypeTable(UnitType[] types, int layout, Hash64 contentHash, ModifierTable modifiers, OrderTable orders)
         {
             _types = types;
             Layout = layout;
             ContentHash = contentHash;
             Modifiers = modifiers;
+            Orders = orders;
         }
 
         public ModifierTable Modifiers { get; }
+
+        public OrderTable Orders { get; }
 
         /// <summary>The rows, in file order -- which is ascending id order.</summary>
         public IReadOnlyList<UnitType> Types => _types;
@@ -513,7 +521,8 @@ namespace Sim
                 _types,
                 Layout,
                 ContentHash.Add(unchecked((long)ladder.ContentHash.Value)),
-                Modifiers);
+                Modifiers,
+                Orders);
         }
 
         public UnitTypeTable WithModifiers(ModifierTable modifiers)
@@ -540,7 +549,36 @@ namespace Sim
                 _types,
                 Layout,
                 ContentHash.Add(unchecked((long)modifiers.ContentHash.Value)),
-                modifiers);
+                modifiers,
+                Orders);
+        }
+
+        public UnitTypeTable WithOrders(OrderTable orders)
+        {
+            if (orders is null)
+            {
+                throw new ArgumentNullException(nameof(orders));
+            }
+
+            if (Orders.Count > 0)
+            {
+                throw new SimulationException(
+                    "A unit table that already carries an order table was handed a second one. The table "
+                    + "folds into the content hash once, and a second fold would stamp records with a hash no "
+                    + "loader of the content files produces.");
+            }
+
+            if (orders.Count == 0)
+            {
+                return this;
+            }
+
+            return new UnitTypeTable(
+                _types,
+                Layout,
+                ContentHash.Add(unchecked((long)orders.ContentHash.Value)),
+                Modifiers,
+                orders);
         }
 
         public UnitTypeTable Under(IReadOnlyList<int> picks)
@@ -575,7 +613,7 @@ namespace Sim
                 }
             }
 
-            return new UnitTypeTable(copies, Layout, ContentHash, Modifiers);
+            return new UnitTypeTable(copies, Layout, ContentHash, Modifiers, Orders);
         }
 
         /// <summary>

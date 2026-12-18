@@ -786,6 +786,11 @@ namespace View
             Signature(emitter?.Bubble ?? BubbleSignature.None, emitterId, radiusMilliHex);
         }
 
+        public void OrderFired(int orderId, int column, int row, int tick, int radiusMilliHex)
+        {
+            EventsHeard++;
+        }
+
 
         private void CueAt(Sound sound, int entityId)
         {

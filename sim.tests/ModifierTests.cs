@@ -392,7 +392,7 @@ public class ModifierTests
         IReadOnlyList<StorableRound> stored = RecordedRun.Of(run, run.Map, run.Types);
         RoundRecord first = RoundRecord.FromBytes("first", stored[0].Bytes);
         RoundRecord second = RoundRecord.FromBytes("second", stored[1].Bytes);
-        RoundOrders read = second.ToOrders(run.Types);
+        RoundOrders read = second.ToOrders(run.Types, run.Map);
 
         Assert.Empty(first.Picks);
         Assert.Equal(new[] { TheModifiers.PierceDamage }, second.Picks);
@@ -420,7 +420,7 @@ public class ModifierTests
             Array.Empty<TimedOrder>()).ToBytes();
 
         RecordException thrown = Assert.Throws<RecordException>(
-            () => RoundRecord.FromBytes("unknown", bytes).ToOrders(types));
+            () => RoundRecord.FromBytes("unknown", bytes).ToOrders(types, TheMatch.Map()));
 
         Assert.Contains("No modifier has id 99", thrown.Message, StringComparison.Ordinal);
     }

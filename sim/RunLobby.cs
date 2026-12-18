@@ -18,7 +18,7 @@ namespace Sim
             Build build = phase.Resolve(
                 Round + 1, Carrying, Ladder, Purse, CapstoneTokens, Costs, Types, Map, Rules, Board);
 
-            return RoundOrders.Of(build.Board.Layout(), build.Wave, held, Types);
+            return RoundOrders.Of(build.Layout, build.Wave, held, Types);
         }
 
         internal RoundReport Advance(BuildPhase phase, LobbyField lobby)
@@ -47,7 +47,7 @@ namespace Sim
             int[] held = PicksAfter(Round + 1, _held, phase.Picks);
             Build build = phase.Resolve(
                 Round + 1, Carrying, Ladder, Purse, CapstoneTokens, Costs, Types, Map, Rules, Board);
-            RoundOrders orders = RoundOrders.Of(build.Board.Layout(), build.Wave, held, Types);
+            RoundOrders orders = RoundOrders.Of(build.Layout, build.Wave, held, Types);
 
             RequireUnfinished();
             RequireStoredAs(orders, lobby);

@@ -181,9 +181,11 @@ namespace Sim
         /// creep behind it follows one spawn interval later, whether it is the
         /// next of its own slot or the first of the next slot -- so a wave is
         /// one column at one cadence, and a slot's position is where in that
-        /// column its creeps stand.
+        /// column its creeps stand, until a delay holds one slot back.
         /// </summary>
         private const int FirstReleaseTick = 0;
+
+        public const int LongestDelay = 1800;
 
         /// <summary>Which lane. The skeleton has one, and it is zero.</summary>
         private const int Corridor = 0;
@@ -375,15 +377,84 @@ namespace Sim
         public BuildPhase Ordering(TimedOrder order)
         {
             var grown = new TimedOrder[_orders.Length + 1];
+            int at = _orders.Length;
 
-            for (int index = 0; index < _orders.Length; index++)
+            while (at > 0 && _orders[at - 1].Tick > order.Tick)
             {
-                grown[index] = _orders[index];
+                at--;
             }
 
-            grown[_orders.Length] = order;
+            for (int index = 0; index < grown.Length; index++)
+            {
+                grown[index] = index < at ? _orders[index] : index == at ? order : _orders[index - 1];
+            }
 
             return new BuildPhase(_slots, _actions, _picks, grown);
+        }
+
+        public BuildPhase WithoutOrder(int index)
+        {
+            if (index < 0 || index >= _orders.Length)
+            {
+                throw new SimulationException(
+                    "A build phase holding "
+                    + _orders.Length.ToString(CultureInfo.InvariantCulture)
+                    + " orders was asked to take back order "
+                    + index.ToString(CultureInfo.InvariantCulture)
+                    + ", counted from zero.");
+            }
+
+            var kept = new TimedOrder[_orders.Length - 1];
+
+            for (int from = 0, to = 0; from < _orders.Length; from++)
+            {
+                if (from != index)
+                {
+                    kept[to++] = _orders[from];
+                }
+            }
+
+            return new BuildPhase(_slots, _actions, _picks, kept);
+        }
+
+        public BuildPhase Delaying(int index, int ticks)
+        {
+            if (index < 0 || index >= _slots.Length)
+            {
+                throw new SimulationException(
+                    "A build phase with "
+                    + _slots.Length.ToString(CultureInfo.InvariantCulture)
+                    + " slots was asked to hold back slot "
+                    + index.ToString(CultureInfo.InvariantCulture)
+                    + ", counted from zero.");
+            }
+
+            var slots = (WaveSlot[])_slots.Clone();
+            slots[index] = slots[index].Delayed(ticks);
+
+            return new BuildPhase(slots, _actions, _picks, _orders);
+        }
+
+        public int FirstReleaseOf(int index)
+        {
+            if (index < 0 || index >= _slots.Length)
+            {
+                throw new SimulationException(
+                    "A build phase with "
+                    + _slots.Length.ToString(CultureInfo.InvariantCulture)
+                    + " slots was asked when slot "
+                    + index.ToString(CultureInfo.InvariantCulture)
+                    + ", counted from zero, releases.");
+            }
+
+            int ahead = 0;
+
+            for (int slot = 0; slot < index; slot++)
+            {
+                ahead += _slots[slot].Count;
+            }
+
+            return FirstReleaseTick + (ahead * Match.SpawnIntervalTicks) + _slots[index].Delay;
         }
 
         public static IReadOnlyList<BuildAction> MergesOn(Board board, UpgradeLadder ladder)
@@ -568,8 +639,9 @@ namespace Sim
                     + "has a spelling for.");
             }
 
-            RequireSupported(wave);
+            RequireDelaysInRange(wave);
 
+            IReadOnlyList<PlacedOrder> given = types.Orders.Placed(_orders, map);
             Purse left = purse;
             Board built = board;
             int tokens = capstoneTokens;
@@ -654,7 +726,7 @@ namespace Sim
                 bought.Add(adding);
                 spent += costs.PriceOf(Purchase.Unit(slot.TypeId), adding);
                 orders.Add(new UnitOrder(
-                    FirstReleaseTick + (ahead * Match.SpawnIntervalTicks),
+                    FirstReleaseTick + (ahead * Match.SpawnIntervalTicks) + slot.Delay,
                     types.Require(slot.TypeId, UnitRole.Moving, Filling(index, wave)),
                     slot.Count,
                     Corridor));
@@ -713,8 +785,9 @@ namespace Sim
                 purse.Gold - left.Gold,
                 defense,
                 capstoneTokens - tokens,
-                WaveScript.FromSlots(orders.ToArray()),
-                built);
+                WaveScript.FromSlots(InReleaseOrder(orders)),
+                built,
+                built.Layout().Giving(given));
         }
 
         public override string ToString() =>
@@ -723,31 +796,44 @@ namespace Sim
                 : string.Join(", ", Array.ConvertAll(_actions, action => action.ToString())) + ", ")
             + string.Join(" | ", Array.ConvertAll(_slots, slot => slot.ToString()));
 
-        private void RequireSupported(int wave)
+        private void RequireDelaysInRange(int wave)
         {
-            if (_orders.Length > 0)
-            {
-                throw new SimulationException(
-                    "A build phase at wave "
-                    + wave.ToString(CultureInfo.InvariantCulture)
-                    + " gives "
-                    + _orders[0].ToString()
-                    + ". Timed orders are not supported yet: the record carries an order so that the format "
-                    + "moves once, and no build of the simulation applies one.");
-            }
-
             for (int index = 0; index < _slots.Length; index++)
             {
-                if (_slots[index].Delay != 0)
+                if (_slots[index].Delay > LongestDelay)
                 {
                     throw new SimulationException(
                         Filling(index, wave)
                         + " and holds it back "
                         + _slots[index].Delay.ToString(CultureInfo.InvariantCulture)
-                        + " ticks. A slot's release delay is not supported yet: the record carries a delay so "
-                        + "that the format moves once, and no build of the simulation applies one.");
+                        + " ticks. A slot may be held back from 0 to "
+                        + LongestDelay.ToString(CultureInfo.InvariantCulture)
+                        + " ticks.");
                 }
             }
+        }
+
+        private static UnitOrder[] InReleaseOrder(List<UnitOrder> orders)
+        {
+            var sorted = orders.ToArray();
+
+            for (int index = 1; index < sorted.Length; index++)
+            {
+                UnitOrder moving = sorted[index];
+                int at = index;
+
+                while (at > 0
+                    && (sorted[at - 1].TickOffset > moving.TickOffset
+                        || (sorted[at - 1].TickOffset == moving.TickOffset && sorted[at - 1].TypeId > moving.TypeId)))
+                {
+                    sorted[at] = sorted[at - 1];
+                    at--;
+                }
+
+                sorted[at] = moving;
+            }
+
+            return sorted;
         }
 
         /// <summary>
@@ -1050,7 +1136,8 @@ namespace Sim
             int defense,
             int capstoneTokensSpent,
             WaveScript wave,
-            Board board)
+            Board board,
+            TowerLayout layout)
         {
             Purse = purse;
             Spent = spent;
@@ -1058,7 +1145,10 @@ namespace Sim
             CapstoneTokensSpent = capstoneTokensSpent;
             Wave = wave;
             Board = board;
+            Layout = layout;
         }
+
+        public TowerLayout Layout { get; }
 
         /// <summary>The purse after the phase built and the wave was bought.</summary>
         public Purse Purse { get; }

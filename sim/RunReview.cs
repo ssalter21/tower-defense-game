@@ -43,6 +43,9 @@ namespace Sim
             var damage = new long[defense.Count];
             var kills = new int[defense.Count];
             var effects = new int[defense.Count];
+            var orderDamage = new long[defense.Orders.Count];
+            var orderKills = new int[defense.Orders.Count];
+            var orderEffects = new int[defense.Orders.Count];
             int leaked = 0;
             int killed = 0;
 
@@ -59,6 +62,13 @@ namespace Sim
                     damage[tower] += match.DamageByTower[tower];
                     kills[tower] += match.KillsByTower[tower];
                     effects[tower] += match.EffectsByTower[tower];
+                }
+
+                for (int order = 0; order < defense.Orders.Count; order++)
+                {
+                    orderDamage[order] += match.DamageByOrder[order];
+                    orderKills[order] += match.KillsByOrder[order];
+                    orderEffects[order] += match.EffectsByOrder[order];
                 }
             }
 
@@ -82,7 +92,15 @@ namespace Sim
                     effects[tower]);
             }
 
-            return new RoundReview(round, opponents, leaked, killed, towers, CreepTallies(round, opponents));
+            var orders = new OrderTally[defense.Orders.Count];
+
+            for (int order = 0; order < orders.Length; order++)
+            {
+                orders[order] = new OrderTally(
+                    defense.Orders[order], orderDamage[order], orderKills[order], orderEffects[order]);
+            }
+
+            return new RoundReview(round, opponents, leaked, killed, towers, CreepTallies(round, opponents), orders);
         }
 
         private CreepTally[] CreepTallies(int round, int opponents)

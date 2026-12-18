@@ -17,7 +17,7 @@ unsettled is [open questions](open-questions.md); every number is in
 and every mode of it is the same machine at a different latency.**
 
 1. **Not a commercial product.** No store page, pricing, monetisation or marketing.
-2. **The planning phase is the game.** Nothing happens during a wave, so all the skill is build-and-compose.
+2. **The planning phase is the game.** Nothing is done during a wave, so all the skill is build-and-compose.
 3. **Shallow to look at, extreme to play.** Legible to a stranger in a minute; Element TD's combinatorial
    depth underneath; the attacking half as deep as the defending one.
 4. **The multiplayer is real, and the lobby is next.** Round-robin, lobby, co-op and a social layer are in
@@ -332,8 +332,12 @@ They return only if the destination is redrawn.
 
 ## 9. The planning phase is the game
 
-**Nothing happens during a wave**, so **every axis of skill is collected in one phase** where the comparison
-games spread it across two. The build phase is the entire game and is budgeted like one.
+**Nothing happens during a wave** that was not decided before it, so **every axis of skill is collected in one
+phase** where the comparison games spread it across two. The build phase is the entire game and is budgeted like
+one. **Orders fire during a wave, but they are given before it**: a defense places up to two orders a round, each
+an area effect at a hex on a tick of the fight — a slow, an armour strip or a flat strike — and a sender may hold
+any wave slot back up to a minute, both free. No input reaches a wave once it starts; what the watched wave adds is
+the moment a player placed and is waiting for ([ADR-0089](adr/0089-a-defense-gives-timed-orders-and-a-sender-holds-slots-back.md)).
 
 **Nothing is forecast, save the one forecast a run can pick.** The `forecast` modifier grants one for the run: it
 plays the coming round once for the board and wave as they stand — against the real field solo, against the other
@@ -341,7 +345,8 @@ seats' rounds of the previous wave in a lobby — and shows what would get throu
 cost ([ADR-0088](adr/0088-the-offer-the-picks-on-screen-and-the-one-forecast.md)). Everything below holds for every
 other moment.
 
-- **Mechanism is free, total and always on**: range overlays, costs, interest, the offering, and the
+- **Mechanism is free, total and always on**: range overlays, costs, interest, the offering, when each slot's
+  bodies would reach a hex unhindered, and the
   expression evaluated live for any attacker against any target. **"Damage preview" means one shot, not one
   round.**
 - **Outcome is not computed at all.** No preview, no dummy defense, no distribution, no rate. **The offense

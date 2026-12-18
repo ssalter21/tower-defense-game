@@ -87,29 +87,6 @@ public class TimedRecordTests
     }
 
     [Fact]
-    public void An_order_is_refused_when_a_round_is_played_as_not_supported_yet()
-    {
-        Run run = TheBuild.Fresh();
-
-        SimulationException thrown = Assert.Throws<SimulationException>(
-            () => run.Advance(BuildPhase.Of().Ordering(Early)));
-
-        Assert.Contains("Timed orders are not supported yet", thrown.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_slot_delay_is_refused_when_a_round_is_played_as_not_supported_yet()
-    {
-        Run run = TheBuild.Fresh();
-        UnitType creep = TheBuild.FirstCreep(run.Types);
-
-        SimulationException thrown = Assert.Throws<SimulationException>(
-            () => run.Advance(BuildPhase.Of(WaveSlot.Of(creep.Id, 1, 45))));
-
-        Assert.Contains("release delay is not supported yet", thrown.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void A_stored_stream_carrying_a_pick_is_refused_before_a_round_is_played()
     {
         Run run = TheCommands.Fresh();
@@ -154,10 +131,9 @@ public class TimedRecordTests
     }
 
     [Fact]
-    public void Orders_out_of_tick_order_and_a_pick_made_twice_are_refused_where_a_command_is_made()
+    public void Orders_given_out_of_tick_order_are_held_in_it_and_a_pick_made_twice_is_refused_where_a_command_is_made()
     {
-        Assert.Throws<SimulationException>(
-            () => RecordCommand.Of(1, BuildPhase.Of().Ordering(Late).Ordering(Early)));
+        Assert.Equal(new[] { Early, Late }, RecordCommand.Of(1, BuildPhase.Of().Ordering(Late).Ordering(Early)).Orders);
         Assert.Throws<SimulationException>(
             () => RecordCommand.Of(1, BuildPhase.Of().Picking(2).Picking(2)));
         Assert.Throws<SimulationException>(() => TimedOrder.Of(0, 0, 0, 0));
@@ -192,7 +168,6 @@ public class TimedRecordTests
 
     [Theory]
     [InlineData("build 1 2 10\ndelay 1 2 90\n", "fills no such slot")]
-    [InlineData("build 1 2 10\norder 1 2 5 3 90\norder 1 1 5 3 30\n", "order their ticks come round")]
     [InlineData("build 1 2 10\npick 1 6 7\n", "pick")]
     [InlineData("build 1 2 10\npick 1 0\n", "modifier id")]
     public void A_script_row_for_a_pick_an_order_or_a_delay_that_cannot_be_recorded_is_refused(

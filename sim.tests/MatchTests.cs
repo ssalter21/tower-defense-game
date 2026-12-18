@@ -856,6 +856,7 @@ public class MatchTests
                 "CreepOvertook",
                 "CreepRaised",
                 "CreepTransformed",
+                "OrderFired",
                 "ProjectileOrphaned",
                 "TowerFired",
             },

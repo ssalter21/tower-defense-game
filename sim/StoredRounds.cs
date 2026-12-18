@@ -182,7 +182,7 @@ namespace Sim
                     Stamp.Of("content", read.Header.ContentHash, types.ContentHash),
                     Stamp.Of("map", read.MapHash, map.MapHash));
 
-                orders = read.ToOrders(types);
+                orders = read.ToOrders(types, map);
                 record = read;
 
                 return null;

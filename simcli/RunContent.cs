@@ -153,13 +153,17 @@ internal sealed class RunContent
         string unitsText,
         string upgradesText,
         string modifiersText,
+        string ordersText,
         string rulesText,
         string defenseText,
         string fieldText)
     {
         UnitTypeTable roster = UnitTypeTable.Parse(unitsText);
         UpgradeLadder ladder = UpgradeLadder.Parse(upgradesText, roster);
-        UnitTypeTable types = roster.WithLadder(ladder).WithModifiers(ModifierTable.Parse(modifiersText));
+        UnitTypeTable types = roster
+            .WithLadder(ladder)
+            .WithModifiers(ModifierTable.Parse(modifiersText))
+            .WithOrders(OrderTable.Parse(ordersText));
 
         return new RunContent(
             HexMap.Parse(mapText),

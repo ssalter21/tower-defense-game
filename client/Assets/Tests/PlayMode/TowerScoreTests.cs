@@ -411,6 +411,7 @@ namespace Tests.PlayMode
             public void BlastLanded(int centreId, int radiusMilliHex, BubblePayload payload) { }
 
             public void AuraPulsed(int emitterId, int radiusMilliHex, BubblePayload payload) { }
+            public void OrderFired(int orderId, int column, int row, int tick, int radiusMilliHex) { }
         }
     }
 }

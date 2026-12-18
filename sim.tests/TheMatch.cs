@@ -285,6 +285,9 @@ public static class TheMatch
         public void AuraPulsed(int emitterId, int radiusMilliHex, BubblePayload payload) =>
             Record("aura", emitterId, radiusMilliHex, payload);
 
+        public void OrderFired(int orderId, int column, int row, int tick, int radiusMilliHex) =>
+            Record("order", orderId, radiusMilliHex);
+
         public int CountOf(string kind) => Kinds.Count(name => name == kind);
 
         /// <summary>

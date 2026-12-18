@@ -215,6 +215,11 @@ public static partial class Program
         "         with --seed the three a run on that seed is offered in each of",
         "         the build phases that offer any.",
         string.Empty,
+        "  orders     --orders <file>",
+        string.Empty,
+        "         Prints every order a defense can give, one per line, then the",
+        "         limits on giving them and on holding a wave slot back.",
+        string.Empty,
         "  ladder     --units <file> --upgrades <file>",
         string.Empty,
         "         Prints which unit follows which, with the price of each tier,",
@@ -411,6 +416,9 @@ public static partial class Program
 
             case "modifiers":
                 return ShowModifiers(Arguments.Parse("modifiers", args, 1, new[] { "modifiers", "seed" }));
+
+            case "orders":
+                return ShowOrders(Arguments.Parse("orders", args, 1, new[] { "orders" }));
 
             // One file in and one file out, for the same reason the ladder
             // takes two: a map is read against nothing at all, so asking for a
@@ -750,6 +758,23 @@ public static partial class Program
         return 0;
     }
 
+    private static int ShowOrders(Arguments arguments)
+    {
+        OrderTable orders = OrderTable.Parse(File.ReadAllText(arguments.Required("orders")));
+
+        Console.Out.Write(orders.ToText());
+        Console.Out.Write(
+            "at most "
+            + OrderTable.MostARound.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + " a round, free, on any hex of the board, on a tick from 0 to "
+            + OrderTable.LatestTick.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + "; a slot may be held back from 0 to "
+            + BuildPhase.LongestDelay.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + " ticks\n");
+
+        return 0;
+    }
+
     private static int ShowModifiers(Arguments arguments)
     {
         ModifierTable modifiers = ModifierTable.Parse(File.ReadAllText(arguments.Required("modifiers")));
@@ -876,6 +901,7 @@ public static partial class Program
             TextOf(arguments, RunContentFiles.Units),
             TextOf(arguments, RunContentFiles.Upgrades),
             TextOf(arguments, RunContentFiles.Modifiers),
+            TextOf(arguments, RunContentFiles.Orders),
             TextOf(arguments, RunContentFiles.Rules),
             TextOf(arguments, RunContentFiles.Defense),
             TextOf(arguments, RunContentFiles.Field));

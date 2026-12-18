@@ -51,7 +51,7 @@ public class RoundRecordTests
         // And what comes out the far side is the pair a field is resolved
         // against, wall and wave, resolved against the roster it was stored
         // under.
-        RoundOrders orders = read.ToOrders(types);
+        RoundOrders orders = read.ToOrders(types, TheMatch.Map());
 
         Assert.Equal(TheMatch.Layout(types).Count, orders.Defense.Count);
         Assert.Equal(TheMatch.Wave(types).TotalUnits, orders.Wave.TotalUnits);

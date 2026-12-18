@@ -102,7 +102,7 @@ contemplates.
 
 **Whether a true stun is ever wanted.** A creep never drops below 10% of its authored speed, which is what
 makes a match that cannot end unreachable by arithmetic rather than by careful authoring. It also means nothing
-ever fully stops. Taking the floor out later is one comparison and no format version, but it puts back a hang
+ever fully stops, a slow given by an order included. Taking the floor out later is one comparison and no format version, but it puts back a hang
 that any authored combination can reach, so it would want a stall cap of its own to replace what the floor was
 doing.
 
@@ -126,8 +126,9 @@ circles should be.
 
 **A damage payload has no name, so the schema is narrower than the signed column table.** An author **can**
 spread the attack's own roll over a sphere, apply a percentage to speed, cooldown or armour, and grant a
-shield. An author **cannot** write a bubble dealing a flat amount, and cannot write a damage buff or debuff of
-any kind — the "+x% damage to nearby towers" shape the Cleric's Zeal wants. Two ADRs each close one half: a
+shield. An author **cannot** write a bubble dealing a flat amount — a timed order can, because it draws no roll
+([ADR-0089](adr/0089-a-defense-gives-timed-orders-and-a-sender-holds-slots-back.md)) — and cannot write a damage
+buff or debuff of any kind — the "+x% damage to nearby towers" shape the Cleric's Zeal wants. Two ADRs each close one half: a
 bubble is one shot drawing one roll, so a flat amount beside a `damage` payload would be a second damage
 source with a draw of its own ([ADR-0055](adr/0055-a-sweep-a-blast-and-an-aura-are-one-bubble.md)); and the
 keyword `damage` means "the attack's own roll, spread", so a damage *modifier* has no name left to be authored

@@ -69,6 +69,8 @@ namespace View
 
         public const string ModifiersFileName = "modifiers.txt";
 
+        public const string OrdersFileName = "orders.txt";
+
         /// <summary>The six towers the match is fought by.</summary>
         public const string DefenseFileName = "defense.txt";
 
@@ -311,7 +313,9 @@ namespace View
         }
 
         public static UnitTypeTable ReadRunTypes() =>
-            ReadUnitTypes().WithModifiers(ModifierTable.ParseUtf8(ModifiersFileName, Read(ModifiersFileName)));
+            ReadUnitTypes()
+                .WithModifiers(ModifierTable.ParseUtf8(ModifiersFileName, Read(ModifiersFileName)))
+                .WithOrders(OrderTable.ParseUtf8(OrdersFileName, Read(OrdersFileName)));
 
         /// <summary>
         /// The upgrade ladder itself, parsed against

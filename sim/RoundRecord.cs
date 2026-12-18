@@ -250,15 +250,31 @@ namespace Sim
         /// neither drops the row -- a stored round read with a tower or an order
         /// missing is an opponent nobody played against.
         /// </remarks>
-        public RoundOrders ToOrders(UnitTypeTable types)
+        public RoundOrders ToOrders(UnitTypeTable types, HexMap map)
         {
             if (types is null)
             {
                 throw new ArgumentNullException(nameof(types));
             }
 
+            if (map is null)
+            {
+                throw new ArgumentNullException(nameof(map));
+            }
+
             TowerLayout defense = Ghost.ToLayout(types);
             WaveScript wave = Wave.ToScript(types);
+
+            try
+            {
+                defense = defense.Giving(types.Orders.Placed(_orders, map));
+            }
+            catch (SimulationException refused)
+            {
+                throw new RecordException(
+                    "stored round",
+                    "holds an order this content and map cannot give. " + refused.Message);
+            }
 
             try
             {

@@ -168,7 +168,7 @@ namespace Sim
             }
 
             byte[] bytes = RoundRecord
-                .Of(map, orders.Defense, orders.Wave, types, stage, mapHandle, orders.Picks, Array.Empty<TimedOrder>())
+                .Of(map, orders.Defense, orders.Wave, types, stage, mapHandle, orders.Picks, orders.Defense.GivenOrders)
                 .ToBytes();
 
             RequireReadBack(stage, bytes, halvesMayBeEmpty);

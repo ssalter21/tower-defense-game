@@ -579,9 +579,12 @@ namespace Sim
             _ => GroundCharacter,
         };
 
+        public bool IsOnTheGrid(int column, int row) =>
+            column >= 0 && column < Width && row >= 0 && row < Height;
+
         private void RequireOnTheGrid(int column, int row)
         {
-            if (column < 0 || column >= Width || row < 0 || row >= Height)
+            if (!IsOnTheGrid(column, row))
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(column),
