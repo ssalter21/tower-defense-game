@@ -78,7 +78,8 @@ coming round without committing anything.
 - **Lobby:** `Run.Forecast(phase, others)` against the other seats' rounds **as stored for the previous wave**
   (`Lobby.FieldAt(Run.Round)`), through `Lobby.Forecast`, on the lobby's own pairing seeds: the stage being built
   and this round's record id, as the real round will use, with each other seat's id from last wave because this
-  wave's is not written yet. The panel says *Played against
+  wave's is not written yet. A round that cannot be stored, which the real lobby round refuses anyway, is
+  forecast on the run's own seeds instead. The panel says *Played against
   the other players' towers and waves from last wave. This wave's are not in yet, so the real result may differ.*
 
 **What is shown,** on a panel down the right edge under *Done*: per opponent, how many of their creeps get

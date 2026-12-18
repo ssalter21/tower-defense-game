@@ -296,7 +296,7 @@ namespace View
 
         public bool DrawnOverTerrain(int index) => Overlaid(index, Role.Rim) && Overlaid(index, Role.Closing);
 
-        public static Material OverTerrain(string name, Color tint)
+        private static Material OverTerrain(string name, Color tint)
         {
             Material material = GlowPaint.Fallback();
 
