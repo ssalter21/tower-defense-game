@@ -137,9 +137,18 @@ namespace View
 
         public bool CountingDown(int index) => Shown(index, Role.Closing);
 
-        public bool Firing(int index) => _parts[index].Length > 2 && _parts[index][2].Body.activeSelf;
+        public bool Firing(int index)
+        {
+            foreach (Part part in _parts[index])
+            {
+                if (part.Role != Role.Rim && part.Role != Role.Closing && part.Body.activeSelf)
+                {
+                    return true;
+                }
+            }
 
-        public float ClosingDiameter(int index) => _parts[index][1].Body.transform.localScale.x;
+            return false;
+        }
 
         public static int LifeOf(OrderType type) =>
             type.Strikes ? StrikeTicks : type.Payload == BubblePayload.Speed ? SlowTicks : StripTicks;

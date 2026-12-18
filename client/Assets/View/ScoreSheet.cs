@@ -419,8 +419,7 @@ namespace View
             Towers.Drawn += Orders.Show;
 
             Sheet.Add(Unsigned.Quiet(string.Join(", ", OverTitle, ThisWaveLabel, SoFarLabel, WholeRunLabel,
-                HigherIsBetter, LowerIsBetter, YouMark) + ", " + TowerReviewSection.Words() + ", " + WaveReviewSection.Words() + ", " + OrderWords.SectionLabel + ", "
-                + OrderWords.OrderHeading + ", " + OrderWords.FiredHeading + ", " + OrderWords.CaughtHeading + ", " + OrderWords.NothingGiven));
+                HigherIsBetter, LowerIsBetter, YouMark) + ", " + TowerReviewSection.Words() + ", " + WaveReviewSection.Words() + ", " + OrderWords.Words()));
         }
     }
 }

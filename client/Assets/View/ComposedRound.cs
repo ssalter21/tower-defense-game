@@ -558,7 +558,7 @@ namespace View
             // means something on screen counted the row wrong, which wants a
             // stack trace and not a wave quietly composed at the wrong position.
             Bounded(index, Slots.Count);
-            Compose(Rewritten(index, WaveSlot.Of(creep.Id, One, index < Slots.Count ? Slots[index].Delay : 0)));
+            Compose(Rewritten(index, WaveSlot.Of(creep.Id, One, HoldOf(index))));
         }
 
         /// <summary>Sends one more of what the box at <paramref name="index"/> holds.</summary>
@@ -901,6 +901,10 @@ namespace View
                 Aiming = null;
                 Moving = -1;
             }
+            else if (Moving > index)
+            {
+                Moving--;
+            }
         }
 
         public int Retime(int index, int tick)
@@ -1043,6 +1047,16 @@ namespace View
 
             TakeOrders(with);
             Selected = IndexOf(order);
+
+            if (Moving == index)
+            {
+                Moving = Selected;
+            }
+            else if (Moving >= 0)
+            {
+                Aiming = null;
+                Moving = -1;
+            }
 
             return Selected;
         }

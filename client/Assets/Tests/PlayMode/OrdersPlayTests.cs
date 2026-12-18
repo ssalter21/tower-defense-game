@@ -250,7 +250,7 @@ namespace Tests.PlayMode
                 VisualElement drawn = loop.Sheet.Orders.Rows[index];
 
                 Assert.That(drawn.Q<Label>(OrderReviewSection.NameName).text, Is.EqualTo(OrderWords.Name(review.Orders[index].Type)));
-                Assert.That(drawn.Q<Label>(OrderReviewSection.CaughtName).text, Is.EqualTo(ScoreSheet.Value(review.Orders[index].Effects)));
+                Assert.That(drawn.Q<Label>(OrderReviewSection.CaughtName).text, Is.EqualTo(review.Orders[index].Type.Strikes ? OrderWords.NotCounted : ScoreSheet.Value(review.Orders[index].Effects)));
                 Assert.That(drawn.Q<Label>(OrderReviewSection.DamageName).text, Is.EqualTo(ScoreSheet.Value(review.Orders[index].Damage)));
                 Assert.That(drawn.Q<Label>(OrderReviewSection.KillsName).text, Is.EqualTo(ScoreSheet.Value(review.Orders[index].Kills)));
             }

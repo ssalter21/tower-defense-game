@@ -35,7 +35,8 @@ released at 0:00 with nothing slowing it; off the road it is 0:10. This is a sta
 
 The **timeline** runs 0:00 to 5:00 with a notch every 30 seconds and a label every minute. Each placed order is a
 round marker in its colour with its initial; the selected one is larger and outlined. Drag a marker (or the track)
-to set its time in whole seconds, or step it by −5 s, −1 s, +1 s, +5 s. *Move* re-aims the selected order to a new
+to set its time in whole seconds, or step it by −5 s, −1 s, +1 s, +5 s; a default or *On arrival* time is the exact
+walking time, so it can fall between seconds (`0:24.5`) until it is dragged. *Move* re-aims the selected order to a new
 hex keeping its time; *Remove* takes it back. Every change goes through `ComposedRound` — `Order`, `Retime`,
 `Reposition`, `Unorder` — which resolves the candidate phase exactly as every other build verb does
 (`BuildPhase.Ordering`, `WithoutOrder`), so what the round commits, the forecast plays and a record stores are the
@@ -88,7 +89,8 @@ at each order's tick.
 ## After the round
 
 The score sheet gains **Your orders** under *Your wave*: per order its name, *Fired at*, *Caught* (bodies the order
-reached), *Damage* and *Kills*, from `RoundReview.Orders`, summed over every defense as the other sections are;
+slowed or stripped, `OrderTally.Effects`; a dash for a strike, because the simulation counts a body an effect
+lands on and not one a strike hits), *Damage* and *Kills*, from `RoundReview.Orders`, summed over every defense as the other sections are;
 *No orders were given this wave* when there were none.
 
 ## The forecast
