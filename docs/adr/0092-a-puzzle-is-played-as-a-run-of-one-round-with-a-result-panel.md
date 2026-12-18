@@ -73,7 +73,13 @@ daily's id is always 99.
 
 **The daily** is made with `PuzzleMaker.Daily` on a worker thread while the list says *Making today's puzzle…*, and
 cached as `puzzles/daily/daily-yyyy-mm-dd.txt` with its `.par.txt`, so a hold's fifteen seconds are paid once per
-folder. A cached daily that no longer opens is made again.
+folder. Each file is written beside itself and then moved into place, so two clients making the same day at once
+cannot leave half a file. A cached daily that no longer opens is made again. A failed hold's leaks are priced as
+the run prices them, by the health each body kept.
+
+*Show par answer* opens once the player's saved best or any try this session reaches bronze, so a folder that
+cannot be written does not hide it. A folder or answer that cannot be read says so on the list rather than
+throwing.
 
 ## Not done
 

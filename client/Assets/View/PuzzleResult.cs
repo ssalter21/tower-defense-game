@@ -203,7 +203,7 @@ namespace View
             {
                 UnitType type = match.Wave.Orders[body.OrderIndex].Type;
                 UnitType priced = body.Raised ? type.Raises : type;
-                int health = priced == null ? 0 : run.Costs.PriceOf(Purchase.Unit(priced.Id));
+                int health = priced == null ? 0 : body.CostAt(run.Costs.PriceOf(Purchase.Unit(priced.Id)));
                 int at = counts.FindIndex(row => row.Type.Id == type.Id);
 
                 if (at < 0)

@@ -51,6 +51,10 @@ namespace View
 
         private bool _shown;
 
+        private bool _started;
+
+        public string ReadProblem { get; private set; }
+
         public static Func<DateTime> Today { get; set; } = () => DateTime.Now.Date;
 
         public event Action Closed;
@@ -113,8 +117,9 @@ namespace View
             _shown = true;
             ChromeMotion.Show(_screen, true, 0f);
 
-            if (Entries.Count == 0 && _reading == null)
+            if (!_started)
             {
+                _started = true;
                 StartReading();
             }
 
@@ -170,9 +175,24 @@ namespace View
 
         private void StartReading()
         {
-            PuzzleContent content = _content();
-            PuzzleContent dailyContent = _content();
-            IReadOnlyList<(string, string, string)> texts = PuzzleShelf.Texts(_puzzles);
+            PuzzleContent content;
+            PuzzleContent dailyContent;
+            IReadOnlyList<(string, string, string)> texts;
+
+            try
+            {
+                content = _content();
+                dailyContent = _content();
+                texts = PuzzleShelf.Texts(_puzzles);
+            }
+            catch (Exception fault) when (fault is System.IO.IOException || fault is UnauthorizedAccessException || fault is ContentException)
+            {
+                ReadProblem = PuzzleWords.CouldNotRead + fault.Message;
+                DailyProblem = ReadProblem;
+
+                return;
+            }
+
             string folder = _folder;
             string player = _player;
             string cache = _cache;
@@ -197,6 +217,9 @@ namespace View
             if (_reading != null && _reading.IsCompleted)
             {
                 Entries = _reading.Status == TaskStatus.RanToCompletion ? _reading.Result : Array.Empty<PuzzleEntry>();
+                ReadProblem = _reading.Status == TaskStatus.RanToCompletion
+                    ? null
+                    : PuzzleWords.CouldNotRead + (_reading.Exception?.GetBaseException().Message ?? string.Empty);
                 _reading = null;
                 changed = true;
             }
@@ -235,7 +258,7 @@ namespace View
             _list.Clear();
             _rows.Clear();
 
-            Status.text = _reading != null ? PuzzleWords.Reading : PuzzleWords.ListHint;
+            Status.text = _reading != null ? PuzzleWords.Reading : ReadProblem ?? PuzzleWords.ListHint;
 
             DailyRow = DailyButton();
             _list.Add(DailyRow);

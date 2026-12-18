@@ -115,7 +115,9 @@ namespace View
 
         private const int SetupTokens = 99;
 
-        public bool ShowsPar => ParAnswer != null && Best != null && Best.Standing >= PuzzleStanding.Bronze;
+        public PuzzleStanding Reached { get; private set; }
+
+        public bool ShowsPar => ParAnswer != null && (Reached >= PuzzleStanding.Bronze || (Best != null && Best.Standing >= PuzzleStanding.Bronze));
 
         public void ReadBest()
         {
@@ -136,11 +138,20 @@ namespace View
             {
                 BestProblem = PuzzleWords.AnswerMoved;
             }
+            catch (Exception fault) when (fault is IOException || fault is UnauthorizedAccessException)
+            {
+                BestProblem = PuzzleWords.AnswerUnreadable;
+            }
         }
 
         public bool Record(PuzzleVerdict verdict)
         {
             if (verdict == null) throw new ArgumentNullException(nameof(verdict));
+
+            if (verdict.Solved && verdict.Standing > Reached)
+            {
+                Reached = verdict.Standing;
+            }
 
             if (!verdict.Solved || (Best != null && !Puzzle.Beats(verdict.Score, Best.Score)))
             {
@@ -163,7 +174,14 @@ namespace View
             {
                 foreach (string path in Directory.GetFiles(Folder, Prefix + "*" + PuzzleShelf.SolutionTail).OrderBy(path => path, StringComparer.Ordinal))
                 {
-                    texts.Add(File.ReadAllText(path));
+                    try
+                    {
+                        texts.Add(File.ReadAllText(path));
+                    }
+                    catch (Exception fault) when (fault is IOException || fault is UnauthorizedAccessException)
+                    {
+                        texts.Add(string.Empty);
+                    }
                 }
             }
 
@@ -268,13 +286,38 @@ namespace View
             string parText = made.ParSolution.ToText();
 
             System.IO.Directory.CreateDirectory(cache);
-            File.WriteAllText(path, puzzleText);
-            File.WriteAllText(parPath, parText);
+            Settle(parPath, parText);
+            Settle(path, puzzleText);
 
             PuzzleEntry entry = PuzzleEntry.Of(made.Puzzle, parText, content, folder, player);
             entry.ReadBest();
 
             return entry;
+        }
+
+        private static void Settle(string path, string text)
+        {
+            string written = path + "." + Guid.NewGuid().ToString("N") + ".part";
+
+            try
+            {
+                File.WriteAllText(written, text);
+                if (File.Exists(path))
+                {
+                    File.Replace(written, path, null);
+                }
+                else
+                {
+                    File.Move(written, path);
+                }
+            }
+            catch (Exception fault) when (fault is IOException || fault is UnauthorizedAccessException)
+            {
+                if (File.Exists(written))
+                {
+                    File.Delete(written);
+                }
+            }
         }
 
         private static string Text(string fileName) => File.ReadAllText(StreamingContent.PathOf(fileName));

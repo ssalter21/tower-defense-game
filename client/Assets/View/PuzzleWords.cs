@@ -26,6 +26,10 @@ namespace View
 
         public const string AnswerMoved = "Your saved answer no longer plays under this content, so it is skipped.";
 
+        public const string AnswerUnreadable = "Your saved answer can't be read just now, so it is skipped.";
+
+        public const string CouldNotRead = "The puzzles could not be read: ";
+
         public const string Back = "Back";
 
         public const string Play = "Play";
@@ -141,6 +145,6 @@ namespace View
         public static string Number(int value) => value.ToString("N0", CultureInfo.InvariantCulture);
 
         public static string Words() =>
-            string.Join(", ", MenuLabel, ListHint, Reading, Daily, Making, CouldNotMake, Moved, Unreadable, AnswerMoved, Saved, NotBetter, NoneYet, "health got through", "Nothing got through", TryIt, SeeResult, Retry, Reset, ShowPar, BackToList, Solved, NotSolved, NotTried, IncomingWave, GotThrough, ParMark, BronzeMark, OnlyYours, KindName(PuzzleKind.Hold), KindName(PuzzleKind.Break), Goal(PuzzleKind.Hold), Goal(PuzzleKind.Break));
+            string.Join(", ", MenuLabel, ListHint, Reading, Daily, Making, CouldNotMake, Moved, Unreadable, AnswerMoved, AnswerUnreadable, CouldNotRead, Saved, NotBetter, NoneYet, "health got through", "Nothing got through", TryIt, SeeResult, Retry, Reset, ShowPar, BackToList, Solved, NotSolved, NotTried, IncomingWave, GotThrough, ParMark, BronzeMark, OnlyYours, KindName(PuzzleKind.Hold), KindName(PuzzleKind.Break), Goal(PuzzleKind.Hold), Goal(PuzzleKind.Break));
     }
 }

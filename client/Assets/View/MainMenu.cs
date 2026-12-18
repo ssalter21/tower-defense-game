@@ -144,8 +144,9 @@ namespace View
             LobbyButton.SetEnabled(problem == null);
             LobbyReason.text = problem ?? string.Empty;
             LobbyReason.style.display = problem == null ? DisplayStyle.None : DisplayStyle.Flex;
-            BoardText.text = going ? RunSeeds.Shown(_root.Loop.Run.Seed) : string.Empty;
-            BoardText.style.display = going ? DisplayStyle.Flex : DisplayStyle.None;
+            bool seeded = going && _root.Loop.Puzzle == null;
+            BoardText.text = seeded ? RunSeeds.Shown(_root.Loop.Run.Seed) : string.Empty;
+            BoardText.style.display = seeded ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         public void Resume() => Show(false);
@@ -180,7 +181,7 @@ namespace View
 
         private void Update()
         {
-            if (RunIsGoing && EscapePressed())
+            if (EscapePressed() && (RunIsGoing || Puzzles.IsShown))
             {
                 Escape();
             }
