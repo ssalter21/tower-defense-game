@@ -10,6 +10,8 @@ namespace View
 
         public const string Used = "Forecast used";
 
+        public const string ShowAgain = "Show forecast";
+
         public const string ConfirmTitle = "Use your forecast?";
 
         public const string ConfirmLine =

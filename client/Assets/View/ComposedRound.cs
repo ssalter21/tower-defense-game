@@ -204,8 +204,6 @@ namespace View
 
         public bool Declined { get; private set; }
 
-        public bool OfferSettled => !HasOffer || Picked != 0 || Declined;
-
         public IReadOnlyList<int> Held => _held;
 
         public IReadOnlyList<int> PicksInForce

@@ -83,7 +83,8 @@ coming round without committing anything.
 through and the health they cost, and how many of yours get through and the health it costs them; then *You
 would lose N health* and *Your wave would cost them N health*, each *(the average of the K)* because a round
 scores the average of its pairings. Changing the board or wave afterwards does not redo it: the panel adds *Your
-towers or wave have changed since this forecast*.
+towers or wave have changed since this forecast*. *Close* hides the panel and the spent button becomes *Show forecast* for
+the rest of that build phase, so closing it does not lose what was bought.
 
 **Spent state lives on `RunLoop`, in memory.** A run does not survive quitting and is never resumed
 (`MatchRoot.BeginRun` says so), so the run's own lifetime is the forecast's. It does not enter the command stream:

@@ -90,6 +90,8 @@ namespace Sim
         /// </remarks>
         public static IReadOnlyList<string> AttackWordList => (string[])AttackWords.Clone();
 
+        public static IReadOnlyList<string> ArmourWordList => (string[])ArmourWords.Clone();
+
         /// <summary>
         /// How an attack type is spelled, for something outside this assembly
         /// that has to name one.

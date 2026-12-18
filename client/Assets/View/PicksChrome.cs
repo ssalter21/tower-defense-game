@@ -161,6 +161,8 @@ namespace View
         {
             if (!_loop.CanForecast)
             {
+                ReopenForecast();
+
                 return;
             }
 
@@ -183,10 +185,14 @@ namespace View
 
         public void CancelForecast() => Confirm.style.display = DisplayStyle.None;
 
-        public void CloseForecast()
+        public void CloseForecast() => ForecastPanel.style.display = DisplayStyle.None;
+
+        private void ReopenForecast()
         {
-            _shownForecast = null;
-            ForecastPanel.style.display = DisplayStyle.None;
+            if (_shownForecast != null)
+            {
+                ForecastPanel.style.display = DisplayStyle.Flex;
+            }
         }
 
         private ComposedRound Composing => _loop.Mode == RunMode.Building ? _loop.Composing : null;
@@ -279,8 +285,9 @@ namespace View
             bool ever = _loop.ForecastsHeld > 0;
 
             ForecastButton.style.display = ever ? DisplayStyle.Flex : DisplayStyle.None;
-            ForecastButton.text = _loop.CanForecast ? ForecastWords.Button : ForecastWords.Used;
-            ForecastButton.SetEnabled(_loop.CanForecast);
+            bool closedThisWave = _shownForecast != null && ForecastPanel.style.display == DisplayStyle.None;
+            ForecastButton.text = _loop.CanForecast ? ForecastWords.Button : closedThisWave ? ForecastWords.ShowAgain : ForecastWords.Used;
+            ForecastButton.SetEnabled(_loop.CanForecast || closedThisWave);
 
             RoundForecast forecast = _loop.LastForecast;
 
@@ -292,6 +299,7 @@ namespace View
 
             if (forecast == null && _shownForecast != null)
             {
+                _shownForecast = null;
                 CloseForecast();
             }
 

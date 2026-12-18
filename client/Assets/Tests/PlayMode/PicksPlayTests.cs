@@ -157,6 +157,20 @@ namespace Tests.PlayMode
             Assert.That(loop.Picks.ForecastButton.text, Is.EqualTo(ForecastWords.Used));
             Assert.That(loop.Picks.ForecastButton.enabledSelf, Is.False);
 
+            loop.Picks.CloseForecast();
+            loop.Picks.Follow();
+            loop.Picks.Follow();
+
+            Assert.That(loop.Picks.ForecastPanel.style.display.value, Is.EqualTo(DisplayStyle.None), "Close stays closed.");
+            Assert.That(loop.Picks.ForecastButton.text, Is.EqualTo(ForecastWords.ShowAgain));
+
+            loop.Picks.AskForecast();
+            loop.Picks.Follow();
+
+            Assert.That(loop.Picks.ForecastPanel.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+            Assert.That(loop.Picks.Confirm.style.display.value, Is.EqualTo(DisplayStyle.None), "Showing it again spends nothing.");
+            Assert.That(loop.LastForecast, Is.SameAs(forecast));
+
             loop.Picks.Choose(round.Offer.First(row => row.Id != Forecast).Id);
 
             Assert.That(round.Picked, Is.EqualTo(Forecast), "The pick the forecast was bought with stays.");

@@ -58,7 +58,7 @@ namespace View
                 case ModifierKind.Towers:
                     return "Your " + SetOf(modifier, DamageMatrix.AttackWordList, "towers") + " " + TowerStat(modifier);
                 case ModifierKind.Creeps:
-                    return "Your " + SetOf(modifier, ArmourWords, "creeps") + " " + CreepStat(modifier);
+                    return "Your " + SetOf(modifier, DamageMatrix.ArmourWordList, "creeps") + " " + CreepStat(modifier);
                 case ModifierKind.Purse:
                     return PurseLine(modifier, table, rules);
                 default:
@@ -96,7 +96,6 @@ namespace View
             return string.Empty;
         }
 
-        private static readonly string[] ArmourWords = { "swift", "armoured", "arcane" };
 
         private static string SetOf(Modifier modifier, IReadOnlyList<string> words, string noun) =>
             modifier.Set == Modifier.Every || modifier.Set < 0 || modifier.Set >= words.Count

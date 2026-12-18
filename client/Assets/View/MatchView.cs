@@ -795,11 +795,6 @@ namespace View
             }
         }
 
-        /// <summary>
-        /// One creep view, built for one unit type. The pool asks for a type
-        /// rather than for "a creep", because a view carries its type's model
-        /// and cannot be lent to a body of another.
-        /// </summary>
         private void Walking(WaveScript wave)
         {
             _walking.Clear();
@@ -808,7 +803,7 @@ namespace View
             {
                 _walking[order.Type.Id] = order.Type;
 
-                if (order.Type.Raises is UnitType raised)
+                for (UnitType raised = order.Type.Raises; raised != null && !_walking.ContainsKey(raised.Id); raised = raised.Raises)
                 {
                     _walking[raised.Id] = raised;
                 }
@@ -818,6 +813,11 @@ namespace View
         private UnitType RowOf(int typeId) =>
             _walking.TryGetValue(typeId, out UnitType row) ? row : _types.ById(typeId);
 
+        /// <summary>
+        /// One creep view, built for one unit type. The pool asks for a type
+        /// rather than for "a creep", because a view carries its type's model
+        /// and cannot be lent to a body of another.
+        /// </summary>
         private CreepView MakeCreepView(int unitId)
         {
             var host = new GameObject("Creep " + _types.ById(unitId).Label);
